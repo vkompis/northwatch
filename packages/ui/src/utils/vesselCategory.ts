@@ -40,8 +40,13 @@ const EU_ISO = new Set([
 /** Mainland China plus Hong Kong / Macao registries (Taiwan is not included). */
 const CHINA_ISO = new Set(['cn', 'hk', 'mo']);
 
-const MILITARY_TYPE_CODES = new Set([35, 55, 59]);
-const MILITARY_TYPE_LABELS = new Set(['military ops', 'law enforcement', 'noncombatant ship']);
+/**
+ * Military ops (35) and law enforcement (55). Not 59, "noncombatant ship": it is meant for
+ * ships protected under the Geneva conventions, but in Norway well boats and crane ships
+ * report it. Navy ships that use it are on the MMSI list (militaryFlag) and stay military.
+ */
+const MILITARY_TYPE_CODES = new Set([35, 55]);
+const MILITARY_TYPE_LABELS = new Set(['military ops', 'law enforcement']);
 
 export function isMilitaryShipType(shipType: unknown): boolean {
   if (typeof shipType === 'number') return MILITARY_TYPE_CODES.has(shipType);
