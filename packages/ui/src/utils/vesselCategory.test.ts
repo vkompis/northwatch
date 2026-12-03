@@ -54,7 +54,10 @@ assert.equal(countryInfoFromMmsi('999123456').iso, 'xx');
 
 // Server-side military list colours the marker as military
 assert.equal(mmsiCategory('257000001', 'Cargo', null, true), 'military');
-assert.equal(mmsiCategory('257000001', 'Noncombatant ship'), 'military');
+// Well boats like RO VISION report "noncombatant ship"; that alone is not military
+assert.equal(mmsiCategory('257077970', 'Noncombatant ship'), 'norway');
+assert.equal(mmsiCategory('257077970', 59), 'norway');
+assert.equal(mmsiCategory('257077970', 'Noncombatant ship', null, true), 'military');
 
 // Buoys, beacons and other non-ship transmitters
 assert.ok(isLikelyAisDevice({ mmsi: '109080013', name: 'HORNGRUNN BOUY 5' }));
