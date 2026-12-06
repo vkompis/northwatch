@@ -27,7 +27,7 @@ export function computeCircle(
 function timeLabel(minutes: number): string {
   if (minutes >= 60 && minutes % 60 === 0) {
     const h = minutes / 60;
-    return `${h} h`;
+    return `${h} t`;
   }
   return `${minutes} min`;
 }
@@ -35,7 +35,7 @@ function timeLabel(minutes: number): string {
 export function formatProjectionLabel(minutes: number, speedKn: number): string {
   const nm = speedKn * (minutes / 60);
   const nmRounded = Math.round(nm * 10) / 10;
-  return `Distance after ${timeLabel(minutes)}: ${nmRounded} nm`;
+  return `Avstand etter ${timeLabel(minutes)}: ${String(nmRounded).replace('.', ',')} nm`;
 }
 
 export type ProjectionRingFeature = {

@@ -37,7 +37,7 @@ function beforeId(map: maplibregl.Map): string | undefined {
 const dayLabel = (date: unknown) => {
   const t = Date.parse(`${String(date)}T00:00:00Z`);
   return Number.isFinite(t)
-    ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+    ? new Date(t).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', timeZone: 'UTC' })
     : '';
 };
 
@@ -84,11 +84,10 @@ export default function GpsInterferenceLayer({ visible = false }: { visible?: bo
           `<div class="svalmap-ship-hover gps-hover">` +
             `<div class="ssh-head">` +
             `<span class="gps-swatch ${p.level === 'high' ? 'high' : 'medium'}"></span>` +
-            `<div class="ssh-title"><div class="ssh-name">GPS interference</div>` +
+            `<div class="ssh-title"><div class="ssh-name">GPS-forstyrrelser</div>` +
             `<div class="ssh-meta">${dayLabel(p.date)} · GPSJam.org</div></div>` +
             `</div>` +
-            `<div class="gps-body">${SHARE[p.level] || ''} of the aircraft passing here reported poor GPS ` +
-            `accuracy, a sign of jamming or spoofing. Ships here may report wrong positions.</div>` +
+            `<div class="gps-body">${SHARE[p.level] || ''} av flyene her meldte dårlig GPS-nøyaktighet.</div>` +
             `</div>`
         )
         .addTo(map);
@@ -106,7 +105,7 @@ export default function GpsInterferenceLayer({ visible = false }: { visible?: bo
         map.addSource(SOURCE, {
           type: 'geojson',
           data: { type: 'FeatureCollection', features: Array.isArray(data?.features) ? data.features : [] },
-          attribution: 'GPS interference: <a href="https://gpsjam.org/" target="_blank" rel="noopener">GPSJam.org</a>',
+          attribution: 'GPS-forstyrrelser: <a href="https://gpsjam.org/" target="_blank" rel="noopener">GPSJam.org</a>',
         } as any);
         const below = beforeId(map);
         // Like the warning areas: faint fill, solid outline; weaker where fewer aircraft were hit

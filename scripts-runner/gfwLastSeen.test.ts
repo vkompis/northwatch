@@ -55,7 +55,7 @@ const MMSI = '273546520';
     { type: 'loitering', start: '2025-01-16T09:49:25Z', end: '2025-01-16T16:59:42Z', position: { lat: 36.4554, lon: -0.8877 } },
     { type: 'encounter', start: '2024-01-01T00:00:00Z', end: '2024-01-02T00:00:00Z', position: { lat: 1, lon: 2 } },
   ]);
-  assert.deepEqual(r, { kind: 'loitering', label: 'Loitering', time: '2025-01-16T16:59:42.000Z', lon: -0.8877, lat: 36.4554 });
+  assert.deepEqual(r, { kind: 'loitering', label: 'Opphold til sjøs', time: '2025-01-16T16:59:42.000Z', lon: -0.8877, lat: 36.4554 });
 }
 
 // A port visit names its port; coordinates may come as strings
@@ -63,7 +63,7 @@ const MMSI = '273546520';
   const r = latestDatedPosition([
     { type: 'port_visit', start: '2026-10-16T00:56:37Z', end: '2026-10-16T05:16:33Z', position: { lat: '59.9077', lon: '30.2224' }, port_visit: { startAnchorage: { name: 'A' }, endAnchorage: { name: 'SAINT PETERSBURG' } } },
   ]);
-  assert.equal(r?.label, 'Port visit, SAINT PETERSBURG');
+  assert.equal(r?.label, 'Havnebesøk, SAINT PETERSBURG');
   assert.equal(r?.lat, 59.9077);
   assert.equal(r?.time, '2026-10-16T05:16:33.000Z');
 }

@@ -58,6 +58,8 @@ export function storedFromApi(mmsi: string, data: any, now = Date.now()): Stored
  * fixes are at least two thirds of the step apart (the same day fetched twice
  * comes back at other minutes). Spoofing lines keep the newest of each text.
  */
+const ENGLISH_REASON = /^(Reported |Position jumped |Jumped |Reports the same spot )/;
+
 export function mergeStoredTracks(
   prev: StoredTrack | null,
   next: StoredTrack,
@@ -75,6 +77,8 @@ export function mergeStoredTracks(
   const spoofing = new Map<string, StoredTrack['spoofing'][number]>();
   for (const r of [...(prev?.spoofing || []), ...next.spoofing]) {
     if (Date.parse(r.at) < cutoff * 1000) continue;
+    // Saved before the interface went Norwegian; the server finds them again in Norwegian
+    if (ENGLISH_REASON.test(r.text)) continue;
     const had = spoofing.get(r.text);
     if (!had || Date.parse(had.at) < Date.parse(r.at)) spoofing.set(r.text, r);
   }

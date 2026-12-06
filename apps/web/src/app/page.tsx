@@ -56,6 +56,7 @@ import {
   loadSnapshotTrack,
   RUSSIAN_PORTS,
   RUSSIAN_PORT_COLOURS,
+  RUSSIAN_PORT_KIND_LABEL,
   type RussianPort,
 } from '@svalmap/ui';
 import VesselFilterPanel from './VesselFilterPanel';
@@ -157,17 +158,17 @@ type DetailSelection =
 
 /** Maritime convention: show warning times in UTC. */
 function formatUtc(iso: string | null | undefined) {
-  if (!iso) return 'Not available';
+  if (!iso) return 'Ukjent';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return `${d.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 }
 
 function formatWhen(iso: string | null | undefined) {
-  if (!iso) return 'Not available';
+  if (!iso) return 'Ukjent';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString();
+  return d.toLocaleString('nb-NO');
 }
 
 export default function HomePage() {
@@ -716,56 +717,55 @@ export default function HomePage() {
   );
 
   const statusLabel = useMemo(() => {
-    if (aisStatus.error) return 'AIS error';
+    if (aisStatus.error) return 'AIS-feil';
     if (aisStatus.lastUpdate) {
-      const count = `${aisStatus.vesselCount} ${aisStatus.vesselCount === 1 ? 'vessel' : 'vessels'}`;
+      const count = `${aisStatus.vesselCount} fartøy`;
       if (SNAPSHOT_AT) {
         // No year: the snapshot is at most hours old, and the short form keeps the phone header on one line
-        const at = new Date(SNAPSHOT_AT).toLocaleString([], {
+        const at = new Date(SNAPSHOT_AT).toLocaleString('nb-NO', {
           day: 'numeric',
           month: 'numeric',
           hour: '2-digit',
           minute: '2-digit',
         });
-        return `${count} · snapshot ${at}`;
+        return `${count} · data fra ${at}`;
       }
-      return `${count} · ${new Date(aisStatus.lastUpdate).toLocaleTimeString()}`;
+      return `${count} · ${new Date(aisStatus.lastUpdate).toLocaleTimeString('nb-NO')}`;
     }
-    return 'Loading ships…';
+    return 'Laster skip…';
   }, [aisStatus]);
 
   const freshnessHint = useMemo(() => {
-    if (SNAPSHOT_MODE) return 'Reload the page for newer data';
+    if (SNAPSHOT_MODE) return 'Last inn siden på nytt for nyere data';
     const parts: string[] = [];
     if (healthMeta?.sanctions?.cacheAgeMs != null) {
       const h = Math.round(healthMeta.sanctions.cacheAgeMs / 3600000);
-      parts.push(`sanctions ~${h}h`);
+      parts.push(`sanksjoner ~${h} t`);
     }
     if (healthMeta?.aisstream?.connected != null) {
-      parts.push(healthMeta.aisstream.connected ? 'AISStream up' : 'AISStream down');
+      parts.push(healthMeta.aisstream.connected ? 'AISStream oppe' : 'AISStream nede');
     }
     return parts.join(' · ');
   }, [healthMeta]);
 
   // Badges: what each group is doing right now, readable without opening it
   const shipsPreset = VESSEL_FILTER_PRESETS.find((p) => sameFilters(vesselFilters, p.filters));
-  const PRESET_BADGE: Record<string, string> = { interest: 'Interest', sanctions: 'Sanctions', watchlist: 'Watchlist' };
+  const PRESET_BADGE: Record<string, string> = { interest: 'Interesse', sanctions: 'Sanksjoner', watchlist: 'Overvåking' };
   const activeCount = (flags: unknown[]) => flags.filter(Boolean).length;
   const navOn = overlays.navwarnings || overlays['navwarnings-30d'];
   const menuItems: MapMenuItem[] = [
     {
       id: 'ships',
-      label: 'Ships',
+      label: 'Skip',
       icon: MENU_ICONS.ships,
-      badge: !shipsVisible ? 'Off' : shipsPreset ? PRESET_BADGE[shipsPreset.id] || null : 'Filtered',
+      badge: !shipsVisible ? 'Av' : shipsPreset ? PRESET_BADGE[shipsPreset.id] || null : 'Filtrert',
       tone: 'accent',
-      title: 'Ships',
-      lede: 'What the map shows, and why.',
+      title: 'Skip',
       content: (
         <>
             <LayerRow
-              label="Live ships"
-              sub="AISStream, BarentsWatch, Digitraffic · every 2 min"
+              label="Skip i sanntid"
+              sub="AISStream, BarentsWatch, Digitraffic · hvert 2. min"
               count={liveVessels.length || null}
               checked={shipsVisible}
               onChange={setShipsVisible}
@@ -801,11 +801,11 @@ export default function HomePage() {
                     },
                     properties: v,
                   })),
-                  label: 'visible vessels snapshot',
+                  label: 'synlige skip',
                 })
               }
             >
-              Export visible ships (GeoJSON)
+              Eksporter synlige skip (GeoJSON)
             </button>
 
             <button
@@ -814,17 +814,17 @@ export default function HomePage() {
               onClick={() => setCoverageOpen((v) => !v)}
               aria-expanded={coverageOpen}
             >
-              Data coverage
+              Dekning
             </button>
             {coverageOpen && (
               <div className="disclaimer">
-                Inside Norway EEZ, Jan Mayen EEZ, and the Svalbard Fisheries Protection Zone: all
-                registered vessels except fishing under 15&nbsp;m and recreational under 45&nbsp;m
-                (when length is known). Elsewhere in the North Atlantic north of 54°N and in the
-                Baltic: Russian vessels, curated research vessels, shadow fleet, sanctioned vessels,
-                and military / law enforcement. Live AIS via AISStream, BarentsWatch and Digitraffic (Finnish coastal
-                stations: Gulf of Finland, Gulf of Bothnia). Fishing-gear
-                buoys and other AIS beacons are hidden by default (Ship filters → Ship type).
+                I Norges økonomiske sone, fiskerisonen ved Jan Mayen og vernesonen ved Svalbard:
+                alle registrerte fartøy unntatt fiskefartøy under 15&nbsp;m og fritidsfartøy under
+                45&nbsp;m. Ellers i Nord-Atlanteren nord for 54°N og i Østersjøen: russiske fartøy,
+                utvalgte forskningsfartøy, skyggeflåten, sanksjonerte fartøy og militære fartøy /
+                kystvakt. AIS fra AISStream, BarentsWatch og Digitraffic (finske kyststasjoner i
+                Finskebukta og Bottenviken). Redskapsbøyer og andre AIS-fyr er skjult som standard
+                (Skip → Skipstype).
               </div>
             )}
         </>
@@ -832,16 +832,15 @@ export default function HomePage() {
     },
     {
       id: 'activity',
-      label: 'Activity',
+      label: 'Aktivitet',
       icon: MENU_ICONS.activity,
       badge: activeCount([showIncidents, gfw.aisoff, gfw.loitering, gfw.encounters, gfw.port, gfw.sarUnmatched, gfw.sarMatched]),
-      title: 'Activity',
-      lede: 'Behaviour worth a second look.',
+      title: 'Aktivitet',
       content: (
         <>
             <LayerRow
-              label="Stopped, meeting or over cables"
-              sub="Live AIS · ships of interest; any ship lingering over cables or pipelines"
+              label="Stopp, møter og opphold over kabler"
+              sub="AIS · skip av interesse; alle skip som blir liggende over kabler eller rør"
               marker={<RingMarker color="#F0704A" />}
               checked={showIncidents}
               onChange={setShowIncidents}
@@ -852,55 +851,55 @@ export default function HomePage() {
               onFocus={(inc) => openVesselByMmsi(inc.mmsi[0])}
             />
             <LayerRow
-              label="AIS gaps"
-              sub="Global Fishing Watch · 30 days"
+              label="AIS-brudd"
+              sub="Global Fishing Watch · 30 dager"
               marker={<DotMarker color={GFW_HEADER_COLORS.ais_off} />}
               checked={gfw.aisoff}
               onChange={(on) => setGfwFlag('aisoff', on)}
             />
             <LayerRow
-              label="Loitering"
-              sub="Global Fishing Watch · 30 days"
+              label="Opphold til sjøs"
+              sub="Global Fishing Watch · 30 dager"
               marker={<DotMarker color={GFW_HEADER_COLORS.loitering} />}
               checked={gfw.loitering}
               onChange={(on) => setGfwFlag('loitering', on)}
             />
             <LayerRow
-              label="Encounters"
-              sub="Global Fishing Watch · 30 days"
+              label="Møter mellom skip"
+              sub="Global Fishing Watch · 30 dager"
               marker={<DotMarker color={GFW_HEADER_COLORS.encounter} />}
               checked={gfw.encounters}
               onChange={(on) => setGfwFlag('encounters', on)}
             />
             <LayerRow
-              label="Port visits"
-              sub="Global Fishing Watch · 30 days"
+              label="Havnebesøk"
+              sub="Global Fishing Watch · 30 dager"
               marker={<DotMarker color={GFW_HEADER_COLORS.port_visit} stroke="#fff" />}
               checked={gfw.port}
               onChange={(on) => setGfwFlag('port', on)}
             />
             <LayerRow
-              label="Dark vessels (SAR)"
-              sub="Radar, no AIS match · lags ~5 days"
+              label="Mørke fartøy (SAR)"
+              sub="Radar uten AIS-treff · ~5 dagers forsinkelse"
               marker={<DotMarker color={GFW_HEADER_COLORS.sar} />}
               checked={gfw.sarUnmatched}
               onChange={(on) => setGfwFlag('sarUnmatched', on)}
             />
             <LayerRow
-              label="Radar matched to AIS"
-              sub="SAR with AIS match · lags ~5 days"
+              label="Radar med AIS-treff"
+              sub="SAR · ~5 dagers forsinkelse"
               marker={<DotMarker color={GFW_HEADER_COLORS.sar_matched} />}
               checked={gfw.sarMatched}
               onChange={(on) => setGfwFlag('sarMatched', on)}
             />
             {gfw.sarMatched && (
-              <div className="flag-filter" role="group" aria-label="Flags of radar-matched vessels">
+              <div className="flag-filter" role="group" aria-label="Flagg på fartøy med radar- og AIS-treff">
                 <div className="panel-kicker flag-filter-head">
                   <span>
-                    Flag ·{' '}
+                    Flagg ·{' '}
                     {gfw.sarMatchedFlags.length === 0
-                      ? 'all countries'
-                      : `${gfw.sarMatchedFlags.length} of ${SAR_MATCHED_FLAG_OPTIONS.length}`}
+                      ? 'alle land'
+                      : `${gfw.sarMatchedFlags.length} av ${SAR_MATCHED_FLAG_OPTIONS.length}`}
                   </span>
                   {gfw.sarMatchedFlags.length > 0 && (
                     <button
@@ -908,7 +907,7 @@ export default function HomePage() {
                       className="flag-filter-clear"
                       onClick={() => setGfw((prev) => ({ ...prev, sarMatchedFlags: [] }))}
                     >
-                      Show all
+                      Vis alle
                     </button>
                   )}
                 </div>
@@ -931,15 +930,15 @@ export default function HomePage() {
               </div>
             )}
             <p className="panel-note">
-              Fishing Watch events cover Russian, sanctioned and shadow-fleet vessels; radar covers
-              the Norwegian zones.
+              Fishing Watch-hendelsene gjelder russiske og sanksjonerte fartøy og skyggeflåten.
+              Radar dekker de norske sonene.
             </p>
         </>
       ),
     },
     {
       id: 'sea',
-      label: 'Sea & seabed',
+      label: 'Hav og havbunn',
       icon: MENU_ICONS.sea,
       badge: activeCount([
         overlays['seabed-relief'],
@@ -949,43 +948,43 @@ export default function HomePage() {
         overlays['eez-janmayen'],
         overlays['ice-edge'],
       ]),
-      title: 'Sea & seabed',
+      title: 'Hav og havbunn',
       content: (
         <>
             <LayerRow
-              label="Seabed relief"
-              sub="Kartverket 50–5 m · AWS terrain elsewhere"
+              label="Havbunnsrelieff"
+              sub="Kartverket 50–5 m · ellers AWS Terrain"
               checked={overlays['seabed-relief']}
               onChange={(on) => setOverlay('seabed-relief', on)}
             />
             <LayerRow
-              label="Depth contours"
-              sub="Open Waters · Kartverket near the coast"
+              label="Dybdekurver"
+              sub="Open Waters · Kartverket nær kysten"
               marker={<LineMarker color="#4F7383" />}
               checked={overlays.bathymetry}
               onChange={(on) => setOverlay('bathymetry', on)}
             />
             <LayerRow
-              label="Svalbard FPZ"
+              label="Vernesonen ved Svalbard"
               marker={<LineMarker color="#4ade80" dashed />}
               checked={overlays['eez-svalbard']}
               onChange={(on) => setOverlay('eez-svalbard', on)}
             />
             <LayerRow
-              label="Norway EEZ"
+              label="Norges økonomiske sone"
               marker={<LineMarker color="#38bdf8" dashed />}
               checked={overlays['eez-norway']}
               onChange={(on) => setOverlay('eez-norway', on)}
             />
             <LayerRow
-              label="Jan Mayen EEZ"
+              label="Fiskerisonen ved Jan Mayen"
               marker={<LineMarker color="#c4b5fd" dashed />}
               checked={overlays['eez-janmayen']}
               onChange={(on) => setOverlay('eez-janmayen', on)}
             />
             <LayerRow
-              label="Ice edge"
-              sub="Copernicus Marine · daily"
+              label="Iskant"
+              sub="Copernicus Marine · daglig"
               marker={<LineMarker color="#7dd3fc" />}
               checked={overlays['ice-edge']}
               onChange={(on) => setOverlay('ice-edge', on)}
@@ -996,18 +995,14 @@ export default function HomePage() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Satellite images of this area (Copernicus) ↗
+              Satellittbilder av området (Copernicus) ↗
             </a>
-            <p className="panel-note">
-              Opens Sentinel-2 where the map is now, most recent images first. In the polar night
-              or under cloud, switch to Sentinel-1 radar there.
-            </p>
         </>
       ),
     },
     {
       id: 'infra',
-      label: 'Infrastructure',
+      label: 'Infrastruktur',
       icon: MENU_ICONS.infra,
       badge: activeCount([
         overlays.cables,
@@ -1022,83 +1017,93 @@ export default function HomePage() {
         overlays['chart-pipelines'],
         overlays['chart-spans'],
       ]),
-      title: 'Infrastructure',
+      title: 'Infrastruktur',
       content: (
         <>
             <LayerRow
-              label="Subsea cables"
+              label="Sjøkabler"
               sub="Nkom"
               marker={<LineMarker color="#22d3ee" />}
               checked={overlays.cables}
               onChange={(on) => setOverlay('cables', on)}
             />
             <LayerRow
-              label="Named cables"
+              label="Navngitte kabler"
               sub="TeleGeography"
               marker={<LineMarker color="#f472b6" />}
               checked={overlays['cables-telegeography']}
               onChange={(on) => setOverlay('cables-telegeography', on)}
             />
             <LayerRow
-              label="Power cables"
-              sub="NVE · high voltage in the sea, with owner"
+              label="Strømkabler"
+              sub="NVE · høyspent i sjø, med eier"
               marker={<LineMarker color="#a3e635" />}
               checked={overlays['power-cables']}
               onChange={(on) => setOverlay('power-cables', on)}
             />
             <LayerRow
-              label="Pipelines"
-              sub="Sodir · in use"
+              label="Rørledninger"
+              sub="Sodir · i bruk"
               marker={<LineMarker color="#fbbf24" />}
               checked={overlays.pipelines}
               onChange={(on) => setOverlay('pipelines', on)}
             />
             <LayerRow
-              label="Old pipelines"
-              sub="GeoNorge · not in use"
+              label="Gamle rørledninger"
+              sub="GeoNorge · ikke i bruk"
               marker={<LineMarker color="#a8a29e" dashed />}
               checked={overlays['pipelines-old']}
               onChange={(on) => setOverlay('pipelines-old', on)}
             />
             <LayerRow
-              label="Platforms & rigs"
-              sub="Sodir · rigs placed by AIS"
+              label="Plattformer og rigger"
+              sub="Sodir · flyttbare rigger etter AIS"
               marker={<DotMarker color="#f97316" />}
               checked={overlays.petroleum}
               onChange={(on) => setOverlay('petroleum', on)}
             />
             <LayerRow
-              label="Norwegian ports"
+              label="Norske havner"
               marker={<DotMarker color="#94a3b8" />}
               checked={overlays.ports}
               onChange={(on) => setOverlay('ports', on)}
             />
             <LayerRow
-              label="Russian ports"
-              sub="Naval bases, oil terminals and trade ports · latest satellite images"
+              label="Russiske havner"
+              sub="Med siste satellittbilder"
               marker={<DotMarker color={RUSSIAN_PORT_COLOURS.naval} stroke="#0f172a" />}
               count={RUSSIAN_PORTS.length}
               checked={overlays['russian-ports']}
               onChange={(on) => setOverlay('russian-ports', on)}
             />
-            <div className="panel-kicker">From the sea charts · zoom in to see them</div>
+            {overlays['russian-ports'] && (
+              <div className="port-key" aria-label="Fargene på russiske havner">
+                {(['naval', 'oil', 'trade'] as const).map((kind) => (
+                  <span key={kind}>
+                    <DotMarker color={RUSSIAN_PORT_COLOURS[kind]} stroke="#0f172a" />
+                    {RUSSIAN_PORT_KIND_LABEL[kind]}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="panel-kicker">Fra sjøkart · synlige når du zoomer inn</div>
             <LayerRow
-              label="Cables"
-              sub="Kartverket · from zoom 12"
+              label="Kabler"
+              sub="Kartverket · fra zoom 12"
               marker={<LineMarker color="#9ca3af" />}
               checked={overlays['chart-cables']}
               onChange={(on) => setOverlay('chart-cables', on)}
             />
             <LayerRow
-              label="Pipelines"
-              sub="Kartverket · from zoom 8"
+              label="Rørledninger"
+              sub="Kartverket · fra zoom 8"
               marker={<LineMarker color="#f43f5e" />}
               checked={overlays['chart-pipelines']}
               onChange={(on) => setOverlay('chart-pipelines', on)}
             />
             <LayerRow
-              label="Overhead spans & bridges"
-              sub="Kartverket · with sailing clearance"
+              label="Luftspenn og bruer"
+              sub="Kartverket · med seilingshøyde"
               marker={<LineMarker color="#cbd5e1" dashed />}
               checked={overlays['chart-spans']}
               onChange={(on) => setOverlay('chart-spans', on)}
@@ -1108,7 +1113,7 @@ export default function HomePage() {
     },
     {
       id: 'warnings',
-      label: 'Warnings',
+      label: 'Varsler',
       icon: MENU_ICONS.warnings,
       // In force right now when navigation warnings are on; otherwise how many layers are on
       badge:
@@ -1116,22 +1121,22 @@ export default function HomePage() {
           ? navData.onMap + navData.notices.length
           : activeCount([overlays.nsm, overlays.skytefelt, overlays['gps-interference']]),
       tone: navOn && navData ? 'alert' : undefined,
-      title: 'Restrictions & warnings',
+      title: 'Restriksjoner og varsler',
       content: (
         <>
             <LayerRow
-              label="NSM restrictions"
+              label="NSM-restriksjoner"
               checked={overlays.nsm}
               onChange={(on) => setOverlay('nsm', on)}
             />
             <LayerRow
-              label="Firing ranges"
+              label="Skytefelt"
               checked={overlays.skytefelt}
               onChange={(on) => setOverlay('skytefelt', on)}
             />
             <LayerRow
-              label="Navigation warnings"
-              sub="Kystverket · NAVAREA XIX and coastal, in force"
+              label="Navigasjonsvarsler"
+              sub="Kystverket · NAVAREA XIX og kystvarsler i kraft"
               marker={<DotMarker color="#ef4444" />}
               count={navData ? navData.onMap + navData.notices.length : null}
               checked={overlays.navwarnings || overlays['navwarnings-30d']}
@@ -1140,15 +1145,15 @@ export default function HomePage() {
               }
             />
             <LayerRow
-              label="GPS interference"
-              sub="GPSJam · aircraft with poor GPS, last full day"
+              label="GPS-forstyrrelser"
+              sub="GPSJam · fly med dårlig GPS, siste hele døgn"
               marker={<AreaMarker color="#c026d3" />}
               checked={overlays['gps-interference']}
               onChange={(on) => setOverlay('gps-interference', on)}
             />
             {(overlays.navwarnings || overlays['navwarnings-30d']) && !!navData?.notices.length && (
               <div className="nav-notices">
-                <div className="panel-kicker">Not on the map · {navData.notices.length}</div>
+                <div className="panel-kicker">Ikke på kartet · {navData.notices.length}</div>
                 {navData.notices.map((n) => (
                   <button
                     key={`${n.kind}-${n.eventid}`}
@@ -1158,8 +1163,8 @@ export default function HomePage() {
                   >
                     <span className="nav-notice-title">{n.title}</span>
                     <span className="nav-notice-text">
-                      {(n.message || '').replace(/^NAVAREA XIX \S+\s*/i, '').split('\n').find((l) => l.trim()) ||
-                        'No text'}
+                      {(n.messageNo || n.message || '').replace(/^NAVAREA XIX \S+\s*/i, '').split('\n').find((l) => l.trim()) ||
+                        'Ingen tekst'}
                     </span>
                   </button>
                 ))}
@@ -1170,9 +1175,9 @@ export default function HomePage() {
     },
     {
       id: 'guide',
-      label: 'How to use',
+      label: 'Hjelp',
       icon: MENU_ICONS.guide,
-      title: 'How to use NorthWatch',
+      title: 'Slik bruker du NorthWatch',
       content: <HowToUse />,
     },
   ];
@@ -1217,12 +1222,12 @@ export default function HomePage() {
         <div className="chrome-meta">
           <span
             className={`status-dot ${apiOk === false ? 'bad' : apiOk ? 'ok' : ''}`}
-            title={apiOk === false ? 'API unreachable' : 'API ok'}
+            title={apiOk === false ? 'API utilgjengelig' : 'API ok'}
           />
           <span className="chrome-status">{statusLabel}</span>
           {freshnessHint && <span className="chrome-hint">{freshnessHint}</span>}
           {aisStatus.trackStatus === 'loading' && (
-            <span className="chrome-hint">Loading {trackDays}d track…</span>
+            <span className="chrome-hint">Laster spor ({trackDays} d)…</span>
           )}
           {aisStatus.trackStatus === 'error' && aisStatus.trackError && (
             <span className="chrome-hint warn">{aisStatus.trackError}</span>
@@ -1237,8 +1242,8 @@ export default function HomePage() {
                 selVessel.category === 'research' ||
                 selVessel.category === 'military' ||
                 String(selVessel.mmsi).startsWith('273'))
-                ? 'No track saved yet; it starts with the next update'
-                : 'Tracks are kept for Russian, military and flagged ships'}
+                ? 'Ingen spor lagret ennå; lagringen starter ved neste oppdatering'
+                : 'Spor lagres bare for russiske, militære og listeførte skip'}
             </span>
           )}
           {/* A home-screen app on iPhone has no browser reload, and the snapshot only changes on reload */}
@@ -1247,8 +1252,8 @@ export default function HomePage() {
               type="button"
               className="chrome-btn theme-toggle"
               onClick={() => window.location.reload()}
-              aria-label="Reload for newer data"
-              title="Reload for newer data"
+              aria-label="Last inn nyere data"
+              title="Last inn nyere data"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" />
@@ -1263,8 +1268,8 @@ export default function HomePage() {
                 if (document.fullscreenElement) void document.exitFullscreen();
                 else void document.documentElement.requestFullscreen().catch(() => {});
               }}
-              aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
-              title={isFullscreen ? 'Exit full screen' : 'Full screen'}
+              aria-label={isFullscreen ? 'Avslutt fullskjerm' : 'Fullskjerm'}
+              title={isFullscreen ? 'Avslutt fullskjerm' : 'Fullskjerm'}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path
@@ -1281,8 +1286,8 @@ export default function HomePage() {
             type="button"
             className="chrome-btn theme-toggle"
             onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            aria-label={theme === 'dark' ? 'Switch to light map' : 'Switch to dark map'}
-            title={theme === 'dark' ? 'Light map' : 'Dark map'}
+            aria-label={theme === 'dark' ? 'Bytt til lyst kart' : 'Bytt til mørkt kart'}
+            title={theme === 'dark' ? 'Lyst kart' : 'Mørkt kart'}
           >
             {theme === 'dark' ? (
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
@@ -1301,13 +1306,13 @@ export default function HomePage() {
             onClick={() => {
               copyShareUrl()
                 .then(() => {
-                  setShareHint('Link copied');
+                  setShareHint('Lenke kopiert');
                   setTimeout(() => setShareHint(null), 2000);
                 })
-                .catch(() => setShareHint('Copy failed'));
+                .catch(() => setShareHint('Kunne ikke kopiere'));
             }}
           >
-            {shareHint || 'Share'}
+            {shareHint || 'Del'}
           </button>
         </div>
       </header>
@@ -1396,7 +1401,7 @@ export default function HomePage() {
         id="detail-drawer"
         className={detailDrawerOpen ? 'open' : ''}
         role="dialog"
-        aria-label="Selection details"
+        aria-label="Detaljer"
       >
         <div id="detail-card">
           {selection?.kind === 'vessel' && (() => {
@@ -1463,14 +1468,14 @@ export default function HomePage() {
             const headerBg = GFW_HEADER_COLORS[ev.subtype] || '#334155';
             return (
               <>
-                <div className="head" data-kicker="Fishing Watch event" style={{ ['--kind' as string]: headerBg } as React.CSSProperties}>
+                <div className="head" data-kicker="Fishing Watch-hendelse" style={{ ['--kind' as string]: headerBg } as React.CSSProperties}>
                   {ev.title}
                   <div className="country" style={{ marginTop: 6, opacity: 0.95 }}>
                     Global Fishing Watch
                   </div>
                   {ev.russian && (
                     <div className="country" style={{ marginTop: 6 }}>
-                      Russian vessel
+                      Russisk fartøy
                     </div>
                   )}
                   {ev.sanctioned && (
@@ -1480,7 +1485,7 @@ export default function HomePage() {
                         alt=""
                         style={{ width: 16, height: 12 }}
                       />
-                      Sanctioned vessel
+                      Sanksjonert fartøy
                     </div>
                   )}
                   {ev.shadowfleet && (
@@ -1490,26 +1495,26 @@ export default function HomePage() {
                         alt=""
                         style={{ width: 16, height: 12 }}
                       />
-                      Russian shadow fleet
+                      Russisk skyggeflåte
                     </div>
                   )}
                 </div>
                 <div className="body">
                   <div className="row">
-                    <span className="k">Vessel(s):</span>
-                    <span className="v">{ev.vessels || 'Not available'}</span>
+                    <span className="k">Fartøy:</span>
+                    <span className="v">{ev.vessels || 'Ukjent'}</span>
                   </div>
                   <div className="row">
-                    <span className="k">Flag:</span>
-                    <span className="v">{ev.flag || 'Not available'}</span>
+                    <span className="k">Flagg:</span>
+                    <span className="v">{ev.flag || 'Ukjent'}</span>
                   </div>
                   <div className="row">
                     <span className="k">MMSI:</span>
-                    <span className="v">{ev.mmsi || 'Not available'}</span>
+                    <span className="v">{ev.mmsi || 'Ukjent'}</span>
                   </div>
                   {ev.partnerMmsi && (
                     <div className="row">
-                      <span className="k">Partner MMSI:</span>
+                      <span className="k">MMSI, motpart:</span>
                       <span className="v">{ev.partnerMmsi}</span>
                     </div>
                   )}
@@ -1518,24 +1523,24 @@ export default function HomePage() {
                     <span className="v">{formatWhen(ev.time)}</span>
                   </div>
                   <div className="row">
-                    <span className="k">End:</span>
+                    <span className="k">Slutt:</span>
                     <span className="v">{formatWhen(ev.end)}</span>
                   </div>
                   <div className="row">
-                    <span className="k">Duration:</span>
-                    <span className="v">{ev.duration || 'Not available'}</span>
+                    <span className="k">Varighet:</span>
+                    <span className="v">{ev.duration || 'Ukjent'}</span>
                   </div>
                   {(ev.subtype === 'sar' ||
                     ev.subtype === 'sar_matched' ||
                     ev.matched != null) && (
                     <div className="row">
-                      <span className="k">AIS match:</span>
+                      <span className="k">AIS-treff:</span>
                       <span className="v">
                         {ev.matched === true
-                          ? 'Matched'
+                          ? 'Ja'
                           : ev.matched === false || ev.subtype === 'sar'
-                            ? 'Unmatched (possible dark)'
-                            : 'Not available'}
+                            ? 'Nei (mulig mørkt fartøy)'
+                            : 'Ukjent'}
                       </span>
                     </div>
                   )}
@@ -1543,16 +1548,12 @@ export default function HomePage() {
                     <>
                       {/* GFW's API only returns gaps that pass its disabling filter, so every one is flagged */}
                       <div className="row">
-                        <span className="k">Assessment:</span>
-                        <span className="v">Possible intentional AIS disabling — Global Fishing Watch's flag</span>
+                        <span className="k">Vurdering:</span>
+                        <span className="v">Mulig bevisst avslått AIS (Global Fishing Watch)</span>
                       </div>
                       <div className="row muted" style={{ display: 'block', lineHeight: 1.45 }}>
-                        GFW counts a gap only when it lasts at least 12 hours, starts at least 50 nm from
-                        shore in an area with good satellite reception (over 10 positions a day), and the
-                        vessel sent at least 14 satellite positions in the 12 hours before. It is a pattern,
-                        not proof: GFW calls the dataset a prototype, and its reception map is from
-                        2017–2019. Gaps closer to the coast are left out, so most Norwegian coastal gaps
-                        never show here.
+                        Bare brudd på minst 12 timer som starter minst 50 nm fra land, i områder med god
+                        satellittdekning. Brudd nærmere kysten er ikke med.
                       </div>
                     </>
                   )}
@@ -1567,10 +1568,10 @@ export default function HomePage() {
                     />
                   )}
                   <div className="row">
-                    <span className="k">Position:</span>
+                    <span className="k">Posisjon:</span>
                     <span className="v">
                       {Math.abs(ev.lat).toFixed(4)}°{ev.lat >= 0 ? 'N' : 'S'},{' '}
-                      {Math.abs(ev.lon).toFixed(4)}°{ev.lon >= 0 ? 'E' : 'W'}
+                      {Math.abs(ev.lon).toFixed(4)}°{ev.lon >= 0 ? 'Ø' : 'V'}
                     </span>
                   </div>
                   {ev.mmsi && (
@@ -1589,7 +1590,7 @@ export default function HomePage() {
                           })
                         }
                       >
-                        Open live vessel
+                        Åpne fartøyet
                       </button>
                       <button
                         type="button"
@@ -1603,7 +1604,7 @@ export default function HomePage() {
                           );
                         }}
                       >
-                        Add to watchlist
+                        Legg til i overvåkingslisten
                       </button>
                       {!SNAPSHOT_MODE && (
                         <button
@@ -1617,7 +1618,7 @@ export default function HomePage() {
                             setAlertsExpanded(true);
                           }}
                         >
-                          Create area alert
+                          Lag områdevarsel
                         </button>
                       )}
                     </div>
@@ -1629,11 +1630,11 @@ export default function HomePage() {
                         className="detail-action"
                         onClick={() =>
                           openVesselByMmsi(ev.partnerMmsi!, {
-                            name: `Partner ${ev.partnerMmsi}`,
+                            name: `Motpart ${ev.partnerMmsi}`,
                           })
                         }
                       >
-                        Open partner vessel
+                        Åpne motparten
                       </button>
                     </div>
                   )}
@@ -1647,7 +1648,7 @@ export default function HomePage() {
               <>
                 <div
                   className="head"
-                  data-kicker={c.kind === 'landing' ? 'Cable landing' : c.kind === 'power' ? 'Power cable' : 'Subsea cable'}
+                  data-kicker={c.kind === 'landing' ? 'Kabelilandføring' : c.kind === 'power' ? 'Strømkabel' : 'Sjøkabel'}
                   style={
                     {
                       ['--kind' as string]:
@@ -1657,16 +1658,16 @@ export default function HomePage() {
                 >
                   {c.name}
                   <div className="country" style={{ marginTop: 6 }}>
-                    {c.kind === 'landing' ? 'Landing point' : c.kind === 'power' ? 'High-voltage sea cable' : 'Submarine cable'}
+                    {c.kind === 'landing' ? 'Ilandføringspunkt' : c.kind === 'power' ? 'Høyspent sjøkabel' : 'Sjøkabel'}
                   </div>
                 </div>
                 <div className="body">
                   <div className="row">
-                    <span className="k">Source:</span>
+                    <span className="k">Kilde:</span>
                     <span className="v">{c.source}</span>
                   </div>
                   <div className="row">
-                    <span className="k">Id:</span>
+                    <span className="k">ID:</span>
                     <span className="v">{c.id}</span>
                   </div>
                   {c.kabeltype && (
@@ -1677,10 +1678,10 @@ export default function HomePage() {
                   )}
                   {c.kind === 'power' &&
                     ([
-                      ['Owner:', c.owner],
-                      ['Grid:', c.netLevel],
-                      ['Voltage:', c.voltageKv != null ? `${c.voltageKv} kV` : null],
-                      ['In service since:', c.year != null ? String(c.year) : null],
+                      ['Eier:', c.owner],
+                      ['Nettnivå:', c.netLevel],
+                      ['Spenning:', c.voltageKv != null ? `${c.voltageKv} kV` : null],
+                      ['I drift siden:', c.year != null ? String(c.year) : null],
                     ] as [string, string | null | undefined][])
                       .filter(([, v]) => v)
                       .map(([k, v]) => (
@@ -1691,14 +1692,14 @@ export default function HomePage() {
                       ))}
                   {c.rfs_year != null && (
                     <div className="row">
-                      <span className="k">RFS year:</span>
+                      <span className="k">I drift fra:</span>
                       <span className="v">{c.rfs_year}</span>
                     </div>
                   )}
                   {c.is_planned && (
                     <div className="row">
                       <span className="k">Status:</span>
-                      <span className="v">Planned</span>
+                      <span className="v">Planlagt</span>
                     </div>
                   )}
                   {c.kind === 'telegeography' && (
@@ -1713,23 +1714,23 @@ export default function HomePage() {
           {selection?.kind === 'port' && (() => {
             const p = selection.port;
             const rows: [string, string | null][] = [
-              ['Harbour', p.harbour],
-              ['Facility id', p.id],
-              ['Owner', p.ownerType],
+              ['Havn', p.harbour],
+              ['Anleggs-ID', p.id],
+              ['Eier', p.ownerType],
               ['Status', p.status],
-              ['Functions', p.functions],
+              ['Funksjoner', p.functions],
               ['Cruise', p.hasCruise],
-              ['Safe loading', p.safeLoading],
-              ['Approval valid to', p.approvalValidTo],
-              ['Municipality', p.council],
-              ['County', p.county],
+              ['Sikker lasting', p.safeLoading],
+              ['Godkjent til', p.approvalValidTo],
+              ['Kommune', p.council],
+              ['Fylke', p.county],
             ];
             return (
               <>
-                <div className="head" data-kicker="Port" style={{ ['--kind' as string]: '#94a3b8' } as React.CSSProperties}>
+                <div className="head" data-kicker="Havn" style={{ ['--kind' as string]: '#94a3b8' } as React.CSSProperties}>
                   {p.name}
                   <div className="country" style={{ marginTop: 6 }}>
-                    Port facility
+                    Havneanlegg
                     {p.harbour ? ` · ${p.harbour}` : ''}
                   </div>
                 </div>
@@ -1743,7 +1744,7 @@ export default function HomePage() {
                       </div>
                     ))}
                   <div className="row muted">
-                    Source: Kystverket PFSA port facilities (GeoNorge)
+                    Kilde: Kystverket, havneanlegg (GeoNorge)
                   </div>
                 </div>
               </>
@@ -1753,29 +1754,29 @@ export default function HomePage() {
           {selection?.kind === 'rig' && (() => {
             const r = selection.rig;
             const rows: [string, string | null][] = [
-              ['Kind', r.kind],
-              ['Phase', r.phase],
-              ['Fixed / moveable', r.fixedOrMoveable],
-              ['Operator', r.operator],
-              ['Field / belongs to', r.belongsTo],
-              ['Functions', r.functions],
-              ['AOC status', r.status],
+              ['Type', r.kind],
+              ['Fase', r.phase],
+              ['Fast / flyttbar', r.fixedOrMoveable],
+              ['Operatør', r.operator],
+              ['Felt / tilhører', r.belongsTo],
+              ['Funksjoner', r.functions],
+              ['SUT-status', r.status],
               [
-                'Water depth',
+                'Havdybde',
                 // Sodir reports 0 m for moveable units
                 r.waterDepthM ? `${r.waterDepthM} m` : null,
               ],
-              ['Id', r.id],
-              ['Updated', r.updated ? formatWhen(r.updated) : null],
-              ['AIS position', r.aisTimestamp ? formatWhen(r.aisTimestamp) : null],
-              ['AIS name / MMSI', r.mmsi ? `${r.aisName || '–'} · ${r.mmsi}` : null],
+              ['ID', r.id],
+              ['Oppdatert', r.updated ? formatWhen(r.updated) : null],
+              ['AIS-posisjon', r.aisTimestamp ? formatWhen(r.aisTimestamp) : null],
+              ['AIS-navn / MMSI', r.mmsi ? `${r.aisName || '–'} · ${r.mmsi}` : null],
             ];
             return (
               <>
-                <div className="head" data-kicker={r.mmsi ? 'Moveable rig' : 'Installation'} style={{ ['--kind' as string]: '#f97316' } as React.CSSProperties}>
+                <div className="head" data-kicker={r.mmsi ? 'Flyttbar rigg' : 'Innretning'} style={{ ['--kind' as string]: '#f97316' } as React.CSSProperties}>
                   {r.name}
                   <div className="country" style={{ marginTop: 6 }}>
-                    {r.mmsi ? 'Moveable rig (AIS position)' : 'Oil / gas installation'}
+                    {r.mmsi ? 'Flyttbar rigg (AIS-posisjon)' : 'Olje- og gassinnretning'}
                     {r.phase ? ` · ${r.phase}` : ''}
                   </div>
                 </div>
@@ -1796,7 +1797,7 @@ export default function HomePage() {
                         rel="noreferrer"
                         style={{ color: '#fdba74', fontSize: 12 }}
                       >
-                        Open Sodir fact page ↗
+                        Sodirs faktaside ↗
                       </a>
                     </div>
                   )}
@@ -1807,14 +1808,14 @@ export default function HomePage() {
                         className="detail-action"
                         onClick={() => openVesselByMmsi(r.mmsi!, { name: r.aisName || r.name })}
                       >
-                        Open as vessel
+                        Åpne som fartøy
                       </button>
                     </div>
                   )}
                   <div className="row muted">
                     {r.mmsi
-                      ? 'Source: Sodir FactMaps register; position from AIS by vessel name'
-                      : 'Source: Sodir FactMaps (facilities in place, surface)'}
+                      ? 'Kilde: Sodir FactMaps; posisjon fra AIS'
+                      : 'Kilde: Sodir FactMaps'}
                   </div>
                 </div>
               </>
@@ -1823,32 +1824,32 @@ export default function HomePage() {
           {selection?.kind === 'pipeline' && (() => {
             const p = selection.pipeline;
             const rows: [string, string | null][] = [
-              ['Status', p.inUse ? 'In use' : 'Not in use'],
+              ['Status', p.inUse ? 'I bruk' : 'Ikke i bruk'],
               ['Medium', p.medium],
-              ['Phase', p.phase],
-              ['Chart type', p.source === 'geonorge' ? p.chartType : null],
-              ['Operator', p.operator],
-              ['Belongs to', p.belongsTo],
-              ['From', p.fromFacility],
-              ['To', p.toFacility],
+              ['Fase', p.phase],
+              ['Karttype', p.source === 'geonorge' ? p.chartType : null],
+              ['Operatør', p.operator],
+              ['Tilhører', p.belongsTo],
+              ['Fra', p.fromFacility],
+              ['Til', p.toFacility],
               [
-                'Dimension',
+                'Dimensjon',
                 p.dimensionInch != null ? `${p.dimensionInch}"` : null,
               ],
               [
-                'Max water depth',
+                'Største havdybde',
                 p.waterDepthM != null ? `${p.waterDepthM} m` : null,
               ],
-              ['Id', p.id],
-              ['Updated', p.updated ? formatWhen(p.updated) : null],
+              ['ID', p.id],
+              ['Oppdatert', p.updated ? formatWhen(p.updated) : null],
             ];
             const headBg = p.inUse ? '#ea580c' : '#64748b';
             return (
               <>
-                <div className="head" data-kicker="Pipeline" style={{ ['--kind' as string]: headBg } as React.CSSProperties}>
+                <div className="head" data-kicker="Rørledning" style={{ ['--kind' as string]: headBg } as React.CSSProperties}>
                   {p.name}
                   <div className="country" style={{ marginTop: 6 }}>
-                    {p.inUse ? 'Petroleum pipeline' : 'Chart pipeline · not in use'}
+                    {p.inUse ? 'Petroleumsrørledning' : 'Rørledning fra sjøkart · ikke i bruk'}
                     {p.medium ? ` · ${p.medium}` : ''}
                   </div>
                 </div>
@@ -1869,14 +1870,14 @@ export default function HomePage() {
                         rel="noreferrer"
                         style={{ color: '#fdba74', fontSize: 12 }}
                       >
-                        Open Sodir fact page ↗
+                        Sodirs faktaside ↗
                       </a>
                     </div>
                   )}
                   <div className="row muted">
                     {p.source === 'sodir'
-                      ? 'Source: Sodir FactMaps (pipelines)'
-                      : 'Source: GeoNorge chart rørledning (legacy, not in use)'}
+                      ? 'Kilde: Sodir FactMaps'
+                      : 'Kilde: GeoNorge (sjøkart, ikke i bruk)'}
                   </div>
                 </div>
               </>
@@ -1886,29 +1887,29 @@ export default function HomePage() {
             const w = selection.warning;
             return (
               <>
-                <div className="head" data-kicker="Navigation warning" style={{ ['--kind' as string]: '#ef4444' } as React.CSSProperties}>
+                <div className="head" data-kicker="Navigasjonsvarsel" style={{ ['--kind' as string]: '#ef4444' } as React.CSSProperties}>
                   {w.title}
                   <div className="country" style={{ marginTop: 6 }}>
-                    {w.kind === 'coastal' ? 'Coastal warning' : 'NAVAREA XIX'}
+                    {w.kind === 'coastal' ? 'Kystvarsel' : 'NAVAREA XIX'}
                     {w.status ? ` · ${w.status}` : ''}
                   </div>
                 </div>
                 <div className="body">
                   {w.warningnumber && (
                     <div className="row">
-                      <span className="k">Number:</span>
+                      <span className="k">Nummer:</span>
                       <span className="v">{w.warningnumber}</span>
                     </div>
                   )}
                   {w.location && (
                     <div className="row">
-                      <span className="k">Location:</span>
+                      <span className="k">Område:</span>
                       <span className="v">{w.location}</span>
                     </div>
                   )}
                   {w.chart && (
                     <div className="row">
-                      <span className="k">Chart:</span>
+                      <span className="k">Kart:</span>
                       <span className="v">{w.chart}</span>
                     </div>
                   )}
@@ -1919,49 +1920,49 @@ export default function HomePage() {
                   </div>
                   {w.updated_at && (
                     <div className="row">
-                      <span className="k">Updated:</span>
+                      <span className="k">Oppdatert:</span>
                       <span className="v">{formatUtc(w.updated_at)}</span>
                     </div>
                   )}
                   {w.eventid != null && (
                     <div className="row">
-                      <span className="k">Event id:</span>
+                      <span className="k">Hendelses-ID:</span>
                       <span className="v">{String(w.eventid)}</span>
                     </div>
                   )}
-                  {w.message && (
+                  {(w.messageNo || w.message) && (
                     <div className="row" style={{ display: 'block' }}>
                       <div className="k" style={{ marginBottom: 6 }}>
-                        Message:
+                        Melding:
+                      </div>
+                      <div className="v" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.45 }}>
+                        {w.messageNo || w.message}
+                      </div>
+                    </div>
+                  )}
+                  {w.messageNo && w.message && w.messageNo !== w.message && (
+                    <div className="row" style={{ display: 'block' }}>
+                      <div className="k" style={{ marginBottom: 6 }}>
+                        Engelsk:
                       </div>
                       <div className="v" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.45 }}>
                         {w.message}
                       </div>
                     </div>
                   )}
-                  {w.messageNo && w.messageNo !== w.message && (
-                    <div className="row" style={{ display: 'block' }}>
-                      <div className="k" style={{ marginBottom: 6 }}>
-                        Norwegian original:
-                      </div>
-                      <div className="v" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.45 }}>
-                        {w.messageNo}
-                      </div>
-                    </div>
-                  )}
                   <div className="row muted">
                     {w.onMap === false
                       ? w.areaWide
-                        ? 'Applies to the whole NAVAREA XIX — no specific position, so it is not drawn on the map.'
-                        : 'No position given — not drawn on the map.'
+                        ? 'Gjelder hele NAVAREA XIX og er ikke tegnet på kartet.'
+                        : 'Ingen posisjon oppgitt; ikke tegnet på kartet.'
                       : w.shapeFrom === 'joined'
-                        ? 'Drawn as one area joining the positions in the message. Check against the text before relying on it.'
+                        ? 'Tegnet som ett område mellom posisjonene i meldingen. Kontroller mot teksten.'
                         : w.shapeFrom === 'text'
-                        ? 'Drawn from the positions in the message (Kystverket gives them only as loose points). Check against the text before relying on it.'
-                        : 'Position from Kystverket; for some warnings it is extracted automatically from the text.'}
+                        ? 'Tegnet etter posisjonene i meldingen. Kontroller mot teksten.'
+                        : 'Posisjon fra Kystverket, for noen varsler hentet automatisk fra teksten.'}
                   </div>
                   <div className="row muted">
-                    Source: Kystverket navigational warnings. Not a substitute for NAVTEX / SafetyNET.
+                    Kilde: Kystverket. Erstatter ikke NAVTEX / SafetyNET.
                   </div>
                 </div>
               </>
@@ -1973,20 +1974,20 @@ export default function HomePage() {
               id="detail-hide"
               type="button"
               onClick={() => setDetailDrawerOpen(false)}
-              aria-label="Show the map and timeline"
+              aria-label="Vis kartet og tidslinjen"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M3 17l5-5 4 4 8-9" />
                 <path d="M14 7h6v6" />
               </svg>
-              Timeline
+              Tidslinje
             </button>
           )}
           <button
             id="detail-close"
             type="button"
             onClick={closeDetail}
-            aria-label="Close details"
+            aria-label="Lukk"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
@@ -2002,13 +2003,13 @@ export default function HomePage() {
           onClick={() => setLegendOpen((v) => !v)}
           aria-expanded={legendOpen}
         >
-          Map key {legendOpen ? '▾' : '▴'}
+          Tegnforklaring {legendOpen ? '▾' : '▴'}
         </button>
         {legendOpen && (
           <>
             {shipsVisible && (
               <>
-                <div className="legend-section">Ships</div>
+                <div className="legend-section">Skip</div>
                 <div className="indicators">
                   <div className="item">
                     <img
@@ -2016,33 +2017,33 @@ export default function HomePage() {
                       src={`${BASE_PATH}/markers/Circles/shadowtriangle.svg`}
                       alt=""
                     />
-                    Shadow fleet
+                    Skyggeflåten
                   </div>
                   <div className="item">
                     <img className="legend-icon" src={`${BASE_PATH}/markers/Circles/Sanksjon.svg`} alt="" />
-                    Sanctioned
+                    Sanksjonert
                   </div>
                   <div className="item">
                     <img className="legend-icon" src={`${BASE_PATH}/markers/Circles/Militarycircle.svg`} alt="" />
-                    Military
+                    Militær
                   </div>
                   <div className="item">
                     <img className="legend-icon" src={`${BASE_PATH}/markers/Circles/Researchcircle.svg`} alt="" />
-                    Research
+                    Forskning
                   </div>
                   <div className="item">
                     <img className="legend-icon" src={`${BASE_PATH}/markers/Circles/lastseenring.svg`} alt="" />
-                    Research, last known position
+                    Forskning, siste kjente posisjon
                   </div>
                 </div>
                 <div className="row">
                   <div className="item">
                     <span className="swatch norway" />
-                    Norway
+                    Norge
                   </div>
                   <div className="item">
                     <span className="swatch russia" />
-                    Russia
+                    Russland
                   </div>
                   <div className="item">
                     <span className="swatch eu" />
@@ -2050,11 +2051,11 @@ export default function HomePage() {
                   </div>
                   <div className="item">
                     <span className="swatch china" />
-                    China
+                    Kina
                   </div>
                   <div className="item">
                     <span className="swatch rest" />
-                    Other
+                    Andre
                   </div>
                 </div>
               </>
@@ -2068,66 +2069,74 @@ export default function HomePage() {
               overlays.pipelines ||
               overlays['pipelines-old'] ||
               overlays.petroleum ||
+              overlays['russian-ports'] ||
               selection?.kind === 'vessel') && (
               <>
-                <div className="legend-section">Overlays</div>
+                <div className="legend-section">Kartlag</div>
                 <div className="row extras">
                   {overlays['ice-edge'] && (
                     <div className="item">
                       <span className="line ice" />
-                      Ice edge
+                      Iskant
                     </div>
                   )}
                   {overlays.bathymetry && (
                     <div className="item">
                       <span className="line bathymetry" />
-                      Bathymetry
+                      Dybdekurver
                     </div>
                   )}
                   {(overlays.navwarnings || overlays['navwarnings-30d']) && (
                     <div className="item">
                       <span className="line nav" />
                       {overlays.navwarnings && overlays['navwarnings-30d']
-                        ? 'Nav warnings'
+                        ? 'Navigasjonsvarsler'
                         : overlays.navwarnings
-                          ? 'Active warnings'
-                          : 'Warnings (30d)'}
+                          ? 'Varsler i kraft'
+                          : 'Varsler (30 d)'}
                     </div>
                   )}
                   {overlays['cables-telegeography'] && (
                     <div className="item">
                       <span className="line tg-cable" />
-                      Named cables
+                      Navngitte kabler
                     </div>
                   )}
                   {overlays.cables && (
                     <div className="item">
                       <span className="line nkom-cable" />
-                      Nkom cables
+                      Nkom-kabler
                     </div>
                   )}
                   {overlays.pipelines && (
                     <div className="item">
                       <span className="line pipeline" />
-                      Pipelines
+                      Rørledninger
                     </div>
                   )}
                   {overlays['pipelines-old'] && (
                     <div className="item">
                       <span className="line pipeline-unused" />
-                      Old pipelines
+                      Gamle rørledninger
                     </div>
                   )}
                   {overlays.petroleum && (
                     <div className="item">
                       <span className="swatch petroleum" />
-                      Oil rigs
+                      Olje og gass
                     </div>
                   )}
+                  {overlays['russian-ports'] &&
+                    (['naval', 'oil', 'trade'] as const).map((kind) => (
+                      <div className="item" key={kind}>
+                        <span className="swatch" style={{ background: RUSSIAN_PORT_COLOURS[kind] }} />
+                        {RUSSIAN_PORT_KIND_LABEL[kind]}
+                      </div>
+                    ))}
                   {selection?.kind === 'vessel' && (
                     <div className="item">
                       <span className="line track" />
-                      Track
+                      Spor
                     </div>
                   )}
                 </div>
@@ -2140,37 +2149,37 @@ export default function HomePage() {
                   {gfw.loitering && (
                     <div className="item">
                       <span className="swatch gfw-loiter" />
-                      Loitering
+                      Opphold til sjøs
                     </div>
                   )}
                   {gfw.encounters && (
                     <div className="item">
                       <span className="swatch gfw-enc" />
-                      Encounter
+                      Møte
                     </div>
                   )}
                   {gfw.aisoff && (
                     <div className="item">
                       <span className="swatch gfw-off" />
-                      AIS off
+                      AIS av
                     </div>
                   )}
                   {gfw.port && (
                     <div className="item">
                       <span className="swatch gfw-port" />
-                      Port visit
+                      Havnebesøk
                     </div>
                   )}
                   {gfw.sarUnmatched && (
                     <div className="item">
                       <span className="swatch gfw-sar" />
-                      SAR · no AIS (dark?)
+                      SAR · uten AIS (mørkt?)
                     </div>
                   )}
                   {gfw.sarMatched && (
                     <div className="item">
                       <span className="swatch gfw-sar-matched" />
-                      SAR · matched AIS
+                      SAR · med AIS
                       {gfw.sarMatchedFlags.length > 0
                         ? ` (${gfw.sarMatchedFlags.join(', ')})`
                         : ''}
@@ -2179,7 +2188,7 @@ export default function HomePage() {
                 </div>
               </>
             )}
-            <div className="legend-note">Zoom in for ship headings and names</div>
+            <div className="legend-note">Zoom inn for kurs og navn</div>
           </>
         )}
       </div>

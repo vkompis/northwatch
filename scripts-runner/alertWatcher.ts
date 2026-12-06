@@ -96,8 +96,8 @@ export function startAlertWatcher(fetchPositions: FetchPositions, intervalMs = 3
         }
         const sent = await sendAlertEmail({
           to: rule.email,
-          subject: `SvalMap alert: ${rule.areaLabel}`,
-          text: `${hit.message}\n\nMMSI: ${hit.mmsi}\nRule: ${rule.id}\nTime: ${hit.at}\n`,
+          subject: `NorthWatch-varsel: ${rule.areaLabel}`,
+          text: `${hit.message}\n\nMMSI: ${hit.mmsi}\nRegel: ${rule.id}\nTid: ${hit.at}\n`,
         });
         if (!sent.ok) {
           console.warn('[alertWatcher] email failed', sent.error);

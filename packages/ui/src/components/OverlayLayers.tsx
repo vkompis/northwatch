@@ -883,7 +883,7 @@ export default function OverlayLayers({
           tileSize: 256,
           minzoom: 5,
           maxzoom: 14,
-          attribution: 'Seabed relief: © <a href="https://kartverket.no/">Kartverket</a>',
+          attribution: 'Havbunnsrelieff: © <a href="https://kartverket.no/">Kartverket</a>',
         });
       }
       if (!safeGetLayer(map, KV_RELIEF_LAYER)) {
@@ -1220,7 +1220,7 @@ export default function OverlayLayers({
       if (layerId.includes('power-cables')) {
         onCableRef.current({
           id: String(p.id || 'power-cable'),
-          name: String(p.name || (p.owner ? `${p.owner} sea cable` : 'Power cable')),
+          name: String(p.name || (p.owner ? `Sjøkabel, ${p.owner}` : 'Strømkabel')),
           source: String(p.source || 'NVE Nettanlegg'),
           kind: 'power',
           owner: p.owner ? String(p.owner) : null,
@@ -1232,7 +1232,7 @@ export default function OverlayLayers({
       }
       onCableRef.current({
         id: String(p.id || p.lokalid || p.name || 'cable'),
-        name: String(p.name || p.navn || p.kabeltype || 'Undersea cable'),
+        name: String(p.name || p.navn || p.kabeltype || 'Sjøkabel'),
         source: String(
           p.source ||
             (isTg
@@ -1254,7 +1254,7 @@ export default function OverlayLayers({
       const p = (f.properties || {}) as Record<string, unknown>;
       const id = strProp(p, 'portfacilityno', 'id') || 'port';
       const name =
-        strProp(p, 'locationnamenor', 'name', 'harbour') || `Port ${id}`;
+        strProp(p, 'locationnamenor', 'name', 'harbour') || `Havn ${id}`;
       onPortRef.current({
         id,
         name,
@@ -1280,7 +1280,7 @@ export default function OverlayLayers({
       const name =
         strProp(p, 'name', 'fclName') ||
         strProp(p, 'kind', 'fclKind') ||
-        `Facility ${id}`;
+        `Innretning ${id}`;
       const depth = numProp(p, 'waterDepthM', 'fclWaterDepth');
       onRigRef.current({
         id,
@@ -1314,14 +1314,14 @@ export default function OverlayLayers({
       const name =
         strProp(p, 'name', 'pplName', 'mapLabel', 'pplMapLabel') ||
         strProp(p, 'type', 'rørledningstype', 'rorledningstype') ||
-        `Pipeline ${id}`;
+        `Rørledning ${id}`;
       const chartType = strProp(p, 'chartType', 'type', 'rørledningstype', 'rorledningstype');
       onPipelineRef.current({
         id,
         name,
         medium: strProp(p, 'medium', 'pplMedium') || chartType,
         phase: isUnused
-          ? 'not in use'
+          ? 'ikke i bruk'
           : strProp(p, 'phase', 'pplCurrentPhase'),
         operator: strProp(p, 'operator', 'cmpLongName'),
         belongsTo: strProp(p, 'belongsTo', 'pplBelongsToName'),

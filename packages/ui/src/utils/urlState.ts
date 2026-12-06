@@ -55,5 +55,5 @@ export function writeUrlState(state: UrlMapState, replace = true) {
 export function copyShareUrl(): Promise<void> {
   const url = window.location.href;
   if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(url);
-  return Promise.reject(new Error('Clipboard unavailable'));
+  return Promise.reject(new Error('Utklippstavlen er ikke tilgjengelig'));
 }

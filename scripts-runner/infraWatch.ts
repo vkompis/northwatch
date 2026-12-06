@@ -68,21 +68,21 @@ function buildGrid(overlaysDir: string): Map<string, Segment[]> {
   const sources: { file: string; infra: (p: any) => Infra | null }[] = [
     {
       file: 'cables-all.geojson',
-      infra: (p) => ({ kind: 'telecom cable', name: p.name || p.kabeltype || 'Subsea cable' }),
+      infra: (p) => ({ kind: 'telecom cable', name: p.name || p.kabeltype || 'Sjøkabel' }),
     },
     {
       file: 'cables-telegeography-norway.geojson',
-      infra: (p) => ({ kind: 'telecom cable', name: p.name || 'Subsea cable' }),
+      infra: (p) => ({ kind: 'telecom cable', name: p.name || 'Sjøkabel' }),
     },
     {
       file: 'pipelines.geojson',
-      infra: (p) => ({ kind: 'pipeline', name: p.mapLabel || p.name || 'Pipeline' }),
+      infra: (p) => ({ kind: 'pipeline', name: p.mapLabel || p.name || 'Rørledning' }),
     },
     {
       file: 'power-cables-nve.geojson',
       infra: (p) =>
         p.netLevel === 'Transmission grid' || p.netLevel === 'Regional grid'
-          ? { kind: 'power cable', name: p.name || (p.owner ? `${p.owner} (${p.netLevel.toLowerCase()})` : 'Power cable') }
+          ? { kind: 'power cable', name: p.name || (p.owner ? `${p.owner} (${p.netLevel.toLowerCase()})` : 'Strømkabel') }
           : null,
     },
   ];

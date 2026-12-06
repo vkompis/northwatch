@@ -9,6 +9,7 @@ import {
   formatLatLonDm,
   isRussianResearchVessel,
   navStatusLabel,
+  shipTypeLabel,
 } from '@svalmap/ui';
 import { MasterMarker, SANCTION_EDGE, SHADOW_EDGE, SpoofMarker, TriangleMarker, WarningMarker } from './LayerRow';
 
@@ -16,13 +17,13 @@ const FEED_NAMES: Record<string, string> = {
   aisstream: 'AISStream',
   barentswatch: 'BarentsWatch',
   bw: 'BarentsWatch',
-  digitraffic: 'Digitraffic (Finnish coastal stations)',
+  digitraffic: 'Digitraffic (finske kyststasjoner)',
 };
 
 /** "aisstream+digitraffic" → "AISStream + Digitraffic (…)" */
 function sourceLabel(source: string | null | undefined): string {
-  if (!source) return 'search (not in the live feed)';
-  if (source === 'gfw') return 'Global Fishing Watch (last known position, not live)';
+  if (!source) return 'søk (ikke i sanntidsdata)';
+  if (source === 'gfw') return 'Global Fishing Watch (siste kjente posisjon)';
   return source
     .split('+')
     .map((p) => FEED_NAMES[p] || p)
@@ -33,10 +34,10 @@ function ago(iso: string | null): string {
   const t = iso ? Date.parse(iso) : NaN;
   if (!Number.isFinite(t)) return '';
   const min = Math.round((Date.now() - t) / 60_000);
-  if (min < 1) return 'just now';
-  if (min < 60) return `${min} min ago`;
+  if (min < 1) return 'nå nettopp';
+  if (min < 60) return `for ${min} min siden`;
   const h = Math.round(min / 60);
-  return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} d ago`;
+  return h < 48 ? `for ${h} t siden` : `for ${Math.round(h / 24)} d siden`;
 }
 
 function utc(iso: string | null): string | null {
@@ -113,9 +114,9 @@ type GfwLastSeen = {
 
 function span(ms: number): string {
   const h = Math.round(ms / 3600e3);
-  if (h < 48) return `${Math.max(h, 1)} h`;
+  if (h < 48) return `${Math.max(h, 1)} t`;
   const d = Math.round(h / 24);
-  return d < 60 ? `${d} days` : `${Math.round(d / 30.44)} months`;
+  return d < 60 ? `${d} dager` : `${Math.round(d / 30.44)} måneder`;
 }
 
 /** How GFW's dated position stands against the ship's latest AIS fix. */
@@ -123,11 +124,11 @@ function againstAis(gfwTime: string, aisTime: string | null): { older: boolean; 
   const gfw = Date.parse(gfwTime);
   const ais = aisTime ? Date.parse(aisTime) : NaN;
   if (!Number.isFinite(ais)) {
-    return { older: false, text: 'No AIS position here, so this is the newest position NorthWatch has for this ship.' };
+    return { older: false, text: 'Ingen AIS-posisjon, så dette er den nyeste posisjonen for skipet.' };
   }
   return gfw < ais
-    ? { older: true, text: `Older than the AIS position above by ${span(ais - gfw)}. Go by the AIS position.` }
-    : { older: false, text: `Newer than the AIS position above by ${span(gfw - ais)}.` };
+    ? { older: true, text: `${span(ais - gfw)} eldre enn AIS-posisjonen over. Bruk AIS-posisjonen.` }
+    : { older: false, text: `${span(gfw - ais)} nyere enn AIS-posisjonen over.` };
 }
 
 /*
@@ -144,9 +145,9 @@ const LIST_GROUP: Record<Listing['kind'], ListGroupId> = {
   fleetleaks: 'fleetleaks',
 };
 const LIST_GROUP_LABEL: Record<ListGroupId, string> = {
-  sanction: 'Sanctions',
-  gur: 'Ukraine GUR',
-  master: 'Sanctioned master',
+  sanction: 'Sanksjoner',
+  gur: 'GUR (Ukraina)',
+  master: 'Sanksjonert kaptein',
   fleetleaks: 'FleetLeaks',
 };
 const LIST_GROUP_ORDER: ListGroupId[] = ['sanction', 'gur', 'master', 'fleetleaks'];
@@ -155,14 +156,14 @@ const LIST_GROUP_ORDER: ListGroupId[] = ['sanction', 'gur', 'master', 'fleetleak
 function authorityOf(label: string): string {
   const m = label.match(/^(EU|UK|US|UN|Canada|Australia|New Zealand|Switzerland|Japan|Norway|Ukraine)\b/i);
   if (m) return m[1].length <= 2 ? m[1].toUpperCase() : m[1];
-  return /^Older local/i.test(label) ? 'local list' : label.split(' ')[0];
+  return /^(Older|Eldre) lokal/i.test(label) ? 'lokal liste' : label.split(' ')[0];
 }
 
 /** One line in a block: what the list calls it, minus what the block heading already says */
 function rowLabel(l: Listing): string {
   if (l.kind === 'sanction' && l.source === 'OpenSanctions' && l.programmes.length) return l.programmes.join(' · ');
-  if (l.kind === 'master') return 'Ukraine GUR captain list';
-  const title = l.source === 'GUR' ? l.title.replace(/^Ukraine GUR · | · Ukraine GUR$/g, '') : l.title;
+  if (l.kind === 'master') return 'GURs kapteinliste';
+  const title = l.source === 'GUR' ? l.title.replace(/^GUR · | · GUR$/g, '') : l.title;
   return [title, ...l.programmes].join(' · ');
 }
 
@@ -191,7 +192,7 @@ function ListingGroups({
     const name = entries.find((l) => normName(l.listedName) === key)?.listedName || null;
     const imo = entries.find((l) => l.listedImo)?.listedImo || null;
     const matchedBy = [...new Set(entries.flatMap((l) => l.matchedBy))].sort();
-    const text = [name && `Listed as ${name}`, imo && `IMO ${imo}`, `matched on ${matchedBy.map((m) => m.toUpperCase()).join(' + ')}`]
+    const text = [name && `Listet som ${name}`, imo && `IMO ${imo}`, `treff på ${matchedBy.map((m) => m.toUpperCase()).join(' + ')}`]
       .filter(Boolean)
       .join(' · ');
     return { key, text, same: `${key}|${imo}|${matchedBy.join('+')}` };
@@ -202,7 +203,7 @@ function ListingGroups({
   return (
     <>
       {groups.length > 1 && (
-        <div className="listing-filter" role="group" aria-label="Show lists">
+        <div className="listing-filter" role="group" aria-label="Vis lister">
           {(['all', ...groups.map((g) => g.id)] as const).map((id) => (
             <button
               key={id}
@@ -211,7 +212,7 @@ function ListingGroups({
               aria-pressed={shown === id}
               onClick={() => setShown(id)}
             >
-              {id === 'all' ? 'All' : LIST_GROUP_LABEL[id]}
+              {id === 'all' ? 'Alle' : LIST_GROUP_LABEL[id]}
             </button>
           ))}
         </div>
@@ -228,7 +229,7 @@ function ListingGroups({
             const label = rowLabel(l);
             const aside =
               [
-                l.listedName && normName(l.listedName) !== commonKey && `listed as ${l.listedName}`,
+                l.listedName && normName(l.listedName) !== commonKey && `listet som ${l.listedName}`,
                 l.listedMmsi && `MMSI ${l.listedMmsi}`,
               ]
                 .filter(Boolean)
@@ -257,13 +258,13 @@ function ListingGroups({
                     <li key={i}>
                       <span>
                         {r.label}
-                        {r.n > 1 && (id === 'master' ? ` · ${r.n} captains` : ` (${r.n} entries)`)}
-                        {r.since && <span className="listing-aside"> · since {r.since}</span>}
+                        {r.n > 1 && (id === 'master' ? ` · ${r.n} kapteiner` : ` (${r.n} oppføringer)`)}
+                        {r.since && <span className="listing-aside"> · siden {r.since}</span>}
                         {r.aside && <span className="listing-aside"> · {r.aside}</span>}
                       </span>
                       {r.url && (
                         <a className="listing-link" href={r.url} {...externalLink}>
-                          {r.urlLabel || 'Open entry'} ↗
+                          {r.urlLabel || 'Åpne oppføringen'} ↗
                         </a>
                       )}
                     </li>
@@ -271,19 +272,19 @@ function ListingGroups({
                 </ul>
                 {details.map((d) => (
                   <div key={d} className="listing-detail">
-                    {id === 'master' ? `Master: ${d}` : d}
+                    {id === 'master' ? `Kaptein: ${d}` : d}
                   </div>
                 ))}
                 {!sharedMeta && <div className="listing-meta">{meta.text}</div>}
                 {id === 'fleetleaks' && !sanctioned && entries.some((l) => !mmsiOnlyMismatch(l, vessel)) && (
                   <div className="listing-warn">
-                    FleetLeaks lists this ship as sanctioned, but it is not on the lists NorthWatch reads.
-                    Check the official list FleetLeaks names before relying on it.
+                    FleetLeaks oppgir skipet som sanksjonert, men det står ikke på listene NorthWatch leser.
+                    Sjekk den offisielle listen.
                   </div>
                 )}
                 {entries.some((l) => mmsiOnlyMismatch(l, vessel)) && (
                   <div className="listing-warn">
-                    Listed under another name or IMO — this MMSI may have been reused. Check the entry before relying on it.
+                    Listet under et annet navn eller IMO; MMSI-nummeret kan være gjenbrukt.
                   </div>
                 )}
               </div>
@@ -304,15 +305,15 @@ function GfwLastSeenSection({ data, aisTime }: { data: GfwLastSeen | null; aisTi
       : null;
   return (
     <>
-      <h3 className="dossier-h">Last seen by Global Fishing Watch</h3>
+      <h3 className="dossier-h">Sist sett av Global Fishing Watch</h3>
       {!data ? (
-        <p className="dossier-note">Checking Global Fishing Watch…</p>
+        <p className="dossier-note">Sjekker Global Fishing Watch…</p>
       ) : data.error ? (
-        <p className="dossier-note">Global Fishing Watch could not be reached.</p>
+        <p className="dossier-note">Fikk ikke kontakt med Global Fishing Watch.</p>
       ) : !seen ? (
         <p className="dossier-note">
-          Global Fishing Watch has no dated position for this ship.
-          {data.lastTransmission && ` It last received AIS from it on ${utc(data.lastTransmission)}.`}
+          Global Fishing Watch har ingen datert posisjon for skipet.
+          {data.lastTransmission && ` Siste AIS-signal: ${utc(data.lastTransmission)}.`}
         </p>
       ) : (
         <div className="dossier-lastseen">
@@ -325,18 +326,18 @@ function GfwLastSeenSection({ data, aisTime }: { data: GfwLastSeen | null; aisTi
           {compared && <div className={compared.older ? 'listing-warn' : 'lastseen-compare'}>{compared.text}</div>}
           {heardLater && (
             <div className="listing-warn">
-              Global Fishing Watch last received AIS from this ship on {heardLater}, with no position, so the
-              ship may have moved since the position above.
+              Global Fishing Watch fikk AIS uten posisjon fra skipet {heardLater}; det kan ha flyttet seg
+              siden.
             </div>
           )}
           <a className="dossier-link" href={seen.sentinel1Url} {...externalLink}>
-            Sentinel-1 radar for that place and day ↗
+            Sentinel-1-radar for stedet og dagen ↗
           </a>
         </div>
       )}
       {data && !data.error && (
         <p className="dossier-note">
-          Only gives positions at port visits, loitering, encounters and AIS gaps, and runs a few days behind.{' '}
+          Bare posisjoner ved havnebesøk, opphold til sjøs, møter og AIS-brudd, noen dager forsinket.{' '}
           <a href="https://globalfishingwatch.org" {...externalLink}>
             Powered by Global Fishing Watch
           </a>
@@ -409,9 +410,9 @@ export default function VesselDossier({
   // Badge names the programme; a match that rests on a reused-looking MMSI says so
   const sanctionBadge = sanctionListings.length
     ? sanctionListings.every((l) => mmsiOnlyMismatch(l, v))
-      ? 'Sanctions match on MMSI only'
-      : `Sanctioned · ${sanctionListings[0].programmes[0] || sanctionListings[0].title}`
-    : 'Sanctioned · list match';
+      ? 'Sanksjonstreff bare på MMSI'
+      : `Sanksjonert · ${sanctionListings[0].programmes[0] || sanctionListings[0].title}`
+    : 'Sanksjonert · listetreff';
   const imoOk = !!v.imo && /^\d{7}$/.test(v.imo);
   // Straight to the ship's own entry when it is listed; otherwise the list searched for it
   const gurEntry = listings.find((l) => l.source === 'GUR' && l.url && l.kind !== 'master');
@@ -421,10 +422,10 @@ export default function VesselDossier({
   const lookups: [string, string][] = [
     ['VesselFinder', `https://www.vesselfinder.com/vessels/details/${imoOk ? v.imo : v.mmsi}`],
     ['MarineTraffic', `https://www.marinetraffic.com/en/ais/details/ships/${imoOk ? `imo:${v.imo}` : `mmsi:${v.mmsi}`}`],
-    [listings.some((l) => l.source === 'OpenSanctions') ? 'OpenSanctions entry' : 'Search OpenSanctions', sanctions?.opensanctionsUrl || `https://www.opensanctions.org/search/?q=${imoOk ? `IMO${v.imo}` : v.mmsi}`],
-    ['EU designated vessels (DMA)', sanctions?.euListUrl || 'https://www.dma.dk/growth-and-framework-conditions/maritime-sanctions/general-information/eu-vessel-designations'],
-    [gurEntry ? 'GUR entry' : 'Search GUR War & Sanctions', gurUrl],
-    ['Satellite images (Copernicus)', copernicusUrl(v)],
+    [listings.some((l) => l.source === 'OpenSanctions') ? 'OpenSanctions-oppføring' : 'Søk i OpenSanctions', sanctions?.opensanctionsUrl || `https://www.opensanctions.org/search/?q=${imoOk ? `IMO${v.imo}` : v.mmsi}`],
+    ['EU-listede skip (DMA)', sanctions?.euListUrl || 'https://www.dma.dk/growth-and-framework-conditions/maritime-sanctions/general-information/eu-vessel-designations'],
+    [gurEntry ? 'GUR-oppføring' : 'Søk i GUR War & Sanctions', gurUrl],
+    ['Satellittbilder (Copernicus)', copernicusUrl(v)],
   ];
   const speed = num(v.speed);
   const course = num(v.course);
@@ -435,19 +436,19 @@ export default function VesselDossier({
   const facts: [string, string | null][] = [
     ['MMSI', v.mmsi],
     ['IMO', v.imo],
-    ['Speed', speed != null ? `${speed.toFixed(1)} kn` : null],
-    ['Course', course != null ? `${course.toFixed(1)}°` : null],
-    ['Heading', heading != null && heading !== 511 ? `${Math.round(heading)}°` : null],
+    ['Fart', speed != null ? `${speed.toFixed(1).replace('.', ',')} kn` : null],
+    ['Kurs', course != null ? `${course.toFixed(1).replace('.', ',')}°` : null],
+    ['Retning', heading != null && heading !== 511 ? `${Math.round(heading)}°` : null],
     ['Status', v.status != null && v.status !== '' ? navStatusLabel(v.status) : null],
-    ['Destination', v.destination],
+    ['Destinasjon', v.destination],
     ['ETA', v.eta],
-    ['Position', hasPos ? formatLatLonDm(v.lat as number, v.lon as number) : null],
-    ['Latest signal', v.lastSeenOnly ? 'Not heard on live AIS' : latestSignal ? `${ago(v.timestamp)} · ${latestSignal}` : null],
+    ['Posisjon', hasPos ? formatLatLonDm(v.lat as number, v.lon as number) : null],
+    ['Siste signal', v.lastSeenOnly ? 'Ikke hørt på AIS' : latestSignal ? `${ago(v.timestamp)} · ${latestSignal}` : null],
   ];
 
   return (
     <div className="dossier">
-      <div className="dossier-kicker">Vessel dossier</div>
+      <div className="dossier-kicker">Fartøy</div>
       <h2 className="dossier-name">{v.name || `MMSI ${v.mmsi}`}</h2>
       <div className="dossier-sub">
         <TriangleMarker color={HEADER_COLORS[v.category] || HEADER_COLORS.rest} />
@@ -461,7 +462,7 @@ export default function VesselDossier({
           }}
         />
         <span>
-          {v.shipType || 'Type not reported'} · {v.country || 'Unknown flag'}
+          {shipTypeLabel(v.shipType) || 'Type ikke oppgitt'} · {v.country || 'Ukjent flagg'}
         </span>
       </div>
 
@@ -476,31 +477,31 @@ export default function VesselDossier({
           {master && (
             <span className="dossier-badge master">
               <MasterMarker />
-              Sanctioned master
+              Sanksjonert kaptein
             </span>
           )}
           {spoofing.length > 0 && (
             <span className="dossier-badge spoof">
               <SpoofMarker />
-              Possible AIS spoofing
+              Mulig AIS-forfalskning
             </span>
           )}
           {shadow && (
             <span className="dossier-badge shadow">
               <WarningMarker edge={SHADOW_EDGE} />
-              Shadow fleet · GUR list
+              Skyggeflåten · GUR-listen
             </span>
           )}
           {v.category === 'research' && (
             <span className="dossier-badge">
               <TriangleMarker color={HEADER_COLORS.research} />
-              Russian research vessel
+              Russisk forskningsfartøy
             </span>
           )}
           {v.category === 'military' && (
             <span className="dossier-badge">
               <TriangleMarker color={HEADER_COLORS.military} />
-              Military / law enforcement
+              Militær / myndighet
             </span>
           )}
         </div>
@@ -519,16 +520,13 @@ export default function VesselDossier({
             ))}
           </ul>
           <p>
-            A real ship with working AIS and GPS does not report this. Its AIS may be faked, or its GPS
-            jammed or spoofed, so the position shown may not be where it is. Compare the track and
-            satellite images.
+            AIS-signalet kan være forfalsket eller GPS-en forstyrret, så posisjonen kan være feil.
           </p>
           {/* AIS is VHF radio: a coastal station only hears ships within some 40–60 nm */}
           {String(v.source || '').includes('digitraffic') && (
             <p>
-              Finnish coastal stations (Digitraffic) heard this report, and they only reach ships in
-              the Gulf of Finland and the northern Baltic. The ship is most likely there, not where
-              its position puts it.
+              Meldingen ble mottatt av finske kyststasjoner (Digitraffic), som bare når Finskebukta og
+              nordlige Østersjøen. Skipet er trolig der.
             </p>
           )}
         </div>
@@ -536,9 +534,9 @@ export default function VesselDossier({
 
       <dl className="dossier-facts">
         {facts.map(([k, val]) => (
-          <div key={k} className={k === 'Position' || k === 'Latest signal' ? 'wide' : undefined}>
+          <div key={k} className={k === 'Posisjon' || k === 'Siste signal' ? 'wide' : undefined}>
             <dt>{k}</dt>
-            <dd className={val ? undefined : 'missing'}>{val || 'Not reported'}</dd>
+            <dd className={val ? undefined : 'missing'}>{val || 'Ikke oppgitt'}</dd>
           </div>
         ))}
       </dl>
@@ -547,18 +545,18 @@ export default function VesselDossier({
         <GfwLastSeenSection data={gfwLastSeen} aisTime={v.lastSeenOnly ? null : v.timestamp} />
       )}
 
-      <h3 className="dossier-h">Lists</h3>
+      <h3 className="dossier-h">Lister</h3>
       {SNAPSHOT_MODE && !sanctions ? (
-        <p className="dossier-note">List entries are not in this snapshot. The badges above show which lists the ship is on.</p>
+        <p className="dossier-note">Ikke på noen av listene.</p>
       ) : !sanctions ? (
-        <p className="dossier-note">Checking the lists…</p>
+        <p className="dossier-note">Sjekker listene…</p>
       ) : listings.length === 0 ? (
-        <p className="dossier-note">Not on the EU, OpenSanctions, Ukraine GUR or FleetLeaks lists.</p>
+        <p className="dossier-note">Ikke på EU-, OpenSanctions-, GUR- eller FleetLeaks-listene.</p>
       ) : (
         <ListingGroups key={v.mmsi} listings={listings} vessel={v} sanctioned={sanctioned} />
       )}
 
-      <h3 className="dossier-h">Look up</h3>
+      <h3 className="dossier-h">Slå opp</h3>
       <div className="dossier-lookups">
         {lookups.map(([label, href]) => (
           <a key={label} href={href} {...externalLink}>
@@ -567,11 +565,11 @@ export default function VesselDossier({
         ))}
       </div>
       <p className="dossier-note">
-        Position via {sourceLabel(v.source)}
+        Posisjon fra {sourceLabel(v.source)}
       </p>
 
       <label className="dossier-notefield">
-        <span className="dossier-h">Note</span>
+        <span className="dossier-h">Notat</span>
         <textarea rows={3} value={note} onChange={(e) => onNoteChange(e.target.value)} />
       </label>
 
@@ -580,21 +578,21 @@ export default function VesselDossier({
           <svg width="15" height="15" viewBox="0 0 24 24" fill={watched ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" />
           </svg>
-          {watched ? 'On watchlist' : 'Watch vessel'}
+          {watched ? 'På overvåkingslisten' : 'Overvåk'}
         </button>
         {onAreaAlert && (
           <button type="button" onClick={onAreaAlert}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 7l9-3 6 8-5 8-10-3z" />
             </svg>
-            Area alert
+            Områdevarsel
           </button>
         )}
         <button type="button" onClick={onExport}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
           </svg>
-          Download position &amp; track
+          Last ned posisjon og spor
         </button>
       </div>
     </div>

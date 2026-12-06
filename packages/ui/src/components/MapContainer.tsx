@@ -104,7 +104,19 @@ export default function MapContainer({
         // Needed so WebGL content appears in screenshots / some embed browsers
         preserveDrawingBuffer: true,
         failIfMajorPerformanceCaveat: false,
+        // Tooltips of MapLibre's own buttons, in Norwegian like the rest of the page
+        locale: {
+          'AttributionControl.ToggleAttribution': 'Vis eller skjul kreditering',
+          'AttributionControl.MapFeedback': 'Tilbakemelding på kartet',
+          'FullscreenControl.Enter': 'Fullskjerm',
+          'FullscreenControl.Exit': 'Avslutt fullskjerm',
+          'NavigationControl.ResetBearing': 'Snu kartet mot nord',
+          'NavigationControl.ZoomIn': 'Zoom inn',
+          'NavigationControl.ZoomOut': 'Zoom ut',
+        },
       });
+      // MapLibre names the map canvas "Map" for screen readers
+      m.getCanvas().setAttribute('aria-label', 'Kart');
 
       m.setRenderWorldCopies(true);
       try {

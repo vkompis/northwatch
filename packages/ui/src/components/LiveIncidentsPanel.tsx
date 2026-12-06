@@ -49,7 +49,7 @@ export default function LiveIncidentsPanel({
           setError(null);
         }
       } catch (e: any) {
-        if (!cancelled) setError(e?.message || 'Failed');
+        if (!cancelled) setError(e?.message || 'Kunne ikke laste');
       }
     }
     load();
@@ -65,12 +65,11 @@ export default function LiveIncidentsPanel({
   return (
     <div className={`live-incidents ${className}`.trim()}>
       <div className="item hint">
-        Russian, sanctioned, shadow-fleet &amp; research vessels stopped at sea or meeting
-        another ship, and any ship slower than 2 kn for 30 min within 500 m of a cable or
-        pipeline (harbours skipped)
+        Skip av interesse som ligger stille eller møter et annet skip, og alle skip under 2 kn
+        i 30 min innen 500 m fra en kabel eller rørledning (utenom havner)
       </div>
       {error && <div className="item hint warn">{error}</div>}
-      {!error && !items.length && <div className="item hint">No hits right now</div>}
+      {!error && !items.length && <div className="item hint">Ingen treff nå</div>}
       <ul className="watchlist-list">
         {items.slice(0, 12).map((inc) => (
           <li key={inc.id}>

@@ -5,7 +5,7 @@ import type { PointerEvent as ReactPointerEvent, KeyboardEvent as ReactKeyboardE
 import { SNAPSHOT_MODE, type VesselScrub, type VesselTrack } from '@svalmap/ui';
 
 const RANGES = [
-  { days: 1, label: '24 h' },
+  { days: 1, label: '24 t' },
   { days: 3, label: '3 d' },
   { days: 7, label: '7 d' },
   { days: 14, label: '14 d' },
@@ -13,10 +13,10 @@ const RANGES = [
 
 /** Same colours as the Fishing Watch layers on the map. */
 const EVENT_STYLE: Record<string, { color: string; label: string }> = {
-  ais_off: { color: '#a855f7', label: 'AIS gap (GFW)' },
-  loitering: { color: '#f6a21a', label: 'Loitering' },
-  encounter: { color: '#ff3b30', label: 'Encounter' },
-  port_visit: { color: '#22c55e', label: 'Port visit' },
+  ais_off: { color: '#a855f7', label: 'AIS-brudd (GFW)' },
+  loitering: { color: '#f6a21a', label: 'Opphold til sjøs' },
+  encounter: { color: '#ff3b30', label: 'Møte' },
+  port_visit: { color: '#22c55e', label: 'Havnebesøk' },
 };
 
 type GfwEvent = {
@@ -41,13 +41,13 @@ function utc(t: number): string {
 function shortUtc(t: number, multiDay: boolean): string {
   const iso = new Date(t).toISOString();
   return multiDay
-    ? `${new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })} ${iso.slice(11, 16)}`
+    ? `${new Date(t).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', timeZone: 'UTC' })} ${iso.slice(11, 16)}`
     : `${iso.slice(11, 16)} UTC`;
 }
 
 function duration(ms: number): string {
   const h = ms / HOUR;
-  return h < 48 ? `${h.toFixed(h < 10 ? 1 : 0)} h` : `${(h / 24).toFixed(1)} d`;
+  return h < 48 ? `${h.toFixed(h < 10 ? 1 : 0).replace('.', ',')} t` : `${(h / 24).toFixed(1).replace('.', ',')} d`;
 }
 
 function bearing(a: Fix, b: Fix): number {
@@ -226,14 +226,14 @@ export default function VesselTimeline({
     scrubT == null
       ? null
       : !here
-        ? `${shortUtc(scrubT, multiDay)} · no position yet`
+        ? `${shortUtc(scrubT, multiDay)} · ingen posisjon ennå`
         : here.eventLabel
-          ? `${shortUtc(scrubT, multiDay)} · ${here.eventLabel} · position from GFW`
+          ? `${shortUtc(scrubT, multiDay)} · ${here.eventLabel} · posisjon fra GFW`
           : here.stale
-          ? `${shortUtc(scrubT, multiDay)} · no position, latest signal ${duration(here.since)} earlier`
+          ? `${shortUtc(scrubT, multiDay)} · ingen posisjon, siste signal ${duration(here.since)} før`
           : [
               shortUtc(scrubT, multiDay),
-              here.speed != null ? `${here.speed.toFixed(1)} kn` : null,
+              here.speed != null ? `${here.speed.toFixed(1).replace('.', ',')} kn` : null,
               here.course != null ? `${Math.round(here.course)}°` : null,
             ]
               .filter(Boolean)
@@ -251,7 +251,7 @@ export default function VesselTimeline({
       label: here.eventLabel
         ? `${shortUtc(scrubT, multiDay)} · ${here.eventLabel}`
         : here.stale
-          ? `${shortUtc(scrubT, multiDay)} · latest signal`
+          ? `${shortUtc(scrubT, multiDay)} · siste signal`
           : shortUtc(scrubT, multiDay),
       stale: here.stale,
       follow: pinned || playing,
@@ -346,19 +346,19 @@ export default function VesselTimeline({
 
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => {
     const hoursBack = (1 - f) * days * 24;
-    return f === 1 ? 'now' : days === 1 ? `−${Math.round(hoursBack)} h` : `−${(hoursBack / 24).toFixed(hoursBack % 24 ? 1 : 0)} d`;
+    return f === 1 ? 'nå' : days === 1 ? `−${Math.round(hoursBack)} t` : `−${(hoursBack / 24).toFixed(hoursBack % 24 ? 1 : 0).replace('.', ',')} d`;
   });
   const eventTypes = [...new Set(view.vesselEvents.map((e) => e.type))];
   const cursorPct = scrubT != null ? (x(scrubT) / W) * 100 : null;
 
   return (
-    <section className={`vessel-timeline ${className}`.trim()} aria-label={`Timeline for ${name}`}>
+    <section className={`vessel-timeline ${className}`.trim()} aria-label={`Tidslinje for ${name}`}>
       <div className={readout ? 'vt-head has-readout' : 'vt-head'}>
         <div className="vt-title">
-          <span className="vt-title-kicker">Timeline · </span>
+          <span className="vt-title-kicker">Tidslinje · </span>
           {name}
         </div>
-        <div className="vt-ranges" role="group" aria-label="Time range">
+        <div className="vt-ranges" role="group" aria-label="Tidsrom">
           {RANGES.map((r) => (
             <button
               key={r.days}
@@ -376,7 +376,7 @@ export default function VesselTimeline({
           className="vt-play"
           onClick={togglePlay}
           disabled={!view.points.length}
-          aria-label={playing ? 'Pause playback' : 'Play back the track'}
+          aria-label={playing ? 'Pause avspillingen' : 'Spill av sporet'}
         >
           {playing ? (
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
@@ -390,7 +390,7 @@ export default function VesselTimeline({
         </button>
         {onShowDetails && (
           <button type="button" className="vt-details" onClick={onShowDetails}>
-            Details
+            Detaljer
           </button>
         )}
         {readout ? (
@@ -400,7 +400,7 @@ export default function VesselTimeline({
               <button
                 type="button"
                 className="vt-clear"
-                aria-label="Back to now"
+                aria-label="Tilbake til nå"
                 onClick={() => {
                   setPinned(false);
                   setScrubT(null);
@@ -413,10 +413,10 @@ export default function VesselTimeline({
         ) : (
           <span className="vt-stats">
             {loading
-              ? 'Loading positions…'
+              ? 'Laster posisjoner…'
               : view.loaded
-                ? `${view.points.length} positions · ${view.gaps.length} without position · ${view.vesselEvents.length} GFW events`
-                : 'No history loaded'}
+                ? `${view.points.length} posisjoner · ${view.gaps.length} uten posisjon · ${view.vesselEvents.length} GFW-hendelser`
+                : 'Ingen historikk lastet'}
           </span>
         )}
       </div>
@@ -427,11 +427,11 @@ export default function VesselTimeline({
           className="vt-scrub"
           role="slider"
           tabIndex={0}
-          aria-label="Move through time; arrow keys step, Escape returns to now"
+          aria-label="Bla i tid; piltaster flytter, Escape går tilbake til nå"
           aria-valuemin={start}
           aria-valuemax={now}
           aria-valuenow={Math.round(scrubT ?? now)}
-          aria-valuetext={readout || 'Now'}
+          aria-valuetext={readout || 'Nå'}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -444,7 +444,7 @@ export default function VesselTimeline({
             <path d="M250 2 V70 M500 2 V70 M750 2 V70" className="vt-grid" />
             {view.gaps.map(([a, b]) => (
               <rect key={`${a}-${b}`} x={x(a)} y={38} width={Math.max(x(b) - x(a), 1.5)} height={14} rx={2} className="vt-gap">
-                <title>{`No position received · ${duration(b - a)} · ${utc(a)} → ${utc(b)}`}</title>
+                <title>{`Ingen posisjon mottatt · ${duration(b - a)} · ${utc(a)} → ${utc(b)}`}</title>
               </rect>
             ))}
             {view.segments.map((pts, i) => (
@@ -471,7 +471,7 @@ export default function VesselTimeline({
                   setScrubT(e.t0);
                 }}
               >
-                <title>{`${EVENT_STYLE[e.type].label} · ${utc(e.t0)}${e.t1 > e.t0 ? ` → ${utc(e.t1)}` : ''} · click to jump`}</title>
+                <title>{`${EVENT_STYLE[e.type].label} · ${utc(e.t0)}${e.t1 > e.t0 ? ` → ${utc(e.t1)}` : ''} · klikk for å hoppe dit`}</title>
               </rect>
             ))}
             <path d="M999 0 V72" className="vt-now" />
@@ -480,7 +480,7 @@ export default function VesselTimeline({
         </div>
         <div className="vt-axis">
           {ticks.map((t, i) => (
-            <span key={i} className={t === 'now' ? 'now' : undefined}>
+            <span key={i} className={t === 'nå' ? 'now' : undefined}>
               {t}
             </span>
           ))}
@@ -490,15 +490,15 @@ export default function VesselTimeline({
       <div className="vt-legend">
         <span>
           <i className="vt-key-speed" />
-          Speed (max {Math.round(view.maxSpeed)} kn)
+          Fart (maks {Math.round(view.maxSpeed)} kn)
         </span>
         <span>
           <i className="vt-key-fix" />
-          Position report
+          Posisjonsmelding
         </span>
         <span>
           <i className="vt-key-gap" />
-          No position received
+          Ingen posisjon mottatt
         </span>
         {eventTypes.map((type) => (
           <span key={type}>
@@ -509,8 +509,8 @@ export default function VesselTimeline({
         <span className="vt-source">
           {/* The static copy adds each run's position (writeSiteSnapshot.ts), e.g. from Digitraffic */}
           {SNAPSHOT_MODE
-            ? 'BarentsWatch history · positions saved every 30 min'
-            : 'BarentsWatch history · Norwegian waters'}
+            ? 'BarentsWatch-historikk · posisjoner lagret hvert 30. min'
+            : 'BarentsWatch-historikk · norske farvann'}
         </span>
       </div>
     </section>

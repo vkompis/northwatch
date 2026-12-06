@@ -18,8 +18,8 @@ export const GUR_CAPTAINS_CSV = path.join(DATA_DIR, 'gur-captains.csv');
 
 const GUR_BASE = 'https://war-sanctions.gur.gov.ua/en/transport';
 export const GUR_LISTS = {
-  ships: { url: `${GUR_BASE}/ships`, label: 'Marine vessels' },
-  'shadow-fleet': { url: `${GUR_BASE}/shadow-fleet`, label: 'Shadow Fleet' },
+  ships: { url: `${GUR_BASE}/ships`, label: 'Skip' },
+  'shadow-fleet': { url: `${GUR_BASE}/shadow-fleet`, label: 'Skyggeflåten' },
 } as const;
 export const GUR_CAPTAINS_URL = `${GUR_BASE}/captains`;
 export type GurList = keyof typeof GUR_LISTS;

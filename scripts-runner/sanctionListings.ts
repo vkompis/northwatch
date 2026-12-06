@@ -60,7 +60,7 @@ function euAct(link: string): { url: string; label: string } | null {
     const url = /^https?:/.test(link)
       ? link
       : `https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:3${ref[0]}R${ref[1].padStart(4, '0')}`;
-    return { url, label: `Regulation ${ref[0]}/${ref[1]}` };
+    return { url, label: `Forordning ${ref[0]}/${ref[1]}` };
   }
   return /^https?:/.test(link) ? { url: link, label: 'EUR-Lex' } : null;
 }
@@ -70,9 +70,9 @@ let cache: { key: string; byImo: Map<string, Entry[]>; byMmsi: Map<string, Entry
 const FILES = [EU_DESIGNATED_CSV, OPENSANCTIONS_VESSELS_CSV, GUR_VESSELS_CSV, GUR_CAPTAINS_CSV, FLEETLEAKS_FILE];
 
 const SANCTIONER_NAMES: Record<string, string> = {
-  US: 'United States',
-  EU: 'European Union',
-  UK: 'United Kingdom',
+  US: 'USA',
+  EU: 'EU',
+  UK: 'Storbritannia',
   CA: 'Canada',
   AU: 'Australia',
   NZ: 'New Zealand',
@@ -93,15 +93,15 @@ function index() {
     add({
       kind: 'sanction',
       source: 'EU',
-      title: 'EU designated vessels',
-      programmes: ['Regulation 833/2014, Annex XLII'],
+      title: 'EU-listede skip',
+      programmes: ['Forordning 833/2014, vedlegg XLII'],
       detail: null,
       listedName: row.name || null,
       listedImo: row.imo,
       listedMmsi: null,
       since: row.date_of_application || null,
       url: act?.url || DMA_PAGE_URL,
-      urlLabel: act?.label || 'DMA list',
+      urlLabel: act?.label || 'DMA-listen',
     });
   }
 
@@ -110,7 +110,7 @@ function index() {
     add({
       kind: shadow ? 'shadow' : 'sanction',
       source: 'OpenSanctions',
-      title: shadow ? 'Shadow fleet' : 'Sanctions',
+      title: shadow ? 'Skyggeflåten' : 'Sanksjoner',
       programmes: row.datasets
         .split(';')
         .filter(Boolean)
@@ -131,7 +131,7 @@ function index() {
     add({
       kind: row.list === 'shadow-fleet' ? 'shadow' : 'gur',
       source: 'GUR',
-      title: `Ukraine GUR · ${GUR_LISTS[row.list].label}`,
+      title: `GUR · ${GUR_LISTS[row.list].label}`,
       programmes: [],
       detail: row.category || null,
       listedName: row.name || null,
@@ -146,7 +146,7 @@ function index() {
     add({
       kind: 'master',
       source: 'GUR',
-      title: 'Sanctioned master · Ukraine GUR',
+      title: 'Sanksjonert kaptein · GUR',
       programmes: [],
       detail: c.name || null,
       listedName: c.shipName || null,
@@ -162,9 +162,9 @@ function index() {
     add({
       kind: 'fleetleaks',
       source: 'FleetLeaks',
-      title: 'FleetLeaks tracker',
-      programmes: v.sanctioners.map((c) => `Sanctioned by ${SANCTIONER_NAMES[c] || c}`),
-      detail: [v.type, v.flag ? `${v.flag} flag` : null].filter(Boolean).join(' · ') || null,
+      title: 'FleetLeaks',
+      programmes: v.sanctioners.map((c) => `Sanksjonert av ${SANCTIONER_NAMES[c] || c}`),
+      detail: [v.type, v.flag ? `flagg: ${v.flag}` : null].filter(Boolean).join(' · ') || null,
       listedName: v.name || null,
       listedImo: v.imo,
       listedMmsi: v.mmsi,

@@ -2842,3 +2842,18 @@ body:has(.maplibregl-compact-show) .zoom-readout {
 .guide-keys svg {
   flex: none;
 }
+
+/* Colour key under the Russian ports layer row: what each dot colour means */
+.port-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: -2px 0 6px 26px;
+  font-size: 11px;
+  color: var(--sv-muted);
+}
+.port-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}

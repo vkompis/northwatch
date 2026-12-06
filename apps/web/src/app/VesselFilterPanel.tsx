@@ -27,13 +27,13 @@ import LayerRow, {
 } from './LayerRow';
 
 const CATEGORY_LABELS: Record<VesselCategory, string> = {
-  norway: 'Norwegian',
+  norway: 'Norske',
   eu: 'EU',
-  china: 'Chinese',
-  russia: 'Russian',
-  rest: 'Rest of world',
-  military: 'Military & law enforcement',
-  research: 'Research (Russian list)',
+  china: 'Kinesiske',
+  russia: 'Russiske',
+  rest: 'Resten av verden',
+  military: 'Militære og myndighet',
+  research: 'Forskning (russisk liste)',
 };
 
 export default function VesselFilterPanel({
@@ -88,11 +88,11 @@ export default function VesselFilterPanel({
   const active = anyFilterActive(filters);
   const hiddenTypes = SHIP_CLASS_KEYS.filter((k) => k !== 'device' && !filters[k]).length;
   const typeSummary =
-    (hiddenTypes ? `${hiddenTypes} hidden` : 'all ships') + (filters.device ? ' + buoys' : '');
+    (hiddenTypes ? `${hiddenTypes} skjult` : 'alle skip') + (filters.device ? ' + bøyer' : '');
 
   return (
     <>
-      <div className="filter-presets" role="group" aria-label="Quick views">
+      <div className="filter-presets" role="group" aria-label="Hurtigvisninger">
         {VESSEL_FILTER_PRESETS.map((p) => (
           <button
             key={p.id}
@@ -107,71 +107,71 @@ export default function VesselFilterPanel({
       </div>
       {active && !VESSEL_FILTER_PRESETS.some((p) => sameFilters(filters, p.filters)) && (
         <button type="button" className="panel-link" onClick={() => onChange({ ...DEFAULT_VESSEL_FILTERS })}>
-          Reset to all ships
+          Tilbake til alle skip
         </button>
       )}
 
       <div className="panel-kicker">
-        Show only · {anyFocusActive(filters) ? 'any of the checked' : 'off'}
+        Vis bare · {anyFocusActive(filters) ? 'avkryssede' : 'av'}
       </div>
       <LayerRow
-        label="Russian flag"
+        label="Russisk flagg"
         marker={<TriangleMarker color={HEADER_COLORS.russia} />}
         count={counts.russian}
         checked={filters.russianFlag}
         onChange={(on) => set('russianFlag', on)}
       />
       <LayerRow
-        label="Sanctioned"
+        label="Sanksjonert"
         marker={<WarningMarker edge={SANCTION_EDGE} />}
         count={counts.sanctioned}
         checked={filters.sanctioned}
         onChange={(on) => set('sanctioned', on)}
       />
       <LayerRow
-        label="Shadow fleet"
+        label="Skyggeflåten"
         marker={<WarningMarker edge={SHADOW_EDGE} />}
         count={counts.shadow}
         checked={filters.shadow}
         onChange={(on) => set('shadow', on)}
       />
       <LayerRow
-        label="Sanctioned master"
-        sub="Captain on Ukraine GUR's list"
+        label="Sanksjonert kaptein"
+        sub="På GURs liste"
         marker={<MasterMarker />}
         count={counts.master}
         checked={filters.sanctionedMaster}
         onChange={(on) => set('sanctionedMaster', on)}
       />
       <LayerRow
-        label="Possible AIS spoofing"
-        sub="Impossible values or position jumps"
+        label="Mulig AIS-forfalskning"
+        sub="Umulige verdier eller posisjonshopp"
         marker={<SpoofMarker />}
         count={counts.spoofing}
         checked={filters.spoofing}
         onChange={(on) => set('spoofing', on)}
       />
       <LayerRow
-        label="Russian research ships"
-        sub="Followed anywhere in the world"
+        label="Russiske forskningsskip"
+        sub="Over hele verden"
         marker={<TriangleMarker color={HEADER_COLORS.research} />}
         count={counts.research}
         checked={filters.researchOnly}
         onChange={(on) => set('researchOnly', on)}
       />
       <LayerRow
-        label="Watchlist"
+        label="Overvåkingsliste"
         marker={<StarMarker />}
         count={counts.watchlist}
         checked={filters.watchlistOnly}
         onChange={(on) => set('watchlistOnly', on)}
       />
       <LayerRow
-        label="Updated last 6 hours"
+        label="Oppdatert siste 6 timer"
         checked={filters.recent6h}
         onChange={(on) => set('recent6h', on)}
       />
-      <div className="panel-kicker">Category · marker colour</div>
+      <div className="panel-kicker">Kategori · farge</div>
       {CATEGORY_KEYS.map((key) => (
         <LayerRow
           key={key}
@@ -189,11 +189,11 @@ export default function VesselFilterPanel({
         onClick={() => setTypesOpen((v) => !v)}
         aria-expanded={typesOpen}
       >
-        Ship type · {typeSummary}
+        Skipstype · {typeSummary}
       </button>
       {typesOpen && (
         <>
-          <p className="panel-note">Civilian vessels only — military and research follow their category.</p>
+          <p className="panel-note">Bare sivile fartøy; militære og forskningsfartøy følger kategorien.</p>
           {SHIP_CLASS_KEYS.map((key) => (
             <LayerRow
               key={key}

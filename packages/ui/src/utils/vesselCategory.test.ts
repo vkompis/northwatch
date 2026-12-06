@@ -37,7 +37,7 @@ assert.equal(mmsiCategory('273359440', null, '9548536'), 'research'); // Tryoshn
 assert.ok(isMilitaryShipType('Law enforcement'));
 
 assert.equal(countryInfoFromMmsi('273123456').iso, 'ru');
-assert.equal(countryInfoFromMmsi('257123456').name, 'Norway');
+assert.equal(countryInfoFromMmsi('257123456').name, 'Norge');
 
 // Full MID table: EU registries that used to fall into "rest", and neighbours that were misfiled
 assert.equal(mmsiFlagCountry('215000001'), 'eu'); // Malta
@@ -67,9 +67,9 @@ assert.ok(isLikelyAisDevice({ mmsi: '257123456', name: 'SARA KARIN BUOY 1' }));
 assert.ok(!isLikelyAisDevice({ mmsi: '257123456', name: 'NORMAND SAPPHIRE' }));
 assert.ok(!isLikelyAisDevice({ mmsi: '941500519', imo: '9318539', name: 'X' }));
 
-assert.equal(navStatusLabel(0), 'Under way using engine');
-assert.equal(navStatusLabel(7), 'Engaged in fishing');
-assert.equal(navStatusLabel(null), 'Not available');
-assert.equal(navStatusLabel(''), 'Not available');
+assert.equal(navStatusLabel(0), 'Under fart med motor');
+assert.equal(navStatusLabel(7), 'Driver fiske');
+assert.equal(navStatusLabel(null), 'Ukjent');
+assert.equal(navStatusLabel(''), 'Ukjent');
 
 console.log('vesselCategory.test.ts: ok');
