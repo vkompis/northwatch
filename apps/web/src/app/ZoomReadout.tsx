@@ -19,7 +19,7 @@ export default function ZoomReadout() {
   }, [map]);
 
   return (
-    <div className="zoom-readout" aria-live="off" title="Map zoom level">
+    <div className="zoom-readout" aria-live="off" title="Zoomnivå">
       Zoom {zoom.toFixed(1)}
     </div>
   );

@@ -234,20 +234,20 @@ export function vesselFiltersFromUrlTokens(tokens: string[]): VesselFilterFlags 
 
 /** One-click starting points for common research questions. */
 export const VESSEL_FILTER_PRESETS: { id: string; label: string; filters: VesselFilterFlags }[] = [
-  { id: 'all', label: 'All ships', filters: { ...DEFAULT_VESSEL_FILTERS } },
+  { id: 'all', label: 'Alle skip', filters: { ...DEFAULT_VESSEL_FILTERS } },
   {
     id: 'interest',
-    label: 'Vessels of interest',
+    label: 'Skip av interesse',
     filters: { ...DEFAULT_VESSEL_FILTERS, russianFlag: true, sanctioned: true, shadow: true, sanctionedMaster: true, spoofing: true },
   },
   {
     id: 'sanctions',
-    label: 'Sanctions & shadow',
+    label: 'Sanksjoner og skyggeflåte',
     filters: { ...DEFAULT_VESSEL_FILTERS, sanctioned: true, shadow: true, sanctionedMaster: true },
   },
   {
     id: 'watchlist',
-    label: 'Watchlist',
+    label: 'Overvåkingsliste',
     filters: { ...DEFAULT_VESSEL_FILTERS, watchlistOnly: true },
   },
 ];

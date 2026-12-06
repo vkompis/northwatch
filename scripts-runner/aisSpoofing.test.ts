@@ -22,15 +22,15 @@ function steady(n: number, kn: number, stepMin: number, start = T0, lon0 = 10) {
 // Values AIS cannot carry, and speeds no slow ship reaches
 {
   assert.equal(valueReasons({ course: 424 }).length, 1);
-  assert.match(valueReasons({ course: 424 })[0], /course of 424°/);
+  assert.match(valueReasons({ course: 424 })[0], /kurs 424°/);
   assert.deepEqual(valueReasons({ course: 360 }), []);
   assert.deepEqual(valueReasons({ course: 511 }), []);
   assert.deepEqual(valueReasons({ course: 359.9 }), []);
   assert.equal(valueReasons({ heading: 400 }).length, 1);
   assert.deepEqual(valueReasons({ heading: 511 }), []);
-  assert.match(valueReasons({ speed: 41, shipType: 'Cargo' })[0], /41 kn, impossible for a cargo ship/);
-  assert.match(valueReasons({ speed: 62, shipType: 'Fishing' })[0], /impossible for a fishing vessel$/);
-  assert.match(valueReasons({ speed: 54, shipType: 'Tanker' })[0], /impossible for a tanker$/);
+  assert.match(valueReasons({ speed: 41, shipType: 'Cargo' })[0], /41 kn, umulig for et lasteskip/);
+  assert.match(valueReasons({ speed: 62, shipType: 'Fishing' })[0], /umulig for et fiskefartøy$/);
+  assert.match(valueReasons({ speed: 54, shipType: 'Tanker' })[0], /umulig for et tankskip$/);
   assert.deepEqual(valueReasons({ speed: 39, shipType: 'Cargo' }), []);
   assert.deepEqual(valueReasons({ speed: 45, shipType: 'High speed craft' }), []);
   assert.deepEqual(valueReasons({ speed: 51, shipType: 'Not available' }), []);
@@ -67,7 +67,7 @@ function steady(n: number, kn: number, stepMin: number, start = T0, lon0 = 10) {
   const fixes = Array.from({ length: 10 }, (_, i) => ({ t: T0 + i * 2 * min, lon: i % 2 ? 18 : 10, lat: 70 }));
   const r = jumpReasons(fixes);
   assert.equal(r.length, 1);
-  assert.match(r[0].text, /jumped 9 times between places up to 30\d km apart/);
+  assert.match(r[0].text, /hoppet 9 ganger mellom steder opptil 30\d km fra hverandre/);
 }
 
 // A jump the ship keeps reporting from
@@ -76,7 +76,7 @@ function steady(n: number, kn: number, stepMin: number, start = T0, lon0 = 10) {
   const b = steady(4, 10, 5, a[3].t + 10 * min, 16);
   const r = jumpReasons([...a, ...b]);
   assert.equal(r.length, 1);
-  assert.match(r[0].text, /^Jumped \d+ km in 10 min \(\d+ kn\) and kept reporting from the new place/);
+  assert.match(r[0].text, /^Hoppet \d+ km på 10 min \(\d+ kn\) og fortsatte å melde fra det nye stedet/);
   assert.equal(r[0].at, new Date(b[0].t).toISOString());
   // ...but not when only one fix came before it (the first fix may be the bad one)
   assert.deepEqual(jumpReasons([a[3], ...b]), []);
@@ -99,9 +99,9 @@ function steady(n: number, kn: number, stepMin: number, start = T0, lon0 = 10) {
   ];
   const r = trackReasons(rows.map(([t, lon, lat, speed, course]) => ({ t: Date.parse(t), lon, lat, speed, course, shipType: 'Cargo' })));
   assert.equal(r.filter((x) => x.kind === 'values').length, 1);
-  assert.match(r[0].text, /course of 424°/);
+  assert.match(r[0].text, /kurs 424°/);
   assert.equal(r[0].at, '2026-10-29T14:41:36.000Z');
-  assert.ok(r.some((x) => x.kind === 'jumps' && /^Jumped 18\d km in 75 min/.test(x.text)));
+  assert.ok(r.some((x) => x.kind === 'jumps' && /^Hoppet 18\d km på 75 min/.test(x.text)));
 }
 
 // Live tracker: both feeds, out of order, sampled, kept six hours, ships only
@@ -112,7 +112,7 @@ function steady(n: number, kn: number, stepMin: number, start = T0, lon0 = 10) {
   for (const f of steady(4, 10, 10, now - 50 * min, 18)) noteReport(mmsi, f, now);
   const r = spoofingReasons(mmsi, now);
   assert.equal(r.length, 1);
-  assert.match(r[0].text, /kept reporting from the new place/);
+  assert.match(r[0].text, /fortsatte å melde fra det nye stedet/);
   // The same fix from the other feed a few seconds later changes nothing
   noteReport(mmsi, { t: now - 50 * min + 5000, lon: 18, lat: 70 }, now);
   assert.equal(spoofingReasons(mmsi, now).length, 1);
@@ -162,7 +162,7 @@ function steady(n: number, kn: number, stepMin: number, start = T0, lon0 = 10) {
   const why = spoofingReasons('273396190', now);
   assert.equal(why.length, 1);
   assert.equal(why[0].kind, 'same-spot');
-  assert.match(why[0].text, /same spot as 9 other ships \(GESPER, PROTEY, ZUBR, SEVRUGA and 5 more\), 4 of the 10 at 30 kn/);
+  assert.match(why[0].text, /samme punkt som 9 andre skip \(GESPER, PROTEY, ZUBR, SEVRUGA og 5 til\), 4 av de 10 i 30 kn/);
   assert.deepEqual(spoofingReasons('257956000', now), []);
   // It stays for six hours after the group last reported from there
   noteSameSpotClusters([], now + 3600e3);

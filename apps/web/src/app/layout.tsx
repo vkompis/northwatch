@@ -24,15 +24,15 @@ const mono = IBM_Plex_Mono({
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 export const metadata: Metadata = {
-  title: 'NorthWatch — maritime OSINT for the High North',
+  title: 'NorthWatch — maritim OSINT for nordområdene',
   // "Add to Home Screen" opens the map full screen, without the browser bars
   manifest: `${basePath}/manifest.webmanifest`,
   // Translucent: the map runs under the iPhone status bar; globals.css pads the top bar for it
   appleWebApp: { capable: true, title: 'NorthWatch', statusBarStyle: 'black-translucent' },
   icons: { icon: `${basePath}/icon.svg`, apple: `${basePath}/apple-touch-icon.png` },
   description:
-    'Live ships, sanctions and shadow-fleet lists, warnings and seabed infrastructure across the Norwegian Sea, Barents Sea and Svalbard',
-  keywords: 'maritime, OSINT, Norwegian Sea, Barents Sea, Svalbard, vessel tracking, sanctions, shadow fleet',
+    'Skip i sanntid, sanksjons- og skyggeflåtelister, varsler og infrastruktur på havbunnen i Norskehavet, Barentshavet og ved Svalbard',
+  keywords: 'maritim, OSINT, Norskehavet, Barentshavet, Svalbard, skipssporing, sanksjoner, skyggeflåten',
   authors: [{ name: 'NorthWatch' }],
 };
 
@@ -50,7 +50,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="nb" className={`${sans.variable} ${serif.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         {/* Panels follow data-theme; set it before first paint so a light choice never flashes dark */}
         <script

@@ -13,16 +13,16 @@ export function defaultProvenance(extraSources: string[] = []): ProvenanceBlock 
     tool: 'NorthWatch',
     exportedAt: new Date().toISOString(),
     sources: [
-      'AISStream live AIS',
-      'BarentsWatch AIS (live + historic ≤14d)',
-      'Fintraffic / digitraffic.fi AIS, license CC 4.0 BY',
-      'DMA / OpenSanctions / local CSVs (sanctions & shadow)',
+      'AISStream AIS',
+      'BarentsWatch AIS (sanntid og historikk ≤14 d)',
+      'Fintraffic / digitraffic.fi AIS, lisens CC 4.0 BY',
+      'DMA / OpenSanctions / lokale CSV-er (sanksjoner og skyggeflåte)',
       'Global Fishing Watch events API',
-      'Kystverket navigation warnings',
+      'Kystverket, navigasjonsvarsler',
       ...extraSources,
     ],
     attribution:
-      'Export for research use. Verify against primary sources before publication. AIS positions are self-reported.',
+      'Eksport til analysebruk. Kontroller mot primærkildene før publisering. AIS-posisjoner er selvrapporterte.',
   };
 }
 

@@ -41,9 +41,9 @@ function ageLabel(ts?: string | null): string {
   const t = ts ? Date.parse(ts) : NaN;
   if (!Number.isFinite(t)) return '';
   const min = Math.round((Date.now() - t) / 60_000);
-  if (min < 60) return `${Math.max(min, 0)} min ago`;
+  if (min < 60) return `for ${Math.max(min, 0)} min siden`;
   const h = Math.round(min / 60);
-  return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} d ago`;
+  return h < 48 ? `for ${h} t siden` : `for ${Math.round(h / 24)} d siden`;
 }
 
 export default function VesselSearch({ apiBase, onSelect, onOpenMmsi, className = '' }: Props) {
@@ -147,7 +147,7 @@ export default function VesselSearch({ apiBase, onSelect, onOpenMmsi, className 
     <div className={`vessel-search ${className}`.trim()} ref={boxRef}>
       <input
         type="search"
-        placeholder="Search MMSI, IMO, name…"
+        placeholder="Søk på MMSI, IMO, navn…"
         value={q}
         onChange={(e) => {
           pickedText.current = null;
@@ -156,7 +156,7 @@ export default function VesselSearch({ apiBase, onSelect, onOpenMmsi, className 
         }}
         onFocus={() => hits.length && setOpen(true)}
         onKeyDown={onKeyDown}
-        aria-label="Search vessels"
+        aria-label="Søk etter fartøy"
         autoComplete="off"
       />
       {loading && <span className="vessel-search-hint">…</span>}
@@ -172,15 +172,15 @@ export default function VesselSearch({ apiBase, onSelect, onOpenMmsi, className 
                 onClick={() => choose(h)}
               >
                 <span className="vs-name">
-                  {h.vessel_name || h.name || 'Unnamed'}
-                  {h.onMap === false && <span className="vs-tag">not on map</span>}
+                  {h.vessel_name || h.name || 'Uten navn'}
+                  {h.onMap === false && <span className="vs-tag">ikke på kartet</span>}
                 </span>
                 <span className="vs-meta">
                   {h.mmsi}
                   {h.imo ? ` · IMO ${h.imo}` : ''}
-                  {h.sanctioned ? ' · sanctioned' : ''}
-                  {h.shadowfleet ? ' · shadow' : ''}
-                  {h.sanctionedMaster ? ' · sanctioned master' : ''}
+                  {h.sanctioned ? ' · sanksjonert' : ''}
+                  {h.shadowfleet ? ' · skyggeflåten' : ''}
+                  {h.sanctionedMaster ? ' · sanksjonert kaptein' : ''}
                   {h.timestamp ? ` · ${ageLabel(h.timestamp)}` : ''}
                 </span>
               </button>
@@ -190,7 +190,7 @@ export default function VesselSearch({ apiBase, onSelect, onOpenMmsi, className 
       )}
       {open && !loading && q.trim().length >= 2 && hits.length === 0 && (
         <div className="vessel-search-empty">
-          No ship in the current AIS data
+          Ingen skip i AIS-dataene nå
           {offerMmsi && mmsiQuery && (
             <button
               type="button"
@@ -200,7 +200,7 @@ export default function VesselSearch({ apiBase, onSelect, onOpenMmsi, className 
                 setOpen(false);
               }}
             >
-              Open MMSI {mmsiQuery} anyway
+              Åpne MMSI {mmsiQuery} likevel
             </button>
           )}
         </div>

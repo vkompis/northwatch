@@ -106,6 +106,7 @@ export {
   SHIP_CLASS_KEYS,
   SHIP_CLASS_LABELS,
   resolveShipClass,
+  shipTypeLabel,
 } from './utils/shipClass';
 export type { ShipClass } from './utils/shipClass';
 export { buildVesselHoverHtml, formatLatLonDm } from './utils/vesselHover';

@@ -70,11 +70,11 @@ export default function AlertPanel({
       .then((r) => {
         setSmtpHint(
           r.data?.emailConfigured
-            ? 'Server email ready'
-            : 'Email needs SMTP_* env on scripts-runner'
+            ? 'E-post fra serveren er klar'
+            : 'E-post krever SMTP_* i miljøet til scripts-runner'
         );
       })
-      .catch(() => setSmtpHint('Email server unreachable'));
+      .catch(() => setSmtpHint('E-postserveren svarer ikke'));
   }, [apiBase]);
 
   useEffect(() => {
@@ -210,7 +210,7 @@ export default function AlertPanel({
   const addRule = async () => {
     const mmsis = watchAny ? [] : parseMmsiList(mmsiText);
     if (!watchAny && mmsis.length === 0) {
-      setFormError('Enter at least one 9-digit MMSI, or tick "Any ship in the area".');
+      setFormError('Skriv minst ett MMSI på 9 siffer, eller kryss av for «Alle skip i området».');
       return;
     }
 
@@ -219,7 +219,7 @@ export default function AlertPanel({
     if (areaId === 'custom' || drawing) {
       polygon = finishPolygon();
       if (!polygon) {
-        setFormError('Draw the area first: at least 3 corners, then close the shape.');
+        setFormError('Tegn området først: minst 3 hjørner, og lukk formen.');
         return;
       }
       finalArea = 'custom';
@@ -263,18 +263,18 @@ export default function AlertPanel({
         type="button"
         className={`alerts-fab ${className}`.trim()}
         onClick={onExpand}
-        aria-label="Open alerts"
+        aria-label="Åpne områdevarsler"
       >
-        Alerts{hitCount ? ` (${hitCount})` : ''}
+        Områdevarsler{hitCount ? ` (${hitCount})` : ''}
       </button>
     );
   }
 
   return (
-    <div className={`alert-panel ${className}`.trim()} role="region" aria-label="Area alerts">
+    <div className={`alert-panel ${className}`.trim()} role="region" aria-label="Områdevarsler">
       <div className="alert-panel-header">
         <div className="alert-panel-title">
-          Alerts
+          Områdevarsler
           {hitCount > 0 ? <span className="alert-badge">{hitCount}</span> : null}
         </div>
         <div className="alert-panel-actions">
@@ -290,11 +290,11 @@ export default function AlertPanel({
               setFormOpen((v) => !v);
             }}
           >
-            {formOpen ? 'Cancel' : 'New'}
+            {formOpen ? 'Avbryt' : 'Nytt'}
           </button>
           {onCollapse && (
-            <button type="button" className="alert-link" onClick={onCollapse} aria-label="Minimize alerts">
-              Minimize
+            <button type="button" className="alert-link" onClick={onCollapse} aria-label="Minimer områdevarsler">
+              Minimer
             </button>
           )}
         </div>
@@ -308,11 +308,11 @@ export default function AlertPanel({
               checked={watchAny}
               onChange={(e) => setWatchAny(e.target.checked)}
             />
-            Any ship in the area
+            Alle skip i området
           </label>
           {!watchAny && (
             <label>
-              MMSIs (comma-separated for many ships)
+              MMSI (skill flere med komma)
               <input
                 value={mmsiText}
                 onChange={(e) => setMmsiText(e.target.value)}
@@ -321,7 +321,7 @@ export default function AlertPanel({
             </label>
           )}
           <label>
-            Area
+            Område
             <select
               value={areaId}
               onChange={(e) => {
@@ -336,7 +336,7 @@ export default function AlertPanel({
                   {a.label}
                 </option>
               ))}
-              <option value="custom">Draw polygon on map…</option>
+              <option value="custom">Tegn område på kartet…</option>
             </select>
           </label>
           {(areaId === 'custom' || drawing) && (
@@ -344,10 +344,10 @@ export default function AlertPanel({
               {drawing ? (
                 <>
                   <span className="alert-help strong">
-                    Drawing — {draftRing.length} corner{draftRing.length === 1 ? '' : 's'}.{' '}
+                    Tegner – {draftRing.length} {draftRing.length === 1 ? 'hjørne' : 'hjørner'}.{' '}
                     {draftRing.length < 3
-                      ? 'Click the map to add corners (at least 3).'
-                      : 'Click the green first corner, double-click or press Enter to close.'}
+                      ? 'Klikk i kartet for å legge til hjørner (minst 3).'
+                      : 'Klikk det grønne første hjørnet, dobbeltklikk eller trykk Enter for å lukke.'}
                   </span>
                   <button
                     type="button"
@@ -355,7 +355,7 @@ export default function AlertPanel({
                     onClick={() => onDrawingChange(false)}
                     disabled={draftRing.length < 3}
                   >
-                    Finish area
+                    Fullfør området
                   </button>
                   <button
                     type="button"
@@ -363,7 +363,7 @@ export default function AlertPanel({
                     onClick={() => onDraftRingChange(draftRing.slice(0, -1))}
                     disabled={!draftRing.length}
                   >
-                    Undo corner
+                    Angre hjørne
                   </button>
                   <button
                     type="button"
@@ -373,13 +373,13 @@ export default function AlertPanel({
                       onDrawingChange(false);
                     }}
                   >
-                    Cancel
+                    Avbryt
                   </button>
                 </>
               ) : draftRing.length >= 3 ? (
                 <>
                   <span className="alert-help strong">
-                    ✓ Area ready ({draftRing.length} corners)
+                    ✓ Området er klart ({draftRing.length} hjørner)
                   </span>
                   <button
                     type="button"
@@ -389,7 +389,7 @@ export default function AlertPanel({
                       onDrawingChange(true);
                     }}
                   >
-                    Redraw
+                    Tegn på nytt
                   </button>
                 </>
               ) : (
@@ -402,13 +402,13 @@ export default function AlertPanel({
                     onDrawingChange(true);
                   }}
                 >
-                  Draw area on map
+                  Tegn område på kartet
                 </button>
               )}
             </div>
           )}
           <label>
-            Time in area before alert (minutes, 0 = on entry)
+            Tid i området før varsel (minutter, 0 = straks)
             <input
               type="number"
               min={0}
@@ -418,7 +418,7 @@ export default function AlertPanel({
             />
           </label>
           <label>
-            Watch for (hours)
+            Overvåk i (timer)
             <input
               type="number"
               min={1}
@@ -428,20 +428,20 @@ export default function AlertPanel({
             />
           </label>
           <label>
-            Email (optional)
+            E-post (valgfritt)
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
+              placeholder="deg@eksempel.no"
             />
           </label>
           {smtpHint && <p className="alert-help">{smtpHint}</p>}
           <p className="alert-help">
             {watchAny
-              ? 'Alerts when a ship enters — ships already inside when you start are ignored until they leave.'
-              : 'Alerts once per ship when it enters (or right away if it is already inside).'}{' '}
-            The server keeps watching and sends email even when this tab is closed.
+              ? 'Varsler når et skip kommer inn; skip som alt er inne, telles ikke før de har forlatt området.'
+              : 'Varsler én gang per skip når det kommer inn (eller straks om det alt er inne).'}{' '}
+            Serveren overvåker og sender e-post også når fanen er lukket.
           </p>
           {formError && <p className="alert-msg warn">{formError}</p>}
           <button
@@ -449,17 +449,16 @@ export default function AlertPanel({
             className="alert-primary"
             onClick={() => addRule()}
             disabled={drawing}
-            title={drawing ? 'Finish the area first' : undefined}
+            title={drawing ? 'Fullfør området først' : undefined}
           >
-            Start watching
+            Start overvåking
           </button>
         </div>
       )}
 
       {!formOpen && active.length === 0 && (
         <div className="alert-panel-body">
-          Watch specific ships or any traffic in a preset EEZ/FPZ or a drawn AOI. Optional email on
-          entry.
+          Overvåk bestemte skip eller all trafikk i en sone eller et område du tegner.
         </div>
       )}
 
@@ -471,28 +470,28 @@ export default function AlertPanel({
               {r.hits.length === 0 && (
                 <span className="alert-progress">
                   {!r.primed
-                    ? 'Starting…'
+                    ? 'Starter…'
                     : r.baseline.length
-                      ? `Waiting for new arrivals (${r.baseline.length} already inside)`
-                      : 'Waiting…'}
+                      ? `Venter på nye skip (${r.baseline.length} alt inne)`
+                      : 'Venter…'}
                 </span>
               )}
               {r.hits.slice(0, 5).map((h) => (
                 <span key={`${h.mmsi}-${h.at}`} className="alert-msg">
-                  {new Date(h.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}{' '}
+                  {new Date(h.at).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })}{' '}
                   {h.message}
                 </span>
               ))}
               {r.hits.length > 5 && (
-                <span className="alert-progress">+{r.hits.length - 5} earlier</span>
+                <span className="alert-progress">+{r.hits.length - 5} tidligere</span>
               )}
-              {r.email && <span className="alert-progress">Email: {r.email}</span>}
+              {r.email && <span className="alert-progress">E-post: {r.email}</span>}
               {r.lastEmailError && (
                 <span className="alert-msg warn">{r.lastEmailError}</span>
               )}
             </div>
             <button type="button" className="alert-link" onClick={() => removeRule(r.id)}>
-              Remove
+              Fjern
             </button>
           </li>
         ))}
@@ -504,7 +503,7 @@ export default function AlertPanel({
           className="alert-link clear"
           onClick={() => setRules((prev) => prev.filter((r) => r.status !== 'expired'))}
         >
-          Clear finished
+          Fjern avsluttede
         </button>
       )}
     </div>

@@ -6,6 +6,7 @@ import {
   type VesselCategory,
 } from './vesselCategory';
 import { BASE_PATH } from './siteMode';
+import { shipTypeLabel } from './shipClass';
 
 function esc(s: unknown): string {
   return String(s ?? '')
@@ -23,7 +24,7 @@ function fmtDeg(n: number | null | undefined, digits = 0): string {
 
 function fmtSpeed(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(Number(n))) return '—';
-  return `${Number(n).toFixed(1)} kn`;
+  return `${Number(n).toFixed(1).replace('.', ',')} kn`;
 }
 
 /** Degrees + decimal minutes, e.g. 76° 21.245' N */
@@ -35,7 +36,7 @@ export function formatLatLonDm(lat: number, lon: number): string {
     const m = (a - d) * 60;
     return `${d}° ${m.toFixed(3)}' ${hemi}`;
   };
-  return `${fmt(lat, 'N', 'S')}, ${fmt(lon, 'E', 'W')}`;
+  return `${fmt(lat, 'N', 'S')}, ${fmt(lon, 'Ø', 'V')}`;
 }
 
 function relativeAge(iso: string | null | undefined, now = Date.now()): string {
@@ -43,21 +44,21 @@ function relativeAge(iso: string | null | undefined, now = Date.now()): string {
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return '';
   const sec = Math.max(0, Math.round((now - t) / 1000));
-  if (sec < 60) return `${sec}s ago`;
+  if (sec < 60) return `for ${sec} s siden`;
   const min = Math.round(sec / 60);
-  if (min < 60) return `${min}m ago`;
+  if (min < 60) return `for ${min} min siden`;
   const hr = Math.round(min / 60);
-  if (hr < 48) return `${hr}h ago`;
+  if (hr < 48) return `for ${hr} t siden`;
   const days = Math.round(hr / 24);
-  return `${days}d ago`;
+  return `for ${days} d siden`;
 }
 
 function sourceLabel(source: string | null | undefined): string {
   const s = String(source || '').toLowerCase();
   if (!s) return '';
   if (s.includes('aisstream')) return 'AISStream';
-  if (s.includes('barents') || s.includes('bw') || s.includes('kyst')) return 'coastal station';
-  if (s.includes('digitraffic')) return 'Finnish coastal station';
+  if (s.includes('barents') || s.includes('bw') || s.includes('kyst')) return 'kyststasjon';
+  if (s.includes('digitraffic')) return 'finsk kyststasjon';
   if (s.includes('gfw')) return 'Global Fishing Watch';
   return source as string;
 }
@@ -93,12 +94,12 @@ export function buildVesselHoverHtml(p: VesselHoverInput): string {
   const cat = (p.category as VesselCategory) || 'rest';
   const accent = HEADER_COLORS[cat] || HEADER_COLORS.rest;
   const titleColor = headerTextColor(cat in HEADER_COLORS ? cat : 'rest');
-  const name = p.name || p.label || (p.mmsi ? `MMSI ${p.mmsi}` : 'Unknown vessel');
+  const name = p.name || p.label || (p.mmsi ? `MMSI ${p.mmsi}` : 'Ukjent fartøy');
   const flag = (p.flag || 'xx').toLowerCase();
-  const country = p.country || 'Unknown';
+  const country = p.country || 'Ukjent';
   const type =
     p.shipType && String(p.shipType).toLowerCase() !== 'not available'
-      ? String(p.shipType)
+      ? shipTypeLabel(p.shipType)
       : null;
   const heading =
     p.heading != null && Number(p.heading) !== 511 ? Number(p.heading) : null;
@@ -111,7 +112,7 @@ export function buildVesselHoverHtml(p: VesselHoverInput): string {
       ? formatLatLonDm(lat, lon)
       : null;
   const when = p.timestamp
-    ? new Date(p.timestamp).toLocaleString(undefined, {
+    ? new Date(p.timestamp).toLocaleString('nb-NO', {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
@@ -122,7 +123,7 @@ export function buildVesselHoverHtml(p: VesselHoverInput): string {
     : null;
   const age = relativeAge(p.timestamp || null);
   const via = sourceLabel(p.source);
-  const updatedBits = [age, via ? `via ${via}` : ''].filter(Boolean).join(' · ');
+  const updatedBits = [age, via ? `fra ${via}` : ''].filter(Boolean).join(' · ');
   const sanctioned = isFlagOn(p.sanctioned);
   const shadow = isFlagOn(p.shadowfleet);
   const master = !sanctioned && isFlagOn(p.sanctionedMaster);
@@ -136,27 +137,27 @@ export function buildVesselHoverHtml(p: VesselHoverInput): string {
     (sanctioned
       ? `<div class="ssh-badge ssh-badge-sanction">` +
         `<img src="${BASE_PATH}/markers/Circles/Sanksjon.svg" alt="" width="14" height="11" />` +
-        `<span>Sanctioned vessel</span></div>`
+        `<span>Sanksjonert fartøy</span></div>`
       : '') +
     (shadow
       ? `<div class="ssh-badge ssh-badge-shadow">` +
         `<img src="${BASE_PATH}/markers/Circles/shadowtriangle.svg" alt="" width="14" height="11" />` +
-        `<span>Russian shadow fleet</span></div>`
+        `<span>Russisk skyggeflåte</span></div>`
       : '') +
     (master
       ? `<div class="ssh-badge ssh-badge-master">` +
         `<img src="${BASE_PATH}/markers/Circles/masterbadge.svg" alt="" width="13" height="13" />` +
-        `<span>Sanctioned master</span></div>`
+        `<span>Sanksjonert kaptein</span></div>`
       : '') +
     (spoofing
       ? `<div class="ssh-badge ssh-badge-spoof">` +
         `<img src="${BASE_PATH}/markers/Circles/spoofring.svg" alt="" width="13" height="13" />` +
-        `<span>Possible AIS spoofing</span></div>`
+        `<span>Mulig AIS-forfalskning</span></div>`
       : '') +
     (lastSeenOnly
       ? `<div class="ssh-badge ssh-badge-lastseen">` +
         `<img src="${BASE_PATH}/markers/Circles/lastseenring.svg" alt="" width="13" height="13" />` +
-        `<span>Last known position, not live</span></div>`
+        `<span>Siste kjente posisjon</span></div>`
       : '');
 
   return (
@@ -177,19 +178,19 @@ export function buildVesselHoverHtml(p: VesselHoverInput): string {
     (badges ? `<div class="ssh-badges">${badges}</div>` : '') +
     `</div></div>` +
     `<div class="ssh-stats">` +
-    `<div class="ssh-stat"><span class="ssh-k">Heading</span><span class="ssh-v">${esc(fmtDeg(heading, 0))}</span></div>` +
-    `<div class="ssh-stat"><span class="ssh-k">Course</span><span class="ssh-v">${esc(fmtDeg(course, 0))}</span></div>` +
-    `<div class="ssh-stat"><span class="ssh-k">Speed</span><span class="ssh-v">${esc(fmtSpeed(p.speed))}</span></div>` +
+    `<div class="ssh-stat"><span class="ssh-k">Retning</span><span class="ssh-v">${esc(fmtDeg(heading, 0))}</span></div>` +
+    `<div class="ssh-stat"><span class="ssh-k">Kurs</span><span class="ssh-v">${esc(fmtDeg(course, 0))}</span></div>` +
+    `<div class="ssh-stat"><span class="ssh-k">Fart</span><span class="ssh-v">${esc(fmtSpeed(p.speed))}</span></div>` +
     `</div>` +
     `<div class="ssh-body">` +
     (dest
-      ? `<div class="ssh-row"><span class="ssh-k">Destination</span><span class="ssh-v">${esc(dest)}</span></div>`
+      ? `<div class="ssh-row"><span class="ssh-k">Destinasjon</span><span class="ssh-v">${esc(dest)}</span></div>`
       : '') +
     (pos
-      ? `<div class="ssh-row"><span class="ssh-k">Position</span><span class="ssh-v">${esc(pos)}</span></div>`
+      ? `<div class="ssh-row"><span class="ssh-k">Posisjon</span><span class="ssh-v">${esc(pos)}</span></div>`
       : '') +
     (when
-      ? `<div class="ssh-row"><span class="ssh-k">Updated</span><span class="ssh-v">${esc(when)}${
+      ? `<div class="ssh-row"><span class="ssh-k">Oppdatert</span><span class="ssh-v">${esc(when)}${
           updatedBits ? `<span class="ssh-age">${esc(updatedBits)}</span>` : ''
         }</span></div>`
       : '') +

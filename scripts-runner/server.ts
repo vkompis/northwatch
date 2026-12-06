@@ -670,11 +670,11 @@ app.post('/api/alerts/notify', async (req, res) => {
     if (!to) return res.status(400).json({ error: 'email required' });
     const text =
       message ||
-      `SvalMap alert: vessel ${mmsi || ''} entered ${rule?.areaLabel || 'monitored area'}`;
+      `NorthWatch-varsel: fartøy ${mmsi || ''} kom inn i ${rule?.areaLabel || 'overvåket område'}`;
     const result = await sendAlertEmail({
       to,
-      subject: `SvalMap alert: ${rule?.areaLabel || 'AOI'}`,
-      text: `${text}\n\nRule: ${rule?.id || ''}\nTime: ${new Date().toISOString()}\n`,
+      subject: `NorthWatch-varsel: ${rule?.areaLabel || 'område'}`,
+      text: `${text}\n\nRegel: ${rule?.id || ''}\nTid: ${new Date().toISOString()}\n`,
     });
     if (!result.ok) return res.status(503).json({ error: result.error });
     if (rule?.id) {
@@ -818,7 +818,7 @@ function warningProps(w: any, kind: 'navarea' | 'coastal') {
     title:
       kind === 'navarea'
         ? `NAVAREA XIX ${w.warningnumber || ''}`.trim()
-        : `Coastal ${w.warningnumber || w.location || ''}`.trim(),
+        : `Kystvarsel ${w.warningnumber || w.location || ''}`.trim(),
     message: cleanWarningText(w.message_en || w.message_no),
     messageNo: kind === 'coastal' ? cleanWarningText(w.message_no) : null,
     location: w.location || null,
@@ -1947,9 +1947,9 @@ app.get('/api/sanctions/lookup', async (req, res) => {
       listings.unshift({
         kind: 'sanction',
         source: 'Local',
-        title: 'Older local sanctions list',
+        title: 'Eldre lokal sanksjonsliste',
         programmes: [],
-        detail: 'Sanctionlist.CSV or a hand-added MMSI — no programme recorded',
+        detail: 'Sanctionlist.CSV eller et MMSI lagt til for hånd; ingen program oppgitt',
         listedName: null,
         listedImo: sanctionedImo ? imo : null,
         listedMmsi: sanctionedMmsi ? mmsi : null,
@@ -2045,15 +2045,22 @@ function inHarbour(v: any): boolean {
   return heuristicPorts().some((p) => approxNm(v.lon, v.lat, p.lon, p.lat) <= p.radiusNm);
 }
 
+/** What infraWatch.ts calls the infrastructure, in the incident titles */
+const INFRA_KIND_NB: Record<string, string> = {
+  'telecom cable': 'telekabel',
+  pipeline: 'rørledning',
+  'power cable': 'strømkabel',
+};
+
 /** Why a vessel is worth watching, most serious first; null = not a subject. */
 function interestReason(v: any): { rank: number; label: string } | null {
-  if (v.shadowfleet) return { rank: 0, label: 'shadow fleet' };
-  if (v.sanctioned) return { rank: 1, label: 'sanctioned' };
-  if (v.research) return { rank: 2, label: 'RU research' };
+  if (v.shadowfleet) return { rank: 0, label: 'skyggeflåten' };
+  if (v.sanctioned) return { rank: 1, label: 'sanksjonert' };
+  if (v.research) return { rank: 2, label: 'russisk forskning' };
   if (String(v.mmsi).startsWith('273')) {
     return /fish/i.test(String(v.shipType || ''))
-      ? { rank: 4, label: 'RU fishing' }
-      : { rank: 3, label: 'Russian' };
+      ? { rank: 4, label: 'russisk fiske' }
+      : { rank: 3, label: 'russisk' };
   }
   return null;
 }
@@ -2100,8 +2107,8 @@ app.get('/api/incidents/live', async (req, res) => {
         incidents.push({
           id: `prox-${key}`,
           type: 'proximity',
-          title: `Possible rendezvous · ${why.label}`,
-          message: `${name(a)} ↔ ${name(b)}${bWhy ? ` (${bWhy.label})` : ''} · ${nm.toFixed(2)} nm`,
+          title: `Mulig møte · ${why.label}`,
+          message: `${name(a)} ↔ ${name(b)}${bWhy ? ` (${bWhy.label})` : ''} · ${nm.toFixed(2).replace('.', ',')} nm`,
           mmsi: [a.mmsi, b.mmsi],
           lon: (a.lon + b.lon) / 2,
           lat: (a.lat + b.lat) / 2,
@@ -2117,8 +2124,8 @@ app.get('/api/incidents/live', async (req, res) => {
       incidents.push({
         id: `loiter-${v.mmsi}`,
         type: 'loiter',
-        title: `Stopped at sea · ${why.label}`,
-        message: `${name(v)} · ${spd.toFixed(1)} kn`,
+        title: `Ligger stille til sjøs · ${why.label}`,
+        message: `${name(v)} · ${spd.toFixed(1).replace('.', ',')} kn`,
         mmsi: [v.mmsi],
         lon: v.lon,
         lat: v.lat,
@@ -2136,8 +2143,8 @@ app.get('/api/incidents/live', async (req, res) => {
       incidents.push({
         id: `infra-${d.mmsi}`,
         type: 'infra',
-        title: `Lingering over ${d.infra.kind}${why ? ` · ${why.label}` : ''}`,
-        message: `${v ? name(v) : d.mmsi} · ${minutes} min within ${d.distanceM} m of ${d.infra.name}`,
+        title: `Opphold over ${INFRA_KIND_NB[d.infra.kind] || d.infra.kind}${why ? ` · ${why.label}` : ''}`,
+        message: `${v ? name(v) : d.mmsi} · ${minutes} min innen ${d.distanceM} m fra ${d.infra.name}`,
         mmsi: [d.mmsi],
         lon: d.lon,
         lat: d.lat,
@@ -2152,8 +2159,8 @@ app.get('/api/incidents/live', async (req, res) => {
       incidents.push({
         id: `same-spot-${c.lat.toFixed(2)}-${c.lon.toFixed(2)}`,
         type: 'spoofing',
-        title: `Likely spoofed GPS · ${c.ships.length} ships at one spot`,
-        message: c.ships.map((r) => r.name || r.mmsi).slice(0, 6).join(', ') + (c.ships.length > 6 ? ' and more' : ''),
+        title: `Trolig forfalsket GPS · ${c.ships.length} skip på ett punkt`,
+        message: c.ships.map((r) => r.name || r.mmsi).slice(0, 6).join(', ') + (c.ships.length > 6 ? ' med flere' : ''),
         mmsi: c.ships.map((r) => r.mmsi),
         lon: c.lon,
         lat: c.lat,
@@ -2986,8 +2993,8 @@ function parseSarReportEntries(data: any, matched: boolean): any[] {
           geartype: d.geartype || null,
           source: 'gfw-4wings-sar',
           note: matched
-            ? 'SAR detection matched to AIS (GFW)'
-            : 'SAR detection with no AIS match — possible dark vessel (GFW)',
+            ? 'SAR-deteksjon med AIS-treff (GFW)'
+            : 'SAR-deteksjon uten AIS-treff; mulig mørkt fartøy (GFW)',
         });
       }
     }
@@ -3172,7 +3179,7 @@ app.get('/api/gfw/dark-leads', async (req, res) => {
     const quietLeads = quietLeadsForDetection(det, live, (v) => !!interestReason(v) || !!v.sanctionedMaster).map((q) => ({
       mmsi: String(q.vessel.mmsi),
       name: q.vessel.vessel_name || null,
-      why: interestReason(q.vessel)?.label || (q.vessel.sanctionedMaster ? 'sanctioned master' : null),
+      why: interestReason(q.vessel)?.label || (q.vessel.sanctionedMaster ? 'sanksjonert kaptein' : null),
       lastFix: q.lastFix,
       hoursSilentBefore: q.hoursSilentBefore,
       km: q.km,

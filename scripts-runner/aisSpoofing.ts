@@ -47,11 +47,11 @@ const SAME_SPOT_WINDOW_MS = 2 * 3600e3;
 const FAST_BY_DESIGN = /high speed|military|law enforcement|search and rescue|pleasure/i;
 const SLOW_TYPES = /^(cargo|tanker|fishing|tug|towing)/i;
 const SLOW_NAMES: Record<string, string> = {
-  cargo: 'a cargo ship',
-  tanker: 'a tanker',
-  fishing: 'a fishing vessel',
-  tug: 'a tug',
-  towing: 'a tug',
+  cargo: 'et lasteskip',
+  tanker: 'et tankskip',
+  fishing: 'et fiskefartøy',
+  tug: 'en slepebåt',
+  towing: 'en slepebåt',
 };
 
 const num = (v: unknown): number | null => {
@@ -70,26 +70,26 @@ export function valueReasons(r: Omit<Report, keyof Fix>): string[] {
   // 360 = not available; 409.5 is the top of the "do not use" range some decoders pass through;
   // 511 = not available in long-range (satellite) reports
   if (course != null && course > 360 && course !== 409.5 && course !== 511) {
-    out.push(`Reported a course of ${Math.round(course)}°, which AIS cannot carry`);
+    out.push(`Meldte kurs ${Math.round(course)}°, som AIS ikke kan bære`);
   }
   const heading = num(r.heading);
   if (heading != null && heading >= 360 && heading !== 511) {
-    out.push(`Reported a heading of ${Math.round(heading)}°, which AIS cannot carry`);
+    out.push(`Meldte retning ${Math.round(heading)}°, som AIS ikke kan bære`);
   }
   const speed = num(r.speed);
   const type = typeof r.shipType === 'string' ? r.shipType : '';
   // 102.3 = not available, 102.2 = "102.2 kn or more", 63 = not available in long-range reports
   const slow = SLOW_TYPES.exec(type)?.[1].toLowerCase();
   if (speed != null && speed >= 40 && speed < 102.2 && speed !== 63 && slow) {
-    out.push(`Reported ${Math.round(speed)} kn, impossible for ${SLOW_NAMES[slow]}`);
+    out.push(`Meldte ${Math.round(speed)} kn, umulig for ${SLOW_NAMES[slow]}`);
   }
   return out;
 }
 
 const knots = (km: number, ms: number) => (ms > 0 ? km / 1.852 / (ms / 3600e3) : Infinity);
-const fmtKn = (kn: number) => (Number.isFinite(kn) ? `${Math.round(kn)} kn` : 'no time between them');
+const fmtKn = (kn: number) => (Number.isFinite(kn) ? `${Math.round(kn)} kn` : 'ingen tid mellom dem');
 const fmtDuration = (ms: number) =>
-  ms < 2 * 3600e3 ? `${Math.max(1, Math.round(ms / 60000))} min` : `${Math.round(ms / 3600e3)} h`;
+  ms < 2 * 3600e3 ? `${Math.max(1, Math.round(ms / 60000))} min` : `${Math.round(ms / 3600e3)} t`;
 
 type Jump = { i: number; km: number; ms: number; kn: number };
 
@@ -119,8 +119,8 @@ export function jumpReasons(fixes: Fix[]): SpoofReason[] {
       {
         kind: 'jumps',
         text:
-          `Position jumped ${jumps.length} times between places up to ${Math.round(maxKm)} km apart. ` +
-          'Two transmitters may be using this MMSI, or the positions are faked',
+          `Posisjonen hoppet ${jumps.length} ganger mellom steder opptil ${Math.round(maxKm)} km fra hverandre. ` +
+          'To sendere kan bruke samme MMSI, eller posisjonene er forfalsket',
         at: new Date(sorted[last.i].t).toISOString(),
       },
     ];
@@ -139,8 +139,8 @@ export function jumpReasons(fixes: Fix[]): SpoofReason[] {
         {
           kind: 'jumps',
           text:
-            `Jumped ${Math.round(j.km)} km in ${fmtDuration(j.ms)} (${fmtKn(j.kn)}) and kept reporting ` +
-            'from the new place. No ship can sail that fast',
+            `Hoppet ${Math.round(j.km)} km på ${fmtDuration(j.ms)} (${fmtKn(j.kn)}) og fortsatte å melde ` +
+            'fra det nye stedet. Ingen skip kan seile så fort',
           at: new Date(sorted[j.i].t).toISOString(),
         },
       ];
@@ -191,10 +191,10 @@ export function findSameSpotClusters(reports: SpotReport[], now = Date.now()): S
 
 function sameSpotText(c: SameSpotCluster, mmsi: string): string {
   const others = c.ships.filter((r) => r.mmsi !== mmsi).map((r) => r.name || r.mmsi);
-  const named = others.length > 4 ? `${others.slice(0, 4).join(', ')} and ${others.length - 4} more` : others.join(', ');
+  const named = others.length > 4 ? `${others.slice(0, 4).join(', ')} og ${others.length - 4} til` : others.join(', ');
   return (
-    `Reports the same spot as ${others.length} other ships (${named}), ${c.fast} of the ${c.ships.length} at ` +
-    `${SAME_SPOT_FAST_KN} kn or more. Likely spoofed GPS: the ship is probably not here`
+    `Melder samme punkt som ${others.length} andre skip (${named}), ${c.fast} av de ${c.ships.length} i ` +
+    `${SAME_SPOT_FAST_KN} kn eller mer. Trolig forfalsket GPS; skipet er neppe her`
   );
 }
 

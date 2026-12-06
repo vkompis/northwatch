@@ -60,9 +60,9 @@ export type AlertAreaDef = {
 };
 
 export const ALERT_AREAS: AlertAreaDef[] = [
-  { id: 'eez-norway', label: 'Norway EEZ', file: 'norway-eez.geojson' },
-  { id: 'eez-janmayen', label: 'Jan Mayen EEZ', file: 'janmayen-eez.geojson' },
-  { id: 'eez-svalbard', label: 'Svalbard FPZ', file: 'svalbard-fpz.geojson' },
+  { id: 'eez-norway', label: 'Norges økonomiske sone', file: 'norway-eez.geojson' },
+  { id: 'eez-janmayen', label: 'Fiskerisonen ved Jan Mayen', file: 'janmayen-eez.geojson' },
+  { id: 'eez-svalbard', label: 'Vernesonen ved Svalbard', file: 'svalbard-fpz.geojson' },
 ];
 
 export const ALERTS_STORAGE_KEY = 'svalmap.areaAlerts.v2';
@@ -174,7 +174,7 @@ export function createAlertRule(input: {
   const mmsis = input.mmsis.map(normalizeMmsi).filter(Boolean);
   const label =
     input.areaLabel ||
-    (input.areaId === 'custom' ? 'Custom AOI' : areaLabel(input.areaId));
+    (input.areaId === 'custom' ? 'Eget område' : areaLabel(input.areaId));
   return {
     id: `alert-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     mmsis,
@@ -199,20 +199,20 @@ export function createAlertRule(input: {
 }
 
 export function areaLabel(id: AlertAreaId): string {
-  if (id === 'custom') return 'Custom AOI';
+  if (id === 'custom') return 'Eget område';
   return ALERT_AREAS.find((a) => a.id === id)?.label || id;
 }
 
 export function ruleWatchSummary(rule: AreaAlertRule): string {
   const ships =
     rule.mmsis.length === 0
-      ? 'any ship'
+      ? 'alle skip'
       : rule.mmsis.length === 1
         ? rule.vesselNames[rule.mmsis[0]] || rule.mmsis[0]
-        : `${rule.mmsis.length} ships`;
+        : `${rule.mmsis.length} skip`;
   const dwell =
-    rule.dwellMinutes <= 0 ? 'on entry' : `≥${rule.dwellMinutes} min`;
-  return `${ships} · ${rule.areaLabel} · ${dwell} · ${rule.watchHours}h`;
+    rule.dwellMinutes <= 0 ? 'straks' : `≥${rule.dwellMinutes} min`;
+  return `${ships} · ${rule.areaLabel} · ${dwell} · ${rule.watchHours} t`;
 }
 
 /**
@@ -229,7 +229,7 @@ export function evaluateAlertRule(
 
   if (nowMs > new Date(rule.createdAt).getTime() + rule.watchHours * 3600_000) {
     return {
-      rule: { ...rule, status: 'expired', message: `Watch ended (${rule.watchHours}h)` },
+      rule: { ...rule, status: 'expired', message: `Overvåkingen er avsluttet (${rule.watchHours} t)` },
       hits: [],
       changed: true,
     };
@@ -274,7 +274,7 @@ export function evaluateAlertRule(
     notified.add(mmsi);
     const label = vesselNames[mmsi] || `MMSI ${mmsi}`;
     // A specifically watched ship that was already there when the watch started
-    const verb = !rule.primed ? 'is inside' : 'entered';
+    const verb = !rule.primed ? 'er i' : 'kom inn i';
     hits.push({
       mmsi,
       name: label,

@@ -66,10 +66,10 @@ function recordOf(ev: any): GfwLastSeenRecord | null {
     // A gap's own position is the midpoint, where nobody saw the ship: use where AIS came back
     const on = lonLat(ev.gap?.onPosition);
     const back = iso(ev.end);
-    if (on && back) return { kind: 'ais_back_on', label: 'AIS back on after a gap', time: back, ...on };
+    if (on && back) return { kind: 'ais_back_on', label: 'AIS på igjen etter et brudd', time: back, ...on };
     const off = lonLat(ev.gap?.offPosition);
     const gone = iso(ev.start);
-    return off && gone ? { kind: 'ais_off', label: 'AIS went off', time: gone, ...off } : null;
+    return off && gone ? { kind: 'ais_off', label: 'AIS ble slått av', time: gone, ...off } : null;
   }
   const pos = lonLat(ev?.position);
   const time = iso(ev?.end) || iso(ev?.start);
@@ -77,10 +77,10 @@ function recordOf(ev: any): GfwLastSeenRecord | null {
   if (type === 'port_visit') {
     const visit = ev.port_visit || {};
     const port = visit.endAnchorage?.name || visit.startAnchorage?.name;
-    return { kind: 'port_visit', label: port ? `Port visit, ${port}` : 'Port visit', time, ...pos };
+    return { kind: 'port_visit', label: port ? `Havnebesøk, ${port}` : 'Havnebesøk', time, ...pos };
   }
-  if (type === 'loitering') return { kind: 'loitering', label: 'Loitering', time, ...pos };
-  if (type === 'encounter') return { kind: 'encounter', label: 'Encounter with another ship', time, ...pos };
+  if (type === 'loitering') return { kind: 'loitering', label: 'Opphold til sjøs', time, ...pos };
+  if (type === 'encounter') return { kind: 'encounter', label: 'Møte med et annet skip', time, ...pos };
   return null;
 }
 

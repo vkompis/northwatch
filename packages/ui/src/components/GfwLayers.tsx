@@ -25,21 +25,21 @@ export type GfwVisibility = {
 /** Common flags in the Barents / Svalbard SAR AOI. */
 /** `iso2` names the flag icon (public/flag-icons). */
 export const SAR_MATCHED_FLAG_OPTIONS: { code: string; iso2: string; label: string }[] = [
-  { code: 'RUS', iso2: 'ru', label: 'Russia' },
-  { code: 'NOR', iso2: 'no', label: 'Norway' },
-  { code: 'ISL', iso2: 'is', label: 'Iceland' },
-  { code: 'DNK', iso2: 'dk', label: 'Denmark' },
-  { code: 'FRO', iso2: 'fo', label: 'Faroe' },
-  { code: 'GBR', iso2: 'gb', label: 'UK' },
-  { code: 'CHN', iso2: 'cn', label: 'China' },
-  { code: 'DEU', iso2: 'de', label: 'Germany' },
-  { code: 'NLD', iso2: 'nl', label: 'Netherlands' },
-  { code: 'POL', iso2: 'pl', label: 'Poland' },
-  { code: 'ESP', iso2: 'es', label: 'Spain' },
-  { code: 'FRA', iso2: 'fr', label: 'France' },
+  { code: 'RUS', iso2: 'ru', label: 'Russland' },
+  { code: 'NOR', iso2: 'no', label: 'Norge' },
+  { code: 'ISL', iso2: 'is', label: 'Island' },
+  { code: 'DNK', iso2: 'dk', label: 'Danmark' },
+  { code: 'FRO', iso2: 'fo', label: 'Færøyene' },
+  { code: 'GBR', iso2: 'gb', label: 'Storbritannia' },
+  { code: 'CHN', iso2: 'cn', label: 'Kina' },
+  { code: 'DEU', iso2: 'de', label: 'Tyskland' },
+  { code: 'NLD', iso2: 'nl', label: 'Nederland' },
+  { code: 'POL', iso2: 'pl', label: 'Polen' },
+  { code: 'ESP', iso2: 'es', label: 'Spania' },
+  { code: 'FRA', iso2: 'fr', label: 'Frankrike' },
   { code: 'PAN', iso2: 'pa', label: 'Panama' },
   { code: 'LBR', iso2: 'lr', label: 'Liberia' },
-  { code: 'MHL', iso2: 'mh', label: 'Marshall Is.' },
+  { code: 'MHL', iso2: 'mh', label: 'Marshalløyene' },
 ];
 
 export type GfwEventProps = {
@@ -84,13 +84,13 @@ const SANCTION_BADGE_ID = 'gfw-sanction-badge';
 const SHADOW_BADGE_ID = 'gfw-shadow-badge';
 
 const SUBTYPE_LABELS: Record<string, string> = {
-  loitering: 'Loitering event',
-  encounter: 'Encounter / Transshipment',
-  ais_off: 'AIS off event',
-  port_visit: 'Port visit',
-  sar: 'SAR unmatched (possible dark)',
-  sar_matched: 'SAR matched to AIS',
-  viirs: 'VIIRS detection',
+  loitering: 'Opphold til sjøs',
+  encounter: 'Møte / omlasting',
+  ais_off: 'AIS av',
+  port_visit: 'Havnebesøk',
+  sar: 'SAR uten AIS (mulig mørkt fartøy)',
+  sar_matched: 'SAR med AIS-treff',
+  viirs: 'VIIRS-deteksjon',
 };
 
 const BADGE_ICON_SIZE = 0.42;
@@ -370,8 +370,8 @@ function formatDurationHours(raw: unknown): string | null {
   const n = Number(raw);
   if (!Number.isFinite(n) || n <= 0) return null;
   if (n < 1) return `${Math.round(n * 60)} min`;
-  if (n < 48) return `${n.toFixed(1)} h`;
-  return `${(n / 24).toFixed(1)} days`;
+  if (n < 48) return `${n.toFixed(1).replace('.', ',')} t`;
+  return `${(n / 24).toFixed(1).replace('.', ',')} dager`;
 }
 
 function normalizeSubtype(raw: unknown): string {
@@ -396,8 +396,8 @@ function propsFromFeature(f: any): GfwEventProps | null {
   const vessels = String(p.vessels || p.name || '').trim();
   return {
     subtype,
-    title: SUBTYPE_LABELS[subtype] || 'GFW event',
-    vessels: vessels || 'Unknown vessel',
+    title: SUBTYPE_LABELS[subtype] || 'GFW-hendelse',
+    vessels: vessels || 'Ukjent fartøy',
     mmsi: p.mmsi != null && String(p.mmsi) !== '' ? String(p.mmsi) : null,
     partnerMmsi:
       p.partnerMmsi != null && String(p.partnerMmsi) !== '' ? String(p.partnerMmsi) : null,
@@ -458,13 +458,13 @@ function mapEventsToFc(events: any[]): GfwFc {
           geometry: { type: 'Point', coordinates: [lon, lat] },
           properties: {
             subtype,
-            title: SUBTYPE_LABELS[subtype] || 'GFW event',
+            title: SUBTYPE_LABELS[subtype] || 'GFW-hendelse',
             time: e.time || e.ts || '',
             end: e.end || '',
             duration: e.duration ?? '',
             durationLabel: durationLabel || '',
-            vessels: vessels || 'Unknown vessel',
-            name: vessels || 'Unknown vessel',
+            vessels: vessels || 'Ukjent fartøy',
+            name: vessels || 'Ukjent fartøy',
             mmsi: e.mmsi != null ? String(e.mmsi) : '',
             partnerMmsi: e.partnerMmsi != null ? String(e.partnerMmsi) : '',
             russian: e.russian ? 1 : 0,
@@ -496,13 +496,13 @@ function mapDetectionsToFc(detections: any[]): GfwFc {
           geometry: { type: 'Point', coordinates: [lon, lat] },
           properties: {
             subtype,
-            title: SUBTYPE_LABELS[subtype] || 'GFW detection',
+            title: SUBTYPE_LABELS[subtype] || 'GFW-deteksjon',
             time: d.time || d.ts || '',
             end: '',
             duration: '',
             durationLabel: '',
-            vessels: d.vessel || d.name || (matched ? 'SAR+AIS' : 'Unmatched SAR'),
-            name: d.vessel || d.name || (matched ? 'SAR+AIS' : 'Unmatched SAR'),
+            vessels: d.vessel || d.name || (matched ? 'SAR+AIS' : 'SAR uten AIS'),
+            name: d.vessel || d.name || (matched ? 'SAR+AIS' : 'SAR uten AIS'),
             mmsi: d.mmsi != null ? String(d.mmsi) : '',
             partnerMmsi: '',
             russian: 0,

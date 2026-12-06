@@ -88,7 +88,7 @@ function warningFromProps(p: any): NavWarningProps | null {
     eventid: p.eventid != null && String(p.eventid) !== '' ? p.eventid : null,
     status: String(p.status || 'active'),
     warningnumber: p.warningnumber != null ? String(p.warningnumber) : null,
-    title: title || `Warning ${p.eventid || ''}`.trim(),
+    title: title || `Varsel ${p.eventid || ''}`.trim(),
     message: p.message != null && String(p.message) !== '' ? String(p.message) : null,
     location: p.location != null && String(p.location) !== '' ? String(p.location) : null,
     issued: p.issued != null ? String(p.issued) : null,

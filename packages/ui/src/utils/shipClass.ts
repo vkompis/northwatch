@@ -20,17 +20,70 @@ export const SHIP_CLASS_KEYS = [
 export type ShipClass = (typeof SHIP_CLASS_KEYS)[number];
 
 export const SHIP_CLASS_LABELS: Record<ShipClass, string> = {
-  fishing: 'Fishing',
-  cargo: 'Cargo',
-  tanker: 'Tanker',
-  passenger: 'Passenger',
-  pleasure: 'Pleasure / sailing',
-  hsc: 'High-speed craft',
-  tugWork: 'Tug / pilot / work',
-  other: 'Other',
-  unknown: 'Unknown type',
-  device: 'Buoys & AIS devices',
+  fishing: 'Fiskefartøy',
+  cargo: 'Lasteskip',
+  tanker: 'Tankskip',
+  passenger: 'Passasjerskip',
+  pleasure: 'Fritidsbåt / seilbåt',
+  hsc: 'Hurtiggående fartøy',
+  tugWork: 'Slepebåt / los / arbeidsfartøy',
+  other: 'Annet',
+  unknown: 'Ukjent type',
+  device: 'Bøyer og AIS-enheter',
 };
+
+/** AIS ship type names (English, as the server and feeds give them) in Norwegian */
+const SHIP_TYPE_NB: Record<string, string> = {
+  unknown: 'Ukjent',
+  'not available': 'Ikke oppgitt',
+  'reserved for future use': 'Reservert',
+  reserved: 'Reservert',
+  'wing in ground': 'Bakkeeffektfartøy',
+  wig: 'Bakkeeffektfartøy',
+  fishing: 'Fiskefartøy',
+  towing: 'Slep',
+  'towing >200m or >25m': 'Slep over 200 m eller 25 m bredt',
+  'dredging/underwater ops': 'Mudring / undervannsarbeid',
+  'diving ops': 'Dykkeoperasjoner',
+  'military ops': 'Militære operasjoner',
+  sailing: 'Seilbåt',
+  'pleasure craft': 'Fritidsbåt',
+  'high speed craft': 'Hurtiggående fartøy',
+  hsc: 'Hurtiggående fartøy',
+  'pilot vessel': 'Losfartøy',
+  'search and rescue': 'Redningsfartøy',
+  tug: 'Slepebåt',
+  'port tender': 'Havnefartøy',
+  'anti-pollution': 'Oljevernfartøy',
+  'law enforcement': 'Myndighetsfartøy',
+  'spare - local vessel': 'Lokalt fartøy',
+  'medical transport': 'Ambulansefartøy',
+  'noncombatant ship': 'Ikke-stridende fartøy',
+  passenger: 'Passasjerskip',
+  cargo: 'Lasteskip',
+  tanker: 'Tankskip',
+  'other type': 'Annet',
+  other: 'Annet',
+};
+
+/**
+ * "Cargo, Hazardous A" → "Lasteskip, farlig last A"; "Tanker, No additional info" → "Tankskip";
+ * names not in the table are left as they are.
+ */
+export function shipTypeLabel(shipType: unknown): string {
+  const raw = String(shipType ?? '').trim();
+  if (!raw) return '';
+  const whole = SHIP_TYPE_NB[raw.toLowerCase()];
+  if (whole) return whole;
+  const m = raw.match(/^(.+?)(?:,\s*(.+)|\s*\((reserved)\))$/i);
+  if (!m) return raw;
+  const base = SHIP_TYPE_NB[m[1].toLowerCase()];
+  if (!base) return raw;
+  const rest = (m[2] || '').trim();
+  const hazard = rest.match(/^hazardous\s+([A-D])$/i);
+  if (hazard) return `${base}, farlig last ${hazard[1].toUpperCase()}`;
+  return base;
+}
 
 function fromCode(n: number): ShipClass | null {
   if (!Number.isFinite(n) || n <= 0) return 'unknown';

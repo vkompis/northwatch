@@ -15,13 +15,13 @@ export default function WatchlistPanel({ state, onOpen, onRemove, className = ''
   if (!entries.length) {
     return (
       <div className={`watchlist-panel empty ${className}`.trim()}>
-        <div className="item hint">Watchlist empty — add from vessel detail</div>
+        <div className="item hint">Overvåkingslisten er tom</div>
       </div>
     );
   }
   return (
     <div className={`watchlist-panel ${className}`.trim()}>
-      <div className="item hint">Watchlist ({entries.length})</div>
+      <div className="item hint">Overvåkingsliste ({entries.length})</div>
       <ul className="watchlist-list">
         {entries.map((e: WatchlistEntry) => (
           <li key={e.mmsi}>
@@ -35,7 +35,7 @@ export default function WatchlistPanel({ state, onOpen, onRemove, className = ''
             <button
               type="button"
               className="watchlist-remove"
-              title="Remove"
+              title="Fjern"
               onClick={() => onRemove(e.mmsi)}
             >
               ×

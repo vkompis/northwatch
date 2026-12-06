@@ -33,7 +33,7 @@ function rule(input: Partial<Parameters<typeof createAlertRule>[0]> = {}) {
     at(1)
   );
   assert.equal(res.hits.length, 1);
-  assert.equal(res.hits[0].message, 'YANTAR entered Svalbard FPZ');
+  assert.equal(res.hits[0].message, 'YANTAR kom inn i Vernesonen ved Svalbard');
   assert.equal(res.rule.status, 'watching');
   r = res.rule;
 
@@ -68,7 +68,7 @@ function rule(input: Partial<Parameters<typeof createAlertRule>[0]> = {}) {
     at(0)
   );
   assert.equal(res.hits.length, 1);
-  assert.match(res.hits[0].message, /is inside/);
+  assert.match(res.hits[0].message, / er i /);
 }
 
 // Dwell time

@@ -83,9 +83,34 @@ export function mmsiCategory(
   return mmsiFlagCountry(mmsi);
 }
 
+/** Registries the region names would get wrong: islands with their own MID, places without a region code */
+const COUNTRY_NAME_NB: Record<string, string> = {
+  Azores: 'Azorene',
+  Madeira: 'Madeira',
+  'Crozet Archipelago': 'Crozetøyene',
+  'Netherlands Antilles': 'De nederlandske Antillene',
+  'Hong Kong': 'Hongkong',
+  Macao: 'Macao',
+};
+
+let regionNames: Intl.DisplayNames | null | undefined;
+
+/** The flag country in Norwegian (bokmål), from its ISO code; the MID table's English name if that fails */
+function countryNameNb(iso: string, english: string): string {
+  if (COUNTRY_NAME_NB[english]) return COUNTRY_NAME_NB[english];
+  try {
+    regionNames ??= new Intl.DisplayNames(['nb'], { type: 'region' });
+    const name = regionNames.of(iso.toUpperCase());
+    return name && name.toUpperCase() !== iso.toUpperCase() ? name : english;
+  } catch {
+    regionNames = null;
+    return english;
+  }
+}
+
 export function countryInfoFromMmsi(mmsi: unknown): { iso: string; name: string } {
   const hit = MID_COUNTRIES[midOf(mmsi)];
-  return hit ? { iso: hit[0], name: hit[1] } : { iso: 'xx', name: 'Unknown' };
+  return hit ? { iso: hit[0], name: countryNameNb(hit[0], hit[1]) } : { iso: 'xx', name: 'Ukjent' };
 }
 
 const BUOY_NAME = /\b(BUOY|BOUY|BOYE|BØYE|BOEYE)\b/i;
@@ -109,19 +134,19 @@ export function isLikelyAisDevice(v: {
 export function navStatusLabel(code: unknown): string {
   const n = typeof code === 'number' ? code : parseInt(String(code ?? ''), 10);
   const map: Record<number, string> = {
-    0: 'Under way using engine',
-    1: 'At anchor',
-    2: 'Not under command',
-    3: 'Restricted manoeuvrability',
-    4: 'Constrained by draught',
-    5: 'Moored',
-    6: 'Aground',
-    7: 'Engaged in fishing',
-    8: 'Under way sailing',
-    14: 'AIS-SART is active',
-    15: 'Not defined',
+    0: 'Under fart med motor',
+    1: 'Til ankers',
+    2: 'Ikke under kommando',
+    3: 'Begrenset manøvreringsevne',
+    4: 'Begrenset av dypgang',
+    5: 'Fortøyd',
+    6: 'På grunn',
+    7: 'Driver fiske',
+    8: 'Under seil',
+    14: 'AIS-SART aktiv',
+    15: 'Ikke oppgitt',
   };
-  if (Number.isNaN(n)) return code == null || code === '' ? 'Not available' : String(code);
+  if (Number.isNaN(n)) return code == null || code === '' ? 'Ukjent' : String(code);
   return map[n] ?? String(code);
 }
 

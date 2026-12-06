@@ -328,7 +328,7 @@ function toFeature(v: any) {
 
   const lastSeenOnly = v.lastSeenOnly === true || v.lastSeenOnly === 1;
   // The date on the map label keeps an old position from reading as a live one
-  const lastSeenDay = lastSeenOnly && v.timestamp ? new Date(v.timestamp).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
+  const lastSeenDay = lastSeenOnly && v.timestamp ? new Date(v.timestamp).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
 
   const props: VesselFeatureProps = {
     mmsi,
@@ -608,7 +608,7 @@ export default function VesselLayer({
         anchor: 'top',
       })
         .setLngLat([card.lon, card.lat])
-        .setHTML(`${card.html}<button type="button" class="ssh-more">More info</button>`)
+        .setHTML(`${card.html}<button type="button" class="ssh-more">Mer info</button>`)
         .addTo(map);
       tapPopup
         .getElement()
@@ -1257,14 +1257,14 @@ export default function VesselLayer({
           trackStatus: features.length ? 'ready' : 'error',
           trackError: features.length
             ? null
-            : `No track points in last ${days}d (Norwegian historic coverage)`,
+            : `Ingen sporpunkter siste ${days} d (BarentsWatch dekker norske farvann)`,
           trackDays: days,
         });
       } catch (e: any) {
         if (e?.name === 'CanceledError' || e?.name === 'AbortError' || e?.code === 'ERR_CANCELED') return;
         console.warn('[VesselLayer] track fetch failed', mmsi, e?.message || e);
         onTrackRef.current?.({ mmsi, days, intervalMin, points: [] });
-        emitStatus({ trackStatus: 'error', trackError: e?.message || 'Track unavailable' });
+        emitStatus({ trackStatus: 'error', trackError: e?.message || 'Sporet er ikke tilgjengelig' });
       }
     }
     showTrackRef.current = showTrack;
@@ -1615,7 +1615,7 @@ export default function VesselLayer({
             lastSeenOnly: Number(p.lastSeenOnly) ? 1 : 0,
             military: Number(p.military) ? 1 : 0,
             research: Number(p.research) ? 1 : 0,
-            country: strOrEmpty(p.country) || 'Unknown',
+            country: strOrEmpty(p.country) || 'Ukjent',
             flag: strOrEmpty(p.flag) || 'xx',
             lon: Number.isFinite(lon as number) ? (lon as number) : null,
             lat: Number.isFinite(lat as number) ? (lat as number) : null,
@@ -1752,7 +1752,7 @@ export default function VesselLayer({
       } catch (e: any) {
         console.error('[VesselLayer] Failed to load AIS:', e);
         emitStatus({
-          error: e?.message || 'AIS update failed',
+          error: e?.message || 'AIS-oppdateringen feilet',
         });
       } finally {
         refreshing = false;

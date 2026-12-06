@@ -44,9 +44,9 @@ function buildGuide(ring: number[][], cursor: number[] | null) {
 }
 
 function drawHint(points: number): string {
-  if (points === 0) return 'Click the map to place the first corner';
-  if (points < 3) return `${points} corner${points === 1 ? '' : 's'} placed — keep clicking to add corners`;
-  return 'Click the green first corner, double-click or press Enter to finish the area';
+  if (points === 0) return 'Klikk i kartet for å sette det første hjørnet';
+  if (points < 3) return `${points} ${points === 1 ? 'hjørne' : 'hjørner'} satt – klikk videre for flere`;
+  return 'Klikk det grønne første hjørnet, dobbeltklikk eller trykk Enter for å fullføre området';
 }
 
 function buildDraftCollections(ring: number[][], closed: boolean) {
@@ -438,7 +438,7 @@ export default function AoiDrawLayer({
   return (
     <div className="aoi-draw-hint" role="status" aria-live="polite">
       <strong>{drawHint(points)}</strong>
-      <span>Backspace undoes the last corner · Esc cancels</span>
+      <span>Backspace angrer siste hjørne · Esc avbryter</span>
     </div>
   );
 }
