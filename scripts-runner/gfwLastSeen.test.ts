@@ -55,7 +55,7 @@ const MMSI = '273546520';
     { type: 'loitering', start: '2025-01-16T09:49:25Z', end: '2025-01-16T16:59:42Z', position: { lat: 36.4554, lon: -0.8877 } },
     { type: 'encounter', start: '2024-01-01T00:00:00Z', end: '2024-01-02T00:00:00Z', position: { lat: 1, lon: 2 } },
   ]);
-  assert.deepEqual(r, { kind: 'loitering', label: 'Lav fart til sjøs', time: '2025-01-16T16:59:42.000Z', lon: -0.8877, lat: 36.4554 });
+  assert.deepEqual(r, { kind: 'loitering', label: 'Kadreiing/lav fart til sjøs', time: '2025-01-16T16:59:42.000Z', lon: -0.8877, lat: 36.4554 });
 }
 
 // A port visit names its port; coordinates may come as strings
