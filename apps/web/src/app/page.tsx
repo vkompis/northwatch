@@ -198,6 +198,11 @@ export default function HomePage() {
   /** The ship the dossier was last opened for; a different one starts on 24 h again */
   const openedMmsiRef = useRef<string | null>(null);
   const [track, setTrack] = useState<VesselTrack | null>(null);
+  /**
+   * The static copy saves tracks of flagged ships only. The timeline waits for this ship's answer,
+   * so a ship without a track does not flash an empty one, and stays while another range loads.
+   */
+  const [savedTrackFor, setSavedTrackFor] = useState<string | null>(null);
   const [scrub, setScrub] = useState<VesselScrub | null>(null);
   const [navData, setNavData] = useState<{ onMap: number; notices: NavWarningProps[] } | null>(null);
   const [watchlist, setWatchlist] = useState<WatchlistState>({ entries: [], notes: {} });
@@ -566,6 +571,10 @@ export default function HomePage() {
   const selectedMmsi =
     selection?.kind === 'vessel' ? selection.vessel.mmsi : pendingMmsi;
   const selVessel = selection?.kind === 'vessel' ? selection.vessel : null;
+  useEffect(() => {
+    // The track and the status arrive in one update, so a "none" answer never counts
+    if (track && track.mmsi === selVessel?.mmsi && aisStatus.trackStatus !== 'none') setSavedTrackFor(track.mmsi);
+  }, [track, aisStatus.trackStatus, selVessel?.mmsi]);
   const selectedFallback = useMemo(
     () =>
       selVessel
@@ -1342,7 +1351,7 @@ export default function HomePage() {
         />
       </div>
 
-      {selVessel && aisStatus.trackStatus !== 'none' && (
+      {selVessel && (!SNAPSHOT_MODE || savedTrackFor === selVessel.mmsi) && (
         <VesselTimeline
           apiBase={apiBase}
           mmsi={selVessel.mmsi}
