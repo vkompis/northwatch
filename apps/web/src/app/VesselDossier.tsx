@@ -124,10 +124,10 @@ function againstAis(gfwTime: string, aisTime: string | null): { older: boolean; 
   const gfw = Date.parse(gfwTime);
   const ais = aisTime ? Date.parse(aisTime) : NaN;
   if (!Number.isFinite(ais)) {
-    return { older: false, text: 'Ingen AIS-posisjon, så dette er den nyeste posisjonen for skipet.' };
+    return { older: false, text: 'Det finnes ingen AIS-posisjon, så dette er den nyeste posisjonen vi har for skipet.' };
   }
   return gfw < ais
-    ? { older: true, text: `${span(ais - gfw)} eldre enn AIS-posisjonen over. Bruk AIS-posisjonen.` }
+    ? { older: true, text: `${span(ais - gfw)} eldre enn AIS-posisjonen over, så AIS-posisjonen gjelder.` }
     : { older: false, text: `${span(gfw - ais)} nyere enn AIS-posisjonen over.` };
 }
 
@@ -278,13 +278,13 @@ function ListingGroups({
                 {!sharedMeta && <div className="listing-meta">{meta.text}</div>}
                 {id === 'fleetleaks' && !sanctioned && entries.some((l) => !mmsiOnlyMismatch(l, vessel)) && (
                   <div className="listing-warn">
-                    FleetLeaks oppgir skipet som sanksjonert, men det står ikke på listene NorthWatch leser.
-                    Sjekk den offisielle listen.
+                    FleetLeaks oppgir skipet som sanksjonert, men det står ikke på listene NorthWatch
+                    bruker. Sjekk den offisielle listen FleetLeaks viser til.
                   </div>
                 )}
                 {entries.some((l) => mmsiOnlyMismatch(l, vessel)) && (
                   <div className="listing-warn">
-                    Listet under et annet navn eller IMO; MMSI-nummeret kan være gjenbrukt.
+                    Listet under et annet navn eller IMO-nummer, så MMSI-nummeret kan være gjenbrukt.
                   </div>
                 )}
               </div>
@@ -326,8 +326,8 @@ function GfwLastSeenSection({ data, aisTime }: { data: GfwLastSeen | null; aisTi
           {compared && <div className={compared.older ? 'listing-warn' : 'lastseen-compare'}>{compared.text}</div>}
           {heardLater && (
             <div className="listing-warn">
-              Global Fishing Watch fikk AIS uten posisjon fra skipet {heardLater}; det kan ha flyttet seg
-              siden.
+              Global Fishing Watch mottok AIS uten posisjon fra skipet {heardLater}, så det kan ha
+              flyttet seg siden.
             </div>
           )}
           <a className="dossier-link" href={seen.sentinel1Url} {...externalLink}>
@@ -337,7 +337,7 @@ function GfwLastSeenSection({ data, aisTime }: { data: GfwLastSeen | null; aisTi
       )}
       {data && !data.error && (
         <p className="dossier-note">
-          Bare posisjoner ved havnebesøk, opphold til sjøs, møter og AIS-brudd, noen dager forsinket.{' '}
+          Gir bare posisjoner ved havnebesøk, opphold til sjøs, møter og AIS-brudd, og ligger noen dager etter.{' '}
           <a href="https://globalfishingwatch.org" {...externalLink}>
             Powered by Global Fishing Watch
           </a>
@@ -525,8 +525,8 @@ export default function VesselDossier({
           {/* AIS is VHF radio: a coastal station only hears ships within some 40–60 nm */}
           {String(v.source || '').includes('digitraffic') && (
             <p>
-              Meldingen ble mottatt av finske kyststasjoner (Digitraffic), som bare når Finskebukta og
-              nordlige Østersjøen. Skipet er trolig der.
+              Meldingen ble fanget opp av finske kyststasjoner (Digitraffic), som bare når Finskebukta
+              og den nordlige delen av Østersjøen. Skipet er derfor trolig der.
             </p>
           )}
         </div>

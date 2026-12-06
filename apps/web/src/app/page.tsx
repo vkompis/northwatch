@@ -818,12 +818,13 @@ export default function HomePage() {
             </button>
             {coverageOpen && (
               <div className="disclaimer">
-                I Norges økonomiske sone, fiskerisonen ved Jan Mayen og vernesonen ved Svalbard:
-                alle registrerte fartøy unntatt fiskefartøy under 15&nbsp;m og fritidsfartøy under
-                45&nbsp;m. Ellers i Nord-Atlanteren nord for 54°N og i Østersjøen: russiske fartøy,
-                utvalgte forskningsfartøy, skyggeflåten, sanksjonerte fartøy og militære fartøy /
-                kystvakt. AIS fra AISStream, BarentsWatch og Digitraffic (finske kyststasjoner i
-                Finskebukta og Bottenviken). Redskapsbøyer og andre AIS-fyr er skjult som standard
+                Innenfor Norges økonomiske sone, fiskerisonen ved Jan Mayen og vernesonen ved
+                Svalbard vises alle registrerte fartøy, unntatt fiskefartøy under 15&nbsp;m og
+                fritidsfartøy under 45&nbsp;m. Ellers i Nord-Atlanteren nord for 54°N og i
+                Østersjøen vises russiske fartøy, utvalgte forskningsfartøy, skyggeflåten,
+                sanksjonerte fartøy og militære fartøy og myndighetsfartøy. AIS-dataene kommer fra
+                AISStream, BarentsWatch og Digitraffic (finske kyststasjoner i Finskebukta og
+                Bottenviken). Redskapsbøyer og andre AIS-sendere er skjult som standard
                 (Skip → Skipstype).
               </div>
             )}
@@ -1552,8 +1553,8 @@ export default function HomePage() {
                         <span className="v">Mulig bevisst avslått AIS (Global Fishing Watch)</span>
                       </div>
                       <div className="row muted" style={{ display: 'block', lineHeight: 1.45 }}>
-                        Bare brudd på minst 12 timer som starter minst 50 nm fra land, i områder med god
-                        satellittdekning. Brudd nærmere kysten er ikke med.
+                        Gjelder bare brudd på minst 12 timer som begynner minst 50 nm fra land, i områder
+                        med god satellittdekning. Brudd nærmere kysten er ikke med.
                       </div>
                     </>
                   )}

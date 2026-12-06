@@ -125,7 +125,7 @@ export default function DarkLeads({
         </>
       )}
       <p className="panel-note">
-        Kan ha vært der med opptil 15 kn. Ikke en identifisering.
+        Kunne ha nådd stedet i 15 knop eller mindre. En mulighet å sjekke, ikke en identifisering.
       </p>
     </div>
   );

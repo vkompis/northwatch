@@ -193,7 +193,7 @@ export default function VesselFilterPanel({
       </button>
       {typesOpen && (
         <>
-          <p className="panel-note">Bare sivile fartøy; militære og forskningsfartøy følger kategorien.</p>
+          <p className="panel-note">Gjelder bare sivile fartøy. Militære fartøy og forskningsfartøy styres av kategorien over.</p>
           {SHIP_CLASS_KEYS.map((key) => (
             <LayerRow
               key={key}

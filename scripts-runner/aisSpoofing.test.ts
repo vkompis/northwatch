@@ -22,7 +22,7 @@ function steady(n: number, kn: number, stepMin: number, start = T0, lon0 = 10) {
 // Values AIS cannot carry, and speeds no slow ship reaches
 {
   assert.equal(valueReasons({ course: 424 }).length, 1);
-  assert.match(valueReasons({ course: 424 })[0], /kurs 424°/);
+  assert.match(valueReasons({ course: 424 })[0], /kurs på 424°/);
   assert.deepEqual(valueReasons({ course: 360 }), []);
   assert.deepEqual(valueReasons({ course: 511 }), []);
   assert.deepEqual(valueReasons({ course: 359.9 }), []);
@@ -99,7 +99,7 @@ function steady(n: number, kn: number, stepMin: number, start = T0, lon0 = 10) {
   ];
   const r = trackReasons(rows.map(([t, lon, lat, speed, course]) => ({ t: Date.parse(t), lon, lat, speed, course, shipType: 'Cargo' })));
   assert.equal(r.filter((x) => x.kind === 'values').length, 1);
-  assert.match(r[0].text, /kurs 424°/);
+  assert.match(r[0].text, /kurs på 424°/);
   assert.equal(r[0].at, '2026-10-29T14:41:36.000Z');
   assert.ok(r.some((x) => x.kind === 'jumps' && /^Hoppet 18\d km på 75 min/.test(x.text)));
 }
@@ -162,7 +162,7 @@ function steady(n: number, kn: number, stepMin: number, start = T0, lon0 = 10) {
   const why = spoofingReasons('273396190', now);
   assert.equal(why.length, 1);
   assert.equal(why[0].kind, 'same-spot');
-  assert.match(why[0].text, /samme punkt som 9 andre skip \(GESPER, PROTEY, ZUBR, SEVRUGA og 5 til\), 4 av de 10 i 30 kn/);
+  assert.match(why[0].text, /samme posisjon som 9 andre skip \(GESPER, PROTEY, ZUBR, SEVRUGA og 5 til\), og 4 av de 10 melder 30 kn/);
   assert.deepEqual(spoofingReasons('257956000', now), []);
   // It stays for six hours after the group last reported from there
   noteSameSpotClusters([], now + 3600e3);
