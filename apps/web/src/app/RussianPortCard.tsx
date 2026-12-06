@@ -1,0 +1,116 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import {
+  RUSSIAN_PORT_COLOURS,
+  RUSSIAN_PORT_KIND_LABEL,
+  copernicusDayUrl,
+  latestImageDay,
+  type Imagery,
+  type RussianPort,
+} from '@svalmap/ui';
+
+const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
+
+/** undefined: still looking; null: none in the last 60 days; 'error': the catalogue did not answer */
+type Found = string | null | undefined | 'error';
+
+const LINK_TEXT: Record<Imagery, string> = {
+  'sentinel-1': 'Latest radar image (Sentinel-1)',
+  'sentinel-2': 'Latest clear image (Sentinel-2)',
+};
+const NONE_TEXT: Record<Imagery, string> = {
+  'sentinel-1': 'No radar image in the last 60 days',
+  'sentinel-2': 'No clear optical image in the last 60 days (cloud or polar night)',
+};
+
+const dayLabel = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** Copernicus Browser at the port without a date, for when the catalogue did not answer */
+function anyDayUrl(kind: Imagery, port: RussianPort): string {
+  const params = new URLSearchParams({
+    zoom: String(port.zoom ?? 13),
+    lat: port.lat.toFixed(5),
+    lng: port.lon.toFixed(5),
+    themeId: 'DEFAULT-THEME',
+    datasetId: kind === 'sentinel-1' ? 'S1_CDAS_IW_VVVH' : 'S2_L2A_CDAS',
+  });
+  return `https://browser.dataspace.copernicus.eu/?${params}`;
+}
+
+/**
+ * Card for a Russian port: what it is, and links to the newest Sentinel-1 radar and clear
+ * Sentinel-2 image of it, looked up in the Copernicus catalogue when the card opens.
+ */
+export default function RussianPortCard({ port }: { port: RussianPort }) {
+  const [found, setFound] = useState<Record<Imagery, Found>>({ 'sentinel-1': undefined, 'sentinel-2': undefined });
+
+  useEffect(() => {
+    setFound({ 'sentinel-1': undefined, 'sentinel-2': undefined });
+    const controller = new AbortController();
+    for (const kind of ['sentinel-1', 'sentinel-2'] as const) {
+      latestImageDay(kind, port.lon, port.lat, { signal: controller.signal })
+        .then((day) => setFound((f) => ({ ...f, [kind]: day })))
+        .catch((e) => {
+          if (e?.name !== 'AbortError') setFound((f) => ({ ...f, [kind]: 'error' }));
+        });
+    }
+    return () => controller.abort();
+  }, [port]);
+
+  const link = (kind: Imagery) => {
+    const day = found[kind];
+    if (day === undefined) return <div className="row muted">Looking up the latest {kind === 'sentinel-1' ? 'radar' : 'optical'} image…</div>;
+    if (day === null) return <div className="row muted">{NONE_TEXT[kind]}</div>;
+    if (day === 'error') {
+      return (
+        <a className="panel-link" href={anyDayUrl(kind, port)} {...ext}>
+          {kind === 'sentinel-1' ? 'Sentinel-1 radar' : 'Sentinel-2'} images of the port ↗
+        </a>
+      );
+    }
+    return (
+      <a className="panel-link" href={copernicusDayUrl(kind, port.lon, port.lat, day, port.zoom ?? 13)} {...ext}>
+        {LINK_TEXT[kind]} · {dayLabel(day)} ↗
+      </a>
+    );
+  };
+
+  return (
+    <>
+      <div
+        className="head"
+        data-kicker={port.kind === 'naval' ? 'Russian naval base' : 'Russian port'}
+        style={{ ['--kind' as string]: RUSSIAN_PORT_COLOURS[port.kind] } as React.CSSProperties}
+      >
+        {port.name}
+        <div className="country" style={{ marginTop: 6 }}>
+          {RUSSIAN_PORT_KIND_LABEL[port.kind]} · {port.sea}
+        </div>
+        {port.occupied && (
+          <div className="country" style={{ marginTop: 6 }}>
+            In Ukraine, occupied by Russia
+          </div>
+        )}
+      </div>
+      <div className="body">
+        <div className="row">{port.note}</div>
+        <div className="row">
+          <span className="k">Position:</span>
+          <span className="v">
+            {port.lat.toFixed(3)}° N, {port.lon.toFixed(3)}° E
+          </span>
+        </div>
+        <div className="port-images">
+          {link('sentinel-1')}
+          {link('sentinel-2')}
+        </div>
+        <div className="row muted">
+          Radar sees through cloud and the polar night. Images: Copernicus Sentinel (ESA), opened in
+          Copernicus Browser. Positions: Wikidata.
+        </div>
+      </div>
+    </>
+  );
+}

@@ -8,6 +8,8 @@ import {
   GfwLayers,
   IncidentLayer,
   GpsInterferenceLayer,
+  RussianPortsLayer,
+  type RussianPort,
   AoiDrawLayer,
   type OverlayVisibility,
   type GfwVisibility,
@@ -52,6 +54,7 @@ type Props = {
   onPortSelect?: (port: PortFeatureProps) => void;
   onRigSelect?: (rig: RigFeatureProps) => void;
   onPipelineSelect?: (pipeline: PipelineFeatureProps) => void;
+  onRussianPortSelect?: (port: RussianPort) => void;
   onNavWarningSelect?: (warning: NavWarningProps) => void;
   onDeselect?: () => void;
   onVesselStatus?: (status: VesselLayerStatus) => void;
@@ -91,6 +94,7 @@ export default function MapCanvas({
   onPortSelect,
   onRigSelect,
   onPipelineSelect,
+  onRussianPortSelect,
   onNavWarningSelect,
   onDeselect,
   onVesselStatus,
@@ -123,6 +127,7 @@ export default function MapCanvas({
         theme={theme}
       />
       <GpsInterferenceLayer visible={overlays['gps-interference']} />
+      <RussianPortsLayer visible={overlays['russian-ports']} onSelect={onRussianPortSelect} />
       <IncidentLayer
         // The feed only has in-force warnings, so "last 30 days" was the same set — one toggle
         showActive={overlays.navwarnings || overlays['navwarnings-30d']}
