@@ -7,6 +7,7 @@ import {
   copernicusDayUrl,
   latestImageDay,
   zoomForMetresPerPixel,
+  SENTINEL1_LAYER_ID,
   type Imagery,
   type RussianPort,
 } from '@svalmap/ui';
@@ -39,6 +40,7 @@ function anyDayUrl(kind: Imagery, port: RussianPort): string {
     lng: port.lon.toFixed(5),
     themeId: 'DEFAULT-THEME',
     datasetId: kind === 'sentinel-1' ? 'S1_CDAS_IW_VVVH' : 'S2_L2A_CDAS',
+    layerId: kind === 'sentinel-1' ? SENTINEL1_LAYER_ID : '1_TRUE_COLOR',
   });
   return `https://browser.dataspace.copernicus.eu/?${params}`;
 }

@@ -34,7 +34,9 @@ import { copernicusDayUrl, imageryFilter, zoomForMetresPerPixel } from './latest
   assert.equal(url.searchParams.get('datasetId'), 'S2_L2A_CDAS');
   assert.equal(url.searchParams.get('fromTime'), '2026-11-26T00:00:00.000Z');
   assert.equal(url.searchParams.get('zoom'), '12');
-  assert.equal(new URL(copernicusDayUrl('sentinel-1', 1, 2, '2026-12-02')).searchParams.get('datasetId'), 'S1_CDAS_IW_VVVH');
+  const s1 = new URL(copernicusDayUrl('sentinel-1', 1, 2, '2026-12-02')).searchParams;
+  assert.equal(s1.get('datasetId'), 'S1_CDAS_IW_VVVH');
+  assert.equal(s1.get('layerId'), 'IW-DV-VV-DECIBEL-GAMMA0-ORTHORECTIFIED');
 }
 
 // Port close-ups: about 300 m on the scale bar, so the zoom rises towards the south

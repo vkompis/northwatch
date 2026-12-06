@@ -8,6 +8,12 @@
 export type Imagery = 'sentinel-1' | 'sentinel-2';
 
 const CATALOGUE = 'https://catalogue.dataspace.copernicus.eu/odata/v1/Products';
+
+/**
+ * Copernicus Browser's "VV – decibel gamma0, orthorectified" layer for Sentinel-1 IW: the radar
+ * view radar links open on (scripts-runner/darkVessels.ts uses the same).
+ */
+export const SENTINEL1_LAYER_ID = 'IW-DV-VV-DECIBEL-GAMMA0-ORTHORECTIFIED';
 const LOOKBACK_DAYS = 60;
 const MAX_CLOUD = 30;
 
@@ -50,7 +56,9 @@ export function copernicusDayUrl(kind: Imagery, lon: number, lat: number, day: s
     toTime: `${day}T23:59:59.999Z`,
     dateMode: 'SINGLE',
   });
-  if (kind === 'sentinel-2') {
+  if (kind === 'sentinel-1') {
+    params.set('layerId', SENTINEL1_LAYER_ID);
+  } else {
     params.set('layerId', '1_TRUE_COLOR');
     params.set('cloudCoverage', String(MAX_CLOUD));
   }
