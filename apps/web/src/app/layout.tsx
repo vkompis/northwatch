@@ -1,18 +1,13 @@
 import type { Metadata, Viewport } from 'next';
-import { IBM_Plex_Mono, IBM_Plex_Sans, Newsreader } from 'next/font/google';
+import { IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
 import './globals.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
-// Panels: serif for names and headings, Plex for interface text, Plex Mono for data
+// Panels: Plex Sans for headings and interface text, Plex Mono for data
 const sans = IBM_Plex_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '600'],
   variable: '--font-sans',
-});
-const serif = Newsreader({
-  subsets: ['latin'],
-  style: ['normal', 'italic'],
-  variable: '--font-serif',
 });
 const mono = IBM_Plex_Mono({
   subsets: ['latin'],
@@ -50,7 +45,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="nb" className={`${sans.variable} ${serif.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="nb" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         {/* Panels follow data-theme; set it before first paint so a light choice never flashes dark */}
         <script

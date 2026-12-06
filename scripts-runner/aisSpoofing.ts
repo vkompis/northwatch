@@ -70,11 +70,11 @@ export function valueReasons(r: Omit<Report, keyof Fix>): string[] {
   // 360 = not available; 409.5 is the top of the "do not use" range some decoders pass through;
   // 511 = not available in long-range (satellite) reports
   if (course != null && course > 360 && course !== 409.5 && course !== 511) {
-    out.push(`Meldte kurs ${Math.round(course)}°, som AIS ikke kan bære`);
+    out.push(`Meldte en kurs på ${Math.round(course)}°, noe som er umulig i AIS`);
   }
   const heading = num(r.heading);
   if (heading != null && heading >= 360 && heading !== 511) {
-    out.push(`Meldte retning ${Math.round(heading)}°, som AIS ikke kan bære`);
+    out.push(`Meldte en retning på ${Math.round(heading)}°, noe som er umulig i AIS`);
   }
   const speed = num(r.speed);
   const type = typeof r.shipType === 'string' ? r.shipType : '';
@@ -120,7 +120,7 @@ export function jumpReasons(fixes: Fix[]): SpoofReason[] {
         kind: 'jumps',
         text:
           `Posisjonen hoppet ${jumps.length} ganger mellom steder opptil ${Math.round(maxKm)} km fra hverandre. ` +
-          'To sendere kan bruke samme MMSI, eller posisjonene er forfalsket',
+          'Enten bruker to sendere samme MMSI, eller så er posisjonene forfalsket',
         at: new Date(sorted[last.i].t).toISOString(),
       },
     ];
@@ -193,8 +193,8 @@ function sameSpotText(c: SameSpotCluster, mmsi: string): string {
   const others = c.ships.filter((r) => r.mmsi !== mmsi).map((r) => r.name || r.mmsi);
   const named = others.length > 4 ? `${others.slice(0, 4).join(', ')} og ${others.length - 4} til` : others.join(', ');
   return (
-    `Melder samme punkt som ${others.length} andre skip (${named}), ${c.fast} av de ${c.ships.length} i ` +
-    `${SAME_SPOT_FAST_KN} kn eller mer. Trolig forfalsket GPS; skipet er neppe her`
+    `Melder samme posisjon som ${others.length} andre skip (${named}), og ${c.fast} av de ${c.ships.length} ` +
+    `melder ${SAME_SPOT_FAST_KN} kn eller mer. Trolig forfalsket GPS: skipet er neppe her`
   );
 }
 

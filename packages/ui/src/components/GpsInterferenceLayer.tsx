@@ -87,7 +87,7 @@ export default function GpsInterferenceLayer({ visible = false }: { visible?: bo
             `<div class="ssh-title"><div class="ssh-name">GPS-forstyrrelser</div>` +
             `<div class="ssh-meta">${dayLabel(p.date)} · GPSJam.org</div></div>` +
             `</div>` +
-            `<div class="gps-body">${SHARE[p.level] || ''} av flyene her meldte dårlig GPS-nøyaktighet.</div>` +
+            `<div class="gps-body">${SHARE[p.level] || ''} av flyene her meldte om dårlig GPS-nøyaktighet.</div>` +
             `</div>`
         )
         .addTo(map);

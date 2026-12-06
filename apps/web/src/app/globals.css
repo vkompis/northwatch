@@ -1416,17 +1416,18 @@ body {
 }
 
 .panel-brand {
-  font-family: var(--font-serif), Georgia, serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
   font-size: 22px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 .panel-h {
   margin: 28px 0 2px;
-  font-family: var(--font-serif), Georgia, serif;
-  font-size: 20px;
-  font-weight: 500;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 19px;
+  font-weight: 600;
   line-height: 1.2;
+  letter-spacing: -0.01em;
 }
 .panel-lede {
   margin: 0 0 8px;
@@ -1601,16 +1602,17 @@ body {
   color: var(--sv-ink);
 }
 
-/* Shared head for non-vessel selections: kicker with a colour key, serif title */
+/* Shared head for non-vessel selections: kicker with a colour key, then the title */
 #detail-card .head {
   padding: 22px 56px 14px 24px;
   border-radius: 0;
   background: transparent !important;
   color: var(--sv-ink) !important;
-  font-family: var(--font-serif), Georgia, serif;
-  font-size: 26px;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 24px;
   line-height: 1.15;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   border-bottom: 1px solid var(--sv-hair);
 }
 #detail-card .head::before {
@@ -1767,9 +1769,9 @@ body {
 .dossier-h {
   display: block;
   margin: 20px 0 8px;
-  font-family: var(--font-serif), Georgia, serif;
-  font-size: 17px;
-  font-weight: 500;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
 }
 .dossier-note {
   margin: 8px 0 0;
@@ -2764,9 +2766,8 @@ body {
 .svalmap-map-root .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button::before {
   content: 'i';
   color: var(--sv-ink);
-  font-family: var(--font-serif), Georgia, serif;
-  font-size: 15px;
-  font-style: italic;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1;
 }
