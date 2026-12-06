@@ -17,14 +17,14 @@ export type RussianPort = {
   note: string;
   /** In Ukraine, occupied by Russia */
   occupied?: boolean;
-  /** Satellite image zoom when the default (13) would miss what matters */
+  /** Satellite image zoom when the usual close-up (300 m scale) would miss what matters */
   zoom?: number;
 };
 
 export const RUSSIAN_PORTS: RussianPort[] = [
   // Kola Peninsula and the Barents Sea: Northern Fleet
   { id: 'severomorsk', name: 'Severomorsk', lat: 69.0692, lon: 33.4167, sea: 'Barents Sea', kind: 'naval', note: 'Northern Fleet headquarters and main surface fleet base.' },
-  { id: 'zapadnaya-litsa', name: 'Zapadnaya Litsa (Zaozyorsk)', lat: 69.4508, lon: 32.4372, sea: 'Barents Sea', kind: 'naval', note: 'Northern Fleet nuclear submarine base.', zoom: 12 },
+  { id: 'zapadnaya-litsa', name: 'Zapadnaya Litsa (Zaozyorsk)', lat: 69.4508, lon: 32.4372, sea: 'Barents Sea', kind: 'naval', note: 'Northern Fleet nuclear submarine base.' },
   { id: 'gadzhiyevo', name: 'Gadzhiyevo', lat: 69.2553, lon: 33.3167, sea: 'Barents Sea', kind: 'naval', note: 'Northern Fleet nuclear submarine base.' },
   { id: 'olenya-guba', name: 'Olenya Guba', lat: 69.2142, lon: 33.37, sea: 'Barents Sea', kind: 'naval', note: 'Base for special-purpose and deep-sea submarines (GUGI).' },
   { id: 'vidyayevo', name: 'Vidyayevo', lat: 69.3217, lon: 32.8064, sea: 'Barents Sea', kind: 'naval', note: 'Northern Fleet submarine base in Ara Bay.' },
@@ -48,15 +48,15 @@ export const RUSSIAN_PORTS: RussianPort[] = [
   { id: 'kronstadt', name: 'Kronstadt', lat: 59.9908, lon: 29.7747, sea: 'Baltic Sea', kind: 'naval', note: 'Baltic Fleet naval base.' },
   { id: 'baltiysk', name: 'Baltiysk', lat: 54.65, lon: 19.9167, sea: 'Baltic Sea', kind: 'naval', note: 'Baltic Fleet headquarters and main base.' },
   { id: 'st-petersburg', name: 'St. Petersburg', lat: 59.885, lon: 30.215, sea: 'Baltic Sea', kind: 'trade', note: 'Big Port St. Petersburg and the Admiralty and Baltic shipyards.' },
-  { id: 'ust-luga', name: 'Ust-Luga', lat: 59.68, lon: 28.38, sea: 'Baltic Sea', kind: 'oil', note: 'Oil, coal and gas terminals; one of the main shadow-fleet loading ports.', zoom: 12 },
+  { id: 'ust-luga', name: 'Ust-Luga', lat: 59.68, lon: 28.38, sea: 'Baltic Sea', kind: 'oil', note: 'Oil, coal and gas terminals; one of the main shadow-fleet loading ports.' },
   { id: 'primorsk', name: 'Primorsk', lat: 60.3667, lon: 28.6167, sea: 'Baltic Sea', kind: 'oil', note: 'Crude oil and diesel export terminal; one of the main shadow-fleet loading ports.' },
   { id: 'vysotsk', name: 'Vysotsk', lat: 60.6256, lon: 28.5683, sea: 'Baltic Sea', kind: 'oil', note: 'Oil product terminal and LNG plant.' },
   { id: 'vyborg', name: 'Vyborg', lat: 60.7106, lon: 28.7497, sea: 'Baltic Sea', kind: 'trade', note: 'Commercial port and shipyard.' },
   { id: 'kaliningrad', name: 'Kaliningrad', lat: 54.69, lon: 20.45, sea: 'Baltic Sea', kind: 'trade', note: 'Commercial port of the exclave, reached by a canal from Baltiysk.' },
   // Black Sea and Sea of Azov
-  { id: 'novorossiysk', name: 'Novorossiysk', lat: 44.7167, lon: 37.7667, sea: 'Black Sea', kind: 'naval', note: 'Black Sea Fleet base and the Sheskharis oil terminal.', zoom: 12 },
+  { id: 'novorossiysk', name: 'Novorossiysk', lat: 44.7167, lon: 37.7667, sea: 'Black Sea', kind: 'naval', note: 'Black Sea Fleet base and the Sheskharis oil terminal.' },
   { id: 'tuapse', name: 'Tuapse', lat: 44.0961, lon: 39.0617, sea: 'Black Sea', kind: 'oil', note: 'Oil terminal at the Tuapse refinery.' },
-  { id: 'taman', name: 'Taman', lat: 45.2167, lon: 36.7167, sea: 'Black Sea', kind: 'oil', note: 'Oil, gas and bulk terminals at the Kerch Strait.', zoom: 12 },
+  { id: 'taman', name: 'Taman', lat: 45.2167, lon: 36.7167, sea: 'Black Sea', kind: 'oil', note: 'Oil, gas and bulk terminals at the Kerch Strait.' },
   { id: 'port-kavkaz', name: 'Port Kavkaz', lat: 45.3333, lon: 36.6667, sea: 'Black Sea', kind: 'trade', note: 'Kerch Strait ferry and transshipment port.' },
   { id: 'temryuk', name: 'Temryuk', lat: 45.3269, lon: 37.3778, sea: 'Sea of Azov', kind: 'trade', note: 'Commercial port.' },
   { id: 'rostov', name: 'Rostov-on-Don', lat: 47.2225, lon: 39.71, sea: 'Sea of Azov', kind: 'trade', note: 'River and sea port on the Don.' },
@@ -64,7 +64,7 @@ export const RUSSIAN_PORTS: RussianPort[] = [
   { id: 'taganrog', name: 'Taganrog', lat: 47.2028, lon: 38.9486, sea: 'Sea of Azov', kind: 'trade', note: 'Commercial port.' },
   { id: 'yeysk', name: 'Yeysk', lat: 46.7111, lon: 38.2733, sea: 'Sea of Azov', kind: 'trade', note: 'Commercial port.' },
   // Occupied Ukraine
-  { id: 'sevastopol', name: 'Sevastopol', lat: 44.605, lon: 33.5225, sea: 'Black Sea', kind: 'naval', note: 'Black Sea Fleet headquarters.', occupied: true, zoom: 12 },
+  { id: 'sevastopol', name: 'Sevastopol', lat: 44.605, lon: 33.5225, sea: 'Black Sea', kind: 'naval', note: 'Black Sea Fleet headquarters.', occupied: true },
   { id: 'feodosia', name: 'Feodosia', lat: 45.0167, lon: 35.4333, sea: 'Black Sea', kind: 'trade', note: 'Port and oil depot.', occupied: true },
   { id: 'kerch', name: 'Kerch', lat: 45.3386, lon: 36.468, sea: 'Black Sea', kind: 'trade', note: 'Port and shipyard at the Kerch Strait.', occupied: true },
   { id: 'berdiansk', name: 'Berdiansk', lat: 46.7556, lon: 36.7889, sea: 'Sea of Azov', kind: 'trade', note: 'Commercial port.', occupied: true },

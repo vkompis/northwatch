@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { RUSSIAN_PORTS, russianPortsGeoJSON } from './russianPorts.ts';
-import { copernicusDayUrl, imageryFilter } from './latestImagery.ts';
+import { copernicusDayUrl, imageryFilter, zoomForMetresPerPixel } from './latestImagery.ts';
 
 // Every port once, inside European Russia, the Caspian or occupied Ukraine
 {
@@ -35,6 +35,15 @@ import { copernicusDayUrl, imageryFilter } from './latestImagery.ts';
   assert.equal(url.searchParams.get('fromTime'), '2026-11-26T00:00:00.000Z');
   assert.equal(url.searchParams.get('zoom'), '12');
   assert.equal(new URL(copernicusDayUrl('sentinel-1', 1, 2, '2026-12-02')).searchParams.get('datasetId'), 'S1_CDAS_IW_VVVH');
+}
+
+// Port close-ups: about 300 m on the scale bar, so the zoom rises towards the south
+{
+  assert.equal(zoomForMetresPerPixel(69.07), 14); // Severomorsk
+  assert.equal(zoomForMetresPerPixel(59.68), 14); // Ust-Luga
+  assert.equal(zoomForMetresPerPixel(44.6), 15); // Sevastopol
+  const mpp = (lat: number) => (156543.03 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoomForMetresPerPixel(lat);
+  for (const p of RUSSIAN_PORTS) assert.ok(mpp(p.lat) > 2.5 && mpp(p.lat) < 5.6, p.name);
 }
 
 console.log('russianPorts.test.ts: ok');
