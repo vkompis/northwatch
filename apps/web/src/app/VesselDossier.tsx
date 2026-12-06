@@ -337,7 +337,7 @@ function GfwLastSeenSection({ data, aisTime }: { data: GfwLastSeen | null; aisTi
       )}
       {data && !data.error && (
         <p className="dossier-note">
-          Gir bare posisjoner ved havnebesøk, opphold til sjøs, møter og AIS-brudd, og ligger noen dager etter.{' '}
+          Gir bare posisjoner ved havnebesøk, lav fart til sjøs, møter og AIS-brudd, og ligger noen dager etter.{' '}
           <a href="https://globalfishingwatch.org" {...externalLink}>
             Powered by Global Fishing Watch
           </a>

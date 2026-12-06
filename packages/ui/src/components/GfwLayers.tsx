@@ -84,7 +84,7 @@ const SANCTION_BADGE_ID = 'gfw-sanction-badge';
 const SHADOW_BADGE_ID = 'gfw-shadow-badge';
 
 const SUBTYPE_LABELS: Record<string, string> = {
-  loitering: 'Opphold til sjøs',
+  loitering: 'Lav fart til sjøs',
   encounter: 'Møte / omlasting',
   ais_off: 'AIS av',
   port_visit: 'Havnebesøk',
