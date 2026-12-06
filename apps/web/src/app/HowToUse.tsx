@@ -71,7 +71,7 @@ export default function HowToUse() {
       <p>
         <b>Stopp, møter og opphold over kabler</b> viser skip av interesse som ligger stille til sjøs
         eller tett inntil et annet skip, og alle skip som holder under 2 knop i 30 minutter innenfor
-        500 m fra en kabel eller rørledning. <b>Global Fishing Watch</b> viser AIS-brudd, lav fart til
+        500 m fra en kabel eller rørledning. <b>Global Fishing Watch</b> viser AIS-brudd, kadreiing/lav fart til
         sjøs, møter og havnebesøk de siste 30 dagene, og radardeteksjoner, som kommer omtrent fem
         dager forsinket.
       </p>

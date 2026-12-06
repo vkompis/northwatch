@@ -79,7 +79,7 @@ function recordOf(ev: any): GfwLastSeenRecord | null {
     const port = visit.endAnchorage?.name || visit.startAnchorage?.name;
     return { kind: 'port_visit', label: port ? `Havnebesøk, ${port}` : 'Havnebesøk', time, ...pos };
   }
-  if (type === 'loitering') return { kind: 'loitering', label: 'Lav fart til sjøs', time, ...pos };
+  if (type === 'loitering') return { kind: 'loitering', label: 'Kadreiing/lav fart til sjøs', time, ...pos };
   if (type === 'encounter') return { kind: 'encounter', label: 'Møte med et annet skip', time, ...pos };
   return null;
 }

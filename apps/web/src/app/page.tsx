@@ -859,7 +859,7 @@ export default function HomePage() {
               onChange={(on) => setGfwFlag('aisoff', on)}
             />
             <LayerRow
-              label="Lav fart til sjøs"
+              label="Kadreiing/lav fart til sjøs"
               sub="Global Fishing Watch · 30 dager"
               marker={<DotMarker color={GFW_HEADER_COLORS.loitering} />}
               checked={gfw.loitering}
@@ -2150,7 +2150,7 @@ export default function HomePage() {
                   {gfw.loitering && (
                     <div className="item">
                       <span className="swatch gfw-loiter" />
-                      Lav fart til sjøs
+                      Kadreiing/lav fart til sjøs
                     </div>
                   )}
                   {gfw.encounters && (

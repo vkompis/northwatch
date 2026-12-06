@@ -14,7 +14,7 @@ const RANGES = [
 /** Same colours as the Fishing Watch layers on the map. */
 const EVENT_STYLE: Record<string, { color: string; label: string }> = {
   ais_off: { color: '#a855f7', label: 'AIS-brudd (GFW)' },
-  loitering: { color: '#f6a21a', label: 'Lav fart til sjøs' },
+  loitering: { color: '#f6a21a', label: 'Kadreiing/lav fart til sjøs' },
   encounter: { color: '#ff3b30', label: 'Møte' },
   port_visit: { color: '#22c55e', label: 'Havnebesøk' },
 };
