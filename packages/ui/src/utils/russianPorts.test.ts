@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import { RUSSIAN_PORTS, russianPortsGeoJSON } from './russianPorts.ts';
+import { copernicusDayUrl, imageryFilter } from './latestImagery.ts';
+
+// Every port once, inside European Russia, the Caspian or occupied Ukraine
+{
+  const ids = RUSSIAN_PORTS.map((p) => p.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const p of RUSSIAN_PORTS) {
+    assert.ok(p.lat > 42 && p.lat < 70 && p.lon > 19 && p.lon < 59, `${p.name} is outside the area`);
+    assert.ok(p.note.endsWith('.'), `${p.name} note`);
+  }
+  // The Northern Fleet's submarine bases are there
+  for (const id of ['zapadnaya-litsa', 'gadzhiyevo', 'vidyayevo', 'olenya-guba', 'severomorsk']) {
+    assert.equal(RUSSIAN_PORTS.find((p) => p.id === id)?.kind, 'naval', id);
+  }
+  // Crimea and the occupied Azov ports say so
+  assert.ok(RUSSIAN_PORTS.find((p) => p.id === 'sevastopol')?.occupied);
+  assert.ok(!RUSSIAN_PORTS.find((p) => p.id === 'novorossiysk')?.occupied);
+  const gj = russianPortsGeoJSON();
+  assert.equal(gj.features.length, RUSSIAN_PORTS.length);
+  assert.deepEqual(gj.features[0].geometry.coordinates, [RUSSIAN_PORTS[0].lon, RUSSIAN_PORTS[0].lat]);
+}
+
+// Catalogue filter and browser link for one day
+{
+  const f1 = imageryFilter('sentinel-1', 28.38, 59.68, new Date('2026-10-01T00:00:00Z'));
+  assert.ok(f1.includes("contains(Name,'_IW_GRDH_1SDV')"));
+  assert.ok(f1.includes("POINT(28.38000 59.68000)"));
+  assert.ok(f1.endsWith('ContentDate/Start gt 2026-10-01T00:00:00.000Z'));
+  const f2 = imageryFilter('sentinel-2', 28.38, 59.68, new Date('2026-10-01T00:00:00Z'));
+  assert.ok(f2.includes("'S2MSI2A'") && f2.includes('le 30'));
+  const url = new URL(copernicusDayUrl('sentinel-2', 28.38, 59.68, '2026-11-26', 12));
+  assert.equal(url.searchParams.get('datasetId'), 'S2_L2A_CDAS');
+  assert.equal(url.searchParams.get('fromTime'), '2026-11-26T00:00:00.000Z');
+  assert.equal(url.searchParams.get('zoom'), '12');
+  assert.equal(new URL(copernicusDayUrl('sentinel-1', 1, 2, '2026-12-02')).searchParams.get('datasetId'), 'S1_CDAS_IW_VVVH');
+}
+
+console.log('russianPorts.test.ts: ok');

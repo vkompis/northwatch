@@ -43,6 +43,8 @@ export type OverlayVisibility = {
   'ice-edge': boolean;
   /** GPSJam.org areas where aircraft had poor GPS the last full day (GpsInterferenceLayer) */
   'gps-interference': boolean;
+  /** Naval bases, oil terminals and trade ports Russia uses in Europe (RussianPortsLayer) */
+  'russian-ports': boolean;
   /** All currently in-force Kystverket warnings */
   navwarnings: boolean;
   /** In-force warnings issued within the last 30 days */

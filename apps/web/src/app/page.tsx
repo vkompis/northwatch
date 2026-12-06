@@ -54,11 +54,15 @@ import {
   SNAPSHOT_MODE,
   SNAPSHOT_AT,
   loadSnapshotTrack,
+  RUSSIAN_PORTS,
+  RUSSIAN_PORT_COLOURS,
+  type RussianPort,
 } from '@svalmap/ui';
 import VesselFilterPanel from './VesselFilterPanel';
 import MapMenu, { MENU_ICONS, type MapMenuId, type MapMenuItem } from './MapMenu';
 import type { MapView } from './MapViewReporter';
 import DarkLeads from './DarkLeads';
+import RussianPortCard from './RussianPortCard';
 import HowToUse from './HowToUse';
 
 /** Copernicus Browser on Sentinel-2 true colour over the current map view (its own default date: latest). */
@@ -115,6 +119,7 @@ const DEFAULT_OVERLAYS: OverlayVisibility = {
   airports: false,
   'ice-edge': false,
   'gps-interference': false,
+  'russian-ports': false,
   navwarnings: false,
   'navwarnings-30d': false,
 };
@@ -147,7 +152,8 @@ type DetailSelection =
   | { kind: 'port'; port: PortFeatureProps }
   | { kind: 'rig'; rig: RigFeatureProps }
   | { kind: 'pipeline'; pipeline: PipelineFeatureProps }
-  | { kind: 'navwarning'; warning: NavWarningProps };
+  | { kind: 'navwarning'; warning: NavWarningProps }
+  | { kind: 'ruport'; port: RussianPort };
 
 /** Maritime convention: show warning times in UTC. */
 function formatUtc(iso: string | null | undefined) {
@@ -440,6 +446,11 @@ export default function HomePage() {
   };
   const openPipeline = (pipeline: PipelineFeatureProps) => {
     setSelection({ kind: 'pipeline', pipeline });
+    setDetailDrawerOpen(true);
+    setAlertsExpanded(false);
+  };
+  const openRussianPort = (port: RussianPort) => {
+    setSelection({ kind: 'ruport', port });
     setDetailDrawerOpen(true);
     setAlertsExpanded(false);
   };
@@ -997,6 +1008,7 @@ export default function HomePage() {
         overlays['power-cables'],
         overlays.petroleum,
         overlays.ports,
+        overlays['russian-ports'],
         overlays['chart-cables'],
         overlays['chart-pipelines'],
         overlays['chart-spans'],
@@ -1047,10 +1059,18 @@ export default function HomePage() {
               onChange={(on) => setOverlay('petroleum', on)}
             />
             <LayerRow
-              label="Ports"
+              label="Norwegian ports"
               marker={<DotMarker color="#94a3b8" />}
               checked={overlays.ports}
               onChange={(on) => setOverlay('ports', on)}
+            />
+            <LayerRow
+              label="Russian ports"
+              sub="Naval bases, oil terminals and trade ports · latest satellite images"
+              marker={<DotMarker color={RUSSIAN_PORT_COLOURS.naval} stroke="#0f172a" />}
+              count={RUSSIAN_PORTS.length}
+              checked={overlays['russian-ports']}
+              onChange={(on) => setOverlay('russian-ports', on)}
             />
             <div className="panel-kicker">From the sea charts · zoom in to see them</div>
             <LayerRow
@@ -1308,6 +1328,7 @@ export default function HomePage() {
           onPortSelect={drawingAoi ? undefined : openPort}
           onRigSelect={drawingAoi ? undefined : openRig}
           onPipelineSelect={drawingAoi ? undefined : openPipeline}
+          onRussianPortSelect={drawingAoi ? undefined : openRussianPort}
           onNavWarningSelect={drawingAoi ? undefined : openNavWarning}
           onDeselect={closeDetail}
           onVesselStatus={setAisStatus}
@@ -1714,6 +1735,7 @@ export default function HomePage() {
               </>
             );
           })()}
+          {selection?.kind === 'ruport' && <RussianPortCard port={selection.port} />}
           {selection?.kind === 'rig' && (() => {
             const r = selection.rig;
             const rows: [string, string | null][] = [

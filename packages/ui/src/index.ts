@@ -33,6 +33,15 @@ export {
 export type { GfwVisibility, GfwEventProps } from './components/GfwLayers';
 export { default as IncidentLayer } from './components/IncidentLayer';
 export { default as GpsInterferenceLayer } from './components/GpsInterferenceLayer';
+export { default as RussianPortsLayer } from './components/RussianPortsLayer';
+export {
+  RUSSIAN_PORTS,
+  RUSSIAN_PORT_COLOURS,
+  RUSSIAN_PORT_KIND_LABEL,
+  type RussianPort,
+  type RussianPortKind,
+} from './utils/russianPorts';
+export { copernicusDayUrl, latestImageDay, type Imagery } from './utils/latestImagery';
 export type { NavWarningProps } from './components/IncidentLayer';
 export { default as AoiDrawLayer } from './components/AoiDrawLayer';
 

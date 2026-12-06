@@ -2688,6 +2688,15 @@ body {
   }
 }
 
+/* Russian port card: one line per satellite image link */
+.port-images {
+  margin: 6px 0;
+}
+.port-images .panel-link {
+  display: block;
+  margin: 4px 0;
+}
+
 /* Dark-vessel leads in the Fishing Watch card */
 .dark-leads .lead {
   display: block;
