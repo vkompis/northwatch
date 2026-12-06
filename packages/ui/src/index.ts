@@ -21,7 +21,19 @@ export {
   RESEARCH_COLOR,
 } from './utils/vesselCategory';
 export type { VesselCategory, FlagCountry } from './utils/vesselCategory';
-export { default as OverlayLayers } from './components/OverlayLayers';
+export { default as OverlayLayers, overlayLineSymbol } from './components/OverlayLayers';
+export {
+  GFW_SYMBOLS,
+  PETROLEUM_SYMBOL,
+  MOVEABLE_RIG_SYMBOL,
+  RUSSIAN_PORT_STROKE,
+  NAV_WARNING_SYMBOL,
+  TRACK_SYMBOL,
+  BATHYMETRY_LINE,
+  type DotSymbol,
+  type LineSymbol,
+  type AreaSymbol,
+} from './utils/mapSymbols';
 export { default as BasemapTheme } from './components/BasemapTheme';
 export type { MapTheme } from './utils/kartverketRelief';
 export type { OverlayVisibility, CableFeatureProps, PortFeatureProps, RigFeatureProps, PipelineFeatureProps } from './components/OverlayLayers';

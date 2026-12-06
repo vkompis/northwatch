@@ -7,6 +7,7 @@ import { mapStyleReady, safeGetLayer, safeGetSource } from '../utils/mapSafe';
 import { MAP_FONT_REGULAR } from '../utils/mapFonts';
 import { CLICK_PRIORITY, offerClick } from '../utils/clickPriority';
 import { RUSSIAN_PORTS, RUSSIAN_PORT_COLOURS, russianPortsGeoJSON, type RussianPort } from '../utils/russianPorts';
+import { RUSSIAN_PORT_STROKE } from '../utils/mapSymbols';
 
 const SOURCE = 'russian-ports';
 const CIRCLE = `${SOURCE}-circle`;
@@ -73,7 +74,7 @@ export default function RussianPortsLayer({
                 RUSSIAN_PORT_COLOURS.trade,
               ],
               'circle-stroke-width': 1.5,
-              'circle-stroke-color': '#0f172a',
+              'circle-stroke-color': RUSSIAN_PORT_STROKE,
             },
           },
           below

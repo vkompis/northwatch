@@ -58,6 +58,14 @@ import {
   RUSSIAN_PORT_COLOURS,
   RUSSIAN_PORT_KIND_LABEL,
   type RussianPort,
+  GFW_SYMBOLS,
+  PETROLEUM_SYMBOL,
+  MOVEABLE_RIG_SYMBOL,
+  RUSSIAN_PORT_STROKE,
+  NAV_WARNING_SYMBOL,
+  TRACK_SYMBOL,
+  BATHYMETRY_LINE,
+  overlayLineSymbol,
 } from '@svalmap/ui';
 import VesselFilterPanel from './VesselFilterPanel';
 import MapMenu, { MENU_ICONS, type MapMenuId, type MapMenuItem } from './MapMenu';
@@ -137,12 +145,12 @@ const DEFAULT_GFW: GfwVisibility = {
 };
 
 const GFW_HEADER_COLORS: Record<string, string> = {
-  loitering: '#f6a21a',
-  encounter: '#ff3b30',
-  ais_off: '#a855f7',
-  port_visit: '#22c55e',
-  sar: '#f59e0b',
-  sar_matched: '#4ade80',
+  loitering: GFW_SYMBOLS.loitering.color,
+  encounter: GFW_SYMBOLS.encounter.color,
+  ais_off: GFW_SYMBOLS.ais_off.color,
+  port_visit: GFW_SYMBOLS.port_visit.color,
+  sar: GFW_SYMBOLS.sar.color,
+  sar_matched: GFW_SYMBOLS.sar_matched.color,
   viirs: '#c9a000',
 };
 
@@ -854,42 +862,42 @@ export default function HomePage() {
             <LayerRow
               label="AIS-brudd"
               sub="Global Fishing Watch · 30 dager"
-              marker={<DotMarker color={GFW_HEADER_COLORS.ais_off} />}
+              marker={<DotMarker symbol={GFW_SYMBOLS.ais_off} />}
               checked={gfw.aisoff}
               onChange={(on) => setGfwFlag('aisoff', on)}
             />
             <LayerRow
               label="Kadreiing/lav fart til sjøs"
               sub="Global Fishing Watch · 30 dager"
-              marker={<DotMarker color={GFW_HEADER_COLORS.loitering} />}
+              marker={<DotMarker symbol={GFW_SYMBOLS.loitering} />}
               checked={gfw.loitering}
               onChange={(on) => setGfwFlag('loitering', on)}
             />
             <LayerRow
               label="Møter mellom skip"
               sub="Global Fishing Watch · 30 dager"
-              marker={<DotMarker color={GFW_HEADER_COLORS.encounter} />}
+              marker={<DotMarker symbol={GFW_SYMBOLS.encounter} />}
               checked={gfw.encounters}
               onChange={(on) => setGfwFlag('encounters', on)}
             />
             <LayerRow
               label="Havnebesøk"
               sub="Global Fishing Watch · 30 dager"
-              marker={<DotMarker color={GFW_HEADER_COLORS.port_visit} stroke="#fff" />}
+              marker={<DotMarker symbol={GFW_SYMBOLS.port_visit} />}
               checked={gfw.port}
               onChange={(on) => setGfwFlag('port', on)}
             />
             <LayerRow
               label="Mørke fartøy (SAR)"
               sub="Radar uten AIS-treff · ~5 dagers forsinkelse"
-              marker={<DotMarker color={GFW_HEADER_COLORS.sar} />}
+              marker={<DotMarker symbol={GFW_SYMBOLS.sar} />}
               checked={gfw.sarUnmatched}
               onChange={(on) => setGfwFlag('sarUnmatched', on)}
             />
             <LayerRow
               label="Radar med AIS-treff"
               sub="SAR · ~5 dagers forsinkelse"
-              marker={<DotMarker color={GFW_HEADER_COLORS.sar_matched} />}
+              marker={<DotMarker symbol={GFW_SYMBOLS.sar_matched} />}
               checked={gfw.sarMatched}
               onChange={(on) => setGfwFlag('sarMatched', on)}
             />
@@ -961,32 +969,32 @@ export default function HomePage() {
             <LayerRow
               label="Dybdekurver"
               sub="Open Waters · Kartverket nær kysten"
-              marker={<LineMarker color="#4F7383" />}
+              marker={<LineMarker color={BATHYMETRY_LINE[theme]} />}
               checked={overlays.bathymetry}
               onChange={(on) => setOverlay('bathymetry', on)}
             />
             <LayerRow
               label="Vernesonen ved Svalbard"
-              marker={<LineMarker color="#4ade80" dashed />}
+              marker={<LineMarker symbol={overlayLineSymbol('eez-svalbard', theme)} />}
               checked={overlays['eez-svalbard']}
               onChange={(on) => setOverlay('eez-svalbard', on)}
             />
             <LayerRow
               label="Norges økonomiske sone"
-              marker={<LineMarker color="#38bdf8" dashed />}
+              marker={<LineMarker symbol={overlayLineSymbol('eez-norway', theme)} />}
               checked={overlays['eez-norway']}
               onChange={(on) => setOverlay('eez-norway', on)}
             />
             <LayerRow
               label="Fiskerisonen ved Jan Mayen"
-              marker={<LineMarker color="#c4b5fd" dashed />}
+              marker={<LineMarker symbol={overlayLineSymbol('eez-janmayen', theme)} />}
               checked={overlays['eez-janmayen']}
               onChange={(on) => setOverlay('eez-janmayen', on)}
             />
             <LayerRow
               label="Iskant"
               sub="Copernicus Marine · daglig"
-              marker={<LineMarker color="#7dd3fc" />}
+              marker={<LineMarker symbol={overlayLineSymbol('ice-edge', theme)} />}
               checked={overlays['ice-edge']}
               onChange={(on) => setOverlay('ice-edge', on)}
             />
@@ -1024,55 +1032,65 @@ export default function HomePage() {
             <LayerRow
               label="Sjøkabler"
               sub="Nkom"
-              marker={<LineMarker color="#22d3ee" />}
+              marker={<LineMarker symbol={overlayLineSymbol('cables', theme)} />}
               checked={overlays.cables}
               onChange={(on) => setOverlay('cables', on)}
             />
             <LayerRow
               label="Navngitte kabler"
               sub="TeleGeography"
-              marker={<LineMarker color="#f472b6" />}
+              marker={<LineMarker symbol={overlayLineSymbol('cables-telegeography', theme)} />}
               checked={overlays['cables-telegeography']}
               onChange={(on) => setOverlay('cables-telegeography', on)}
             />
             <LayerRow
               label="Strømkabler"
               sub="NVE · høyspent i sjø, med eier"
-              marker={<LineMarker color="#a3e635" />}
+              marker={<LineMarker symbol={overlayLineSymbol('power-cables', theme)} />}
               checked={overlays['power-cables']}
               onChange={(on) => setOverlay('power-cables', on)}
             />
             <LayerRow
               label="Rørledninger"
               sub="Sodir · i bruk"
-              marker={<LineMarker color="#fbbf24" />}
+              marker={<LineMarker symbol={overlayLineSymbol('pipelines', theme)} />}
               checked={overlays.pipelines}
               onChange={(on) => setOverlay('pipelines', on)}
             />
             <LayerRow
               label="Gamle rørledninger"
               sub="GeoNorge · ikke i bruk"
-              marker={<LineMarker color="#a8a29e" dashed />}
+              marker={<LineMarker symbol={overlayLineSymbol('pipelines-old', theme)} />}
               checked={overlays['pipelines-old']}
               onChange={(on) => setOverlay('pipelines-old', on)}
             />
             <LayerRow
               label="Plattformer og rigger"
               sub="Sodir · flyttbare rigger etter AIS"
-              marker={<DotMarker color="#f97316" />}
+              marker={<DotMarker symbol={PETROLEUM_SYMBOL} />}
               checked={overlays.petroleum}
               onChange={(on) => setOverlay('petroleum', on)}
             />
             <LayerRow
               label="Norske havner"
-              marker={<DotMarker color="#94a3b8" />}
+              marker={
+                <DotMarker
+                  symbol={{
+                    color: overlayLineSymbol('ports', theme).color,
+                    opacity: 0.5,
+                    stroke: '#ffffff',
+                    strokeWidth: 1.5,
+                    strokeOpacity: 0.5,
+                  }}
+                />
+              }
               checked={overlays.ports}
               onChange={(on) => setOverlay('ports', on)}
             />
             <LayerRow
               label="Russiske havner"
               sub="Med siste satellittbilder"
-              marker={<DotMarker color={RUSSIAN_PORT_COLOURS.naval} stroke="#0f172a" />}
+              marker={<DotMarker color={RUSSIAN_PORT_COLOURS.naval} stroke={RUSSIAN_PORT_STROKE} />}
               count={RUSSIAN_PORTS.length}
               checked={overlays['russian-ports']}
               onChange={(on) => setOverlay('russian-ports', on)}
@@ -1081,7 +1099,7 @@ export default function HomePage() {
               <div className="port-key" aria-label="Fargene på russiske havner">
                 {(['naval', 'oil', 'trade'] as const).map((kind) => (
                   <span key={kind}>
-                    <DotMarker color={RUSSIAN_PORT_COLOURS[kind]} stroke="#0f172a" />
+                    <DotMarker color={RUSSIAN_PORT_COLOURS[kind]} stroke={RUSSIAN_PORT_STROKE} />
                     {RUSSIAN_PORT_KIND_LABEL[kind]}
                   </span>
                 ))}
@@ -1138,7 +1156,7 @@ export default function HomePage() {
             <LayerRow
               label="Navigasjonsvarsler"
               sub="Kystverket · NAVAREA XIX og kystvarsler i kraft"
-              marker={<DotMarker color="#ef4444" />}
+              marker={<AreaMarker symbol={NAV_WARNING_SYMBOL} />}
               count={navData ? navData.onMap + navData.notices.length : null}
               checked={overlays.navwarnings || overlays['navwarnings-30d']}
               onChange={(on) =>
@@ -2034,7 +2052,7 @@ export default function HomePage() {
                   </div>
                   <div className="item">
                     <img className="legend-icon" src={`${BASE_PATH}/markers/Circles/lastseenring.svg`} alt="" />
-                    Forskningsskip, siste kjente posisjon
+                    Siste kjente posisjon (forskningsskip uten AIS)
                   </div>
                 </div>
                 <div className="row">
@@ -2077,62 +2095,68 @@ export default function HomePage() {
                 <div className="row extras">
                   {overlays['ice-edge'] && (
                     <div className="item">
-                      <span className="line ice" />
+                      <LineMarker symbol={overlayLineSymbol('ice-edge', theme)} />
                       Iskant
                     </div>
                   )}
                   {overlays.bathymetry && (
                     <div className="item">
-                      <span className="line bathymetry" />
+                      <LineMarker color={BATHYMETRY_LINE[theme]} />
                       Dybdekurver
                     </div>
                   )}
                   {(overlays.navwarnings || overlays['navwarnings-30d']) && (
                     <div className="item">
-                      <span className="line nav" />
+                      <AreaMarker symbol={NAV_WARNING_SYMBOL} />
                       Navigasjonsvarsler
                     </div>
                   )}
                   {overlays['cables-telegeography'] && (
                     <div className="item">
-                      <span className="line tg-cable" />
+                      <LineMarker symbol={overlayLineSymbol('cables-telegeography', theme)} />
                       Navngitte kabler
                     </div>
                   )}
                   {overlays.cables && (
                     <div className="item">
-                      <span className="line nkom-cable" />
+                      <LineMarker symbol={overlayLineSymbol('cables', theme)} />
                       Sjøkabler
                     </div>
                   )}
                   {overlays.pipelines && (
                     <div className="item">
-                      <span className="line pipeline" />
+                      <LineMarker symbol={overlayLineSymbol('pipelines', theme)} />
                       Rørledninger
                     </div>
                   )}
                   {overlays['pipelines-old'] && (
                     <div className="item">
-                      <span className="line pipeline-unused" />
+                      <LineMarker symbol={overlayLineSymbol('pipelines-old', theme)} />
                       Gamle rørledninger
                     </div>
                   )}
                   {overlays.petroleum && (
-                    <div className="item">
-                      <span className="swatch petroleum" />
-                      Plattformer og rigger
-                    </div>
+                    <>
+                      <div className="item">
+                        <DotMarker symbol={PETROLEUM_SYMBOL} />
+                        Plattformer
+                      </div>
+                      <div className="item">
+                        <DotMarker symbol={MOVEABLE_RIG_SYMBOL} />
+                        Flyttbare rigger
+                      </div>
+                    </>
                   )}
                   {overlays['russian-ports'] &&
                     (['naval', 'oil', 'trade'] as const).map((kind) => (
                       <div className="item" key={kind}>
-                        <span className="swatch" style={{ background: RUSSIAN_PORT_COLOURS[kind] }} />
+                        <DotMarker color={RUSSIAN_PORT_COLOURS[kind]} stroke={RUSSIAN_PORT_STROKE} />
                         {RUSSIAN_PORT_KIND_LABEL[kind]}
                       </div>
                     ))}
                   {selection?.kind === 'vessel' && (
                     <div className="item">
-                      <span className="line track" />
+                      <LineMarker symbol={TRACK_SYMBOL} />
                       Spor
                     </div>
                   )}
@@ -2145,37 +2169,37 @@ export default function HomePage() {
                 <div className="row extras">
                   {gfw.aisoff && (
                     <div className="item">
-                      <span className="swatch gfw-off" />
+                      <DotMarker symbol={GFW_SYMBOLS.ais_off} />
                       AIS-brudd
                     </div>
                   )}
                   {gfw.loitering && (
                     <div className="item">
-                      <span className="swatch gfw-loiter" />
+                      <DotMarker symbol={GFW_SYMBOLS.loitering} />
                       Kadreiing/lav fart til sjøs
                     </div>
                   )}
                   {gfw.encounters && (
                     <div className="item">
-                      <span className="swatch gfw-enc" />
+                      <DotMarker symbol={GFW_SYMBOLS.encounter} />
                       Møter mellom skip
                     </div>
                   )}
                   {gfw.port && (
                     <div className="item">
-                      <span className="swatch gfw-port" />
+                      <DotMarker symbol={GFW_SYMBOLS.port_visit} />
                       Havnebesøk
                     </div>
                   )}
                   {gfw.sarUnmatched && (
                     <div className="item">
-                      <span className="swatch gfw-sar" />
+                      <DotMarker symbol={GFW_SYMBOLS.sar} />
                       Mørke fartøy (SAR)
                     </div>
                   )}
                   {gfw.sarMatched && (
                     <div className="item">
-                      <span className="swatch gfw-sar-matched" />
+                      <DotMarker symbol={GFW_SYMBOLS.sar_matched} />
                       Radar med AIS-treff
                       {gfw.sarMatchedFlags.length > 0
                         ? ` (${gfw.sarMatchedFlags.join(', ')})`

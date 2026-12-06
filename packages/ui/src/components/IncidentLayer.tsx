@@ -6,6 +6,7 @@ import axios from 'axios';
 import { mapStyleReady, safeGetLayer, safeGetSource } from '../utils/mapSafe';
 import { MAP_FONT_REGULAR } from '../utils/mapFonts';
 import { CLICK_PRIORITY, offerClick } from '../utils/clickPriority';
+import { NAV_WARNING_SYMBOL } from '../utils/mapSymbols';
 
 export type NavWarningProps = {
   kind: 'navarea' | 'coastal' | string;
@@ -255,7 +256,7 @@ export default function IncidentLayer({
             type: 'fill',
             source: id,
             filter: buildLayerFilter(`${id}-fill`, null),
-            paint: { 'fill-color': '#ef4444', 'fill-opacity': 0.08 },
+            paint: { 'fill-color': NAV_WARNING_SYMBOL.fill, 'fill-opacity': NAV_WARNING_SYMBOL.fillOpacity },
             layout: { visibility: 'none' },
           });
           map.addLayer({
@@ -263,7 +264,7 @@ export default function IncidentLayer({
             type: 'line',
             source: id,
             filter: buildLayerFilter(`${id}-line`, null),
-            paint: { 'line-color': '#f87171', 'line-width': 2, 'line-opacity': 0.9 },
+            paint: { 'line-color': NAV_WARNING_SYMBOL.line, 'line-width': 2, 'line-opacity': 0.9 },
             layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
           });
           map.addLayer({
@@ -272,7 +273,7 @@ export default function IncidentLayer({
             source: id,
             filter: buildLayerFilter(`${id}-route`, null),
             paint: {
-              'line-color': '#f87171',
+              'line-color': NAV_WARNING_SYMBOL.line,
               'line-width': 2.5,
               'line-opacity': 0.9,
               'line-dasharray': [2, 1.5],

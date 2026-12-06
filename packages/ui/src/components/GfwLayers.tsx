@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useMap } from '../hooks/useMap';
 import { CLICK_PRIORITY, offerClick } from '../utils/clickPriority';
 import { BASE_PATH } from '../utils/siteMode';
+import { AIS_OFF_INTENTIONAL_STROKE, GFW_SYMBOLS, type DotSymbol } from '../utils/mapSymbols';
 
 export type GfwVisibility = {
   loitering: boolean;
@@ -96,7 +97,18 @@ const SUBTYPE_LABELS: Record<string, string> = {
 const BADGE_ICON_SIZE = 0.42;
 /** Non-ship markers stay semi-transparent so vessels remain the focus. */
 const NON_SHIP_MARKER_OPACITY = 0.5;
-const NON_SHIP_HALO_OPACITY = 0.15;
+
+/** Circle paint for a symbol in mapSymbols.ts, at the given (zoom-dependent) radius and stroke width */
+function dotPaint(sym: DotSymbol, radius: any, strokeWidth: any = sym.strokeWidth ?? 0): Record<string, any> {
+  return {
+    'circle-radius': radius,
+    'circle-color': sym.color,
+    'circle-opacity': sym.opacity,
+    'circle-stroke-width': strokeWidth,
+    'circle-stroke-color': sym.stroke ?? '#fff',
+    'circle-stroke-opacity': sym.strokeOpacity ?? 1,
+  };
+}
 
 /**
  * AIS-off + SAR + GFW events: Shipatlas-style pin dots when zoomed out (tiny),
@@ -650,25 +662,13 @@ export default function GfwLayers({
         id: 'gfw-loitering',
         source: 'gfw-events',
         filter: ['==', ['get', 'subtype'], 'loitering'],
-        paint: {
-          'circle-radius': EVENT_ZOOM_RADIUS,
-          'circle-color': '#f6a21a',
-          'circle-stroke-width': 1.5,
-          'circle-stroke-color': '#fff',
-          'circle-opacity': NON_SHIP_MARKER_OPACITY,
-        },
+        paint: dotPaint(GFW_SYMBOLS.loitering, EVENT_ZOOM_RADIUS),
       });
       upsertCircle({
         id: 'gfw-encounters-point',
         source: 'gfw-events',
         filter: ['==', ['get', 'subtype'], 'encounter'],
-        paint: {
-          'circle-radius': EVENT_ZOOM_RADIUS,
-          'circle-color': '#ff3b30',
-          'circle-stroke-width': 1.5,
-          'circle-stroke-color': '#fff',
-          'circle-opacity': NON_SHIP_MARKER_OPACITY,
-        },
+        paint: dotPaint(GFW_SYMBOLS.encounter, EVENT_ZOOM_RADIUS),
       });
       upsertCircle({
         id: 'gfw-aisoff-halo',
@@ -676,8 +676,8 @@ export default function GfwLayers({
         filter: ['==', ['get', 'subtype'], 'ais_off'],
         paint: {
           'circle-radius': AIS_OFF_HALO_RADIUS,
-          'circle-color': '#a855f7',
-          'circle-opacity': NON_SHIP_HALO_OPACITY,
+          'circle-color': GFW_SYMBOLS.ais_off.halo.color,
+          'circle-opacity': GFW_SYMBOLS.ais_off.halo.opacity,
           'circle-stroke-width': 0,
         },
       });
@@ -686,30 +686,20 @@ export default function GfwLayers({
         source: 'gfw-events',
         filter: ['==', ['get', 'subtype'], 'ais_off'],
         paint: {
-          'circle-radius': AIS_OFF_CIRCLE_RADIUS,
-          'circle-color': '#a855f7',
-          'circle-stroke-width': AIS_OFF_STROKE_WIDTH,
+          ...dotPaint(GFW_SYMBOLS.ais_off, AIS_OFF_CIRCLE_RADIUS, AIS_OFF_STROKE_WIDTH),
           'circle-stroke-color': [
             'case',
             ['==', ['get', 'intentionalDisabling'], 1],
-            '#fef08a',
-            '#f5d0fe',
+            AIS_OFF_INTENTIONAL_STROKE,
+            GFW_SYMBOLS.ais_off.stroke,
           ],
-          'circle-opacity': NON_SHIP_MARKER_OPACITY,
-          'circle-stroke-opacity': NON_SHIP_MARKER_OPACITY,
         },
       });
       upsertCircle({
         id: 'gfw-port',
         source: 'gfw-events',
         filter: ['==', ['get', 'subtype'], 'port_visit'],
-        paint: {
-          'circle-radius': EVENT_ZOOM_RADIUS,
-          'circle-color': '#22c55e',
-          'circle-stroke-width': 1.5,
-          'circle-stroke-color': '#fff',
-          'circle-opacity': NON_SHIP_MARKER_OPACITY,
-        },
+        paint: dotPaint(GFW_SYMBOLS.port_visit, EVENT_ZOOM_RADIUS),
       });
       upsertCircle({
         id: HIT_LAYER_ID,
@@ -788,27 +778,13 @@ export default function GfwLayers({
         id: 'gfw-sar-unmatched',
         source: 'gfw-detections',
         filter: ['==', ['get', 'subtype'], 'sar'],
-        paint: {
-          'circle-radius': SAR_CIRCLE_RADIUS,
-          'circle-color': '#f59e0b',
-          'circle-stroke-width': SAR_STROKE_WIDTH,
-          'circle-stroke-color': '#fde68a',
-          'circle-opacity': NON_SHIP_MARKER_OPACITY,
-          'circle-stroke-opacity': NON_SHIP_MARKER_OPACITY,
-        },
+        paint: dotPaint(GFW_SYMBOLS.sar, SAR_CIRCLE_RADIUS, SAR_STROKE_WIDTH),
       });
       upsertCircle({
         id: 'gfw-sar-matched',
         source: 'gfw-detections',
         filter: ['==', ['get', 'subtype'], 'sar_matched'],
-        paint: {
-          'circle-radius': SAR_CIRCLE_RADIUS,
-          'circle-color': '#4ade80',
-          'circle-stroke-width': SAR_STROKE_WIDTH,
-          'circle-stroke-color': '#bbf7d0',
-          'circle-opacity': NON_SHIP_MARKER_OPACITY,
-          'circle-stroke-opacity': NON_SHIP_MARKER_OPACITY,
-        },
+        paint: dotPaint(GFW_SYMBOLS.sar_matched, SAR_CIRCLE_RADIUS, SAR_STROKE_WIDTH),
       });
       upsertCircle({
         id: 'gfw-viirs',

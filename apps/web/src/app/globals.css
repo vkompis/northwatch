@@ -735,6 +735,11 @@ body {
   flex-wrap: wrap;
 }
 
+#legend .item > svg {
+  flex: none;
+  margin-right: 6px;
+}
+
 #legend .swatch {
   width: 12px;
   height: 12px;
@@ -757,65 +762,6 @@ body {
 #legend .swatch.rest {
   background: #f7f7f7;
 }
-#legend .swatch.gfw-loiter {
-  background: #f6a21a;
-}
-#legend .swatch.gfw-enc {
-  background: #ff3b30;
-}
-#legend .swatch.gfw-off {
-  background: #a855f7;
-  box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.35);
-}
-#legend .swatch.gfw-port {
-  background: #22c55e;
-}
-#legend .swatch.gfw-sar {
-  background: #f59e0b;
-  box-shadow: 0 0 0 2px #fde68a;
-}
-#legend .swatch.gfw-sar-matched {
-  background: #4ade80;
-  box-shadow: 0 0 0 2px #bbf7d0;
-}
-
-.sar-key {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px 10px;
-  margin: 2px 0 6px;
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.55);
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  font-size: 12px;
-  line-height: 1.35;
-  color: #cbd5e1;
-}
-.sar-key-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.sar-key .swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.sar-key .swatch.gfw-sar {
-  background: #f59e0b;
-  box-shadow: 0 0 0 2px #fde68a;
-}
-.sar-key .swatch.gfw-sar-matched {
-  background: #4ade80;
-  box-shadow: 0 0 0 2px #bbf7d0;
-}
-.sar-key-note {
-  font-size: 11px;
-  color: #94a3b8;
-  margin-top: 2px;
-}
 
 #legend .legend-section {
   font-size: 10px;
@@ -827,41 +773,6 @@ body {
 }
 #legend .legend-section:first-child {
   margin-top: 2px;
-}
-
-#legend .line {
-  width: 18px;
-  height: 3px;
-  margin-right: 6px;
-  border-radius: 2px;
-}
-
-#legend .line.ice {
-  background: #7dd3fc;
-}
-#legend .line.bathymetry {
-  background: linear-gradient(90deg, #080f18, #283d54, #8aa4bc);
-}
-#legend .line.nav {
-  background: #ef4444;
-}
-#legend .line.track {
-  background: #f6a21a;
-}
-#legend .line.tg-cable {
-  background: #f472b6;
-}
-#legend .line.nkom-cable {
-  background: #00e6ff;
-}
-#legend .line.pipeline {
-  background: #fb923c;
-}
-#legend .line.pipeline-unused {
-  background: #94a3b8;
-}
-#legend .swatch.petroleum {
-  background: #f97316;
 }
 
 #legend .legend-note {
