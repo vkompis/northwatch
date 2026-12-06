@@ -1,6 +1,6 @@
 /**
  * Ship tracks in the static GitHub Pages copy. The copy has no API to ask
- * BarentsWatch per click, so each snapshot run saves the tracks of the flagged
+ * BarentsWatch per click, so each snapshot run saves the tracks of the Russian, military and flagged
  * ships (scripts-runner/writeSiteSnapshot.ts): the newest day from BarentsWatch
  * (Norwegian waters) and the ship's live position (any feed, e.g. Digitraffic in
  * the Baltic), added to the previous run's track and kept for up to 14 days.

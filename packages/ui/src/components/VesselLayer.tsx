@@ -1180,7 +1180,7 @@ export default function VesselLayer({
       trackAbort = controller;
       let intervalMin = days > 3 ? 30 : 15;
       try {
-        // The static copy has no API to ask; it saved the flagged ships' tracks
+        // The static copy has no API to ask; it saved the Russian, military and flagged ships' tracks
         const data = SNAPSHOT_MODE
           ? await loadSnapshotTrack(apiBase, mmsi, days, controller.signal)
           : (
