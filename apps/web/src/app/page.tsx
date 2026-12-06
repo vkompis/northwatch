@@ -2026,15 +2026,15 @@ export default function HomePage() {
                   </div>
                   <div className="item">
                     <img className="legend-icon" src={`${BASE_PATH}/markers/Circles/Militarycircle.svg`} alt="" />
-                    Militær
+                    Militær og myndighet
                   </div>
                   <div className="item">
                     <img className="legend-icon" src={`${BASE_PATH}/markers/Circles/Researchcircle.svg`} alt="" />
-                    Forskning
+                    Russisk forskningsskip
                   </div>
                   <div className="item">
                     <img className="legend-icon" src={`${BASE_PATH}/markers/Circles/lastseenring.svg`} alt="" />
-                    Forskning, siste kjente posisjon
+                    Forskningsskip, siste kjente posisjon
                   </div>
                 </div>
                 <div className="row">
@@ -2056,7 +2056,7 @@ export default function HomePage() {
                   </div>
                   <div className="item">
                     <span className="swatch rest" />
-                    Andre
+                    Resten av verden
                   </div>
                 </div>
               </>
@@ -2090,11 +2090,7 @@ export default function HomePage() {
                   {(overlays.navwarnings || overlays['navwarnings-30d']) && (
                     <div className="item">
                       <span className="line nav" />
-                      {overlays.navwarnings && overlays['navwarnings-30d']
-                        ? 'Navigasjonsvarsler'
-                        : overlays.navwarnings
-                          ? 'Varsler i kraft'
-                          : 'Varsler (30 d)'}
+                      Navigasjonsvarsler
                     </div>
                   )}
                   {overlays['cables-telegeography'] && (
@@ -2106,7 +2102,7 @@ export default function HomePage() {
                   {overlays.cables && (
                     <div className="item">
                       <span className="line nkom-cable" />
-                      Nkom-kabler
+                      Sjøkabler
                     </div>
                   )}
                   {overlays.pipelines && (
@@ -2124,7 +2120,7 @@ export default function HomePage() {
                   {overlays.petroleum && (
                     <div className="item">
                       <span className="swatch petroleum" />
-                      Olje og gass
+                      Plattformer og rigger
                     </div>
                   )}
                   {overlays['russian-ports'] &&
@@ -2145,8 +2141,14 @@ export default function HomePage() {
             )}
             {anyGfw && (
               <>
-                <div className="legend-section">Fishing Watch</div>
+                <div className="legend-section">Aktivitet</div>
                 <div className="row extras">
+                  {gfw.aisoff && (
+                    <div className="item">
+                      <span className="swatch gfw-off" />
+                      AIS-brudd
+                    </div>
+                  )}
                   {gfw.loitering && (
                     <div className="item">
                       <span className="swatch gfw-loiter" />
@@ -2156,13 +2158,7 @@ export default function HomePage() {
                   {gfw.encounters && (
                     <div className="item">
                       <span className="swatch gfw-enc" />
-                      Møte
-                    </div>
-                  )}
-                  {gfw.aisoff && (
-                    <div className="item">
-                      <span className="swatch gfw-off" />
-                      AIS av
+                      Møter mellom skip
                     </div>
                   )}
                   {gfw.port && (
@@ -2174,13 +2170,13 @@ export default function HomePage() {
                   {gfw.sarUnmatched && (
                     <div className="item">
                       <span className="swatch gfw-sar" />
-                      SAR · uten AIS (mørkt?)
+                      Mørke fartøy (SAR)
                     </div>
                   )}
                   {gfw.sarMatched && (
                     <div className="item">
                       <span className="swatch gfw-sar-matched" />
-                      SAR · med AIS
+                      Radar med AIS-treff
                       {gfw.sarMatchedFlags.length > 0
                         ? ` (${gfw.sarMatchedFlags.join(', ')})`
                         : ''}
