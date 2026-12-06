@@ -1231,9 +1231,14 @@ export default function HomePage() {
             <span className="chrome-hint">
               {/* writeSiteSnapshot.ts saves these ships' tracks; one position is not a track yet */}
               {selVessel &&
-              (selVessel.sanctioned || selVessel.shadowfleet || selVessel.sanctionedMaster || selVessel.category === 'research')
+              (selVessel.sanctioned ||
+                selVessel.shadowfleet ||
+                selVessel.sanctionedMaster ||
+                selVessel.category === 'research' ||
+                selVessel.category === 'military' ||
+                String(selVessel.mmsi).startsWith('273'))
                 ? 'No track saved yet; it starts with the next update'
-                : 'Tracks are kept for flagged ships only'}
+                : 'Tracks are kept for Russian, military and flagged ships'}
             </span>
           )}
           {/* A home-screen app on iPhone has no browser reload, and the snapshot only changes on reload */}

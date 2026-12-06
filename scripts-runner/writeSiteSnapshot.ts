@@ -62,9 +62,21 @@ async function capture(url: string): Promise<{ status: number; body: any }> {
 
 /** A track BarentsWatch answered for less than this long ago only needs the last day added */
 const TRACK_TOP_UP_MS = 20 * 3600e3;
-const TRACK_SHIPS_MAX = 150;
+/**
+ * Each answer covers the whole last day, so a ship is asked at most this often; the runs in
+ * between add the live position. Keeps BarentsWatch to a few dozen questions a run.
+ */
+const TRACK_BW_EVERY_MS = 3 * 3600e3;
+const TRACK_SHIPS_MAX = 400;
 
-/** No flagged ship (tankers, cargo, tugs, research) does this; a fix reporting it is spoofed */
+/** Ships whose track the copy keeps: Russian, military, sanctioned, shadow fleet and research */
+function keepsTrack(v: any): boolean {
+  return Boolean(
+    v.sanctioned || v.shadowfleet || v.sanctionedMaster || v.research || v.military || String(v.mmsi).startsWith('273')
+  );
+}
+
+/** No tracked merchant or research ship does this; a fix reporting it is spoofed (fast navy craft can) */
 const TRACK_MAX_KN = 50;
 /** A spoofing finding this close to the fix makes the fix itself suspect */
 const SPOOF_NEAR_MS = 3600e3;
@@ -92,9 +104,9 @@ function spoofedNow(v: any): boolean {
  * fixes saved at its fake spot. GPS spoofing in the Gulf of Finland puts ships hundreds of km
  * inland, and a track through them would draw lines across Russia.
  */
-function withoutFakeFixes(track: StoredTrack, fakeSpot: [number, number] | null): StoredTrack {
+function withoutFakeFixes(track: StoredTrack, fakeSpot: [number, number] | null, maxKn = TRACK_MAX_KN): StoredTrack {
   const points = track.points.filter(
-    (p) => !(p[3] != null && p[3] >= TRACK_MAX_KN) && !(fakeSpot && km([p[1], p[2]], fakeSpot) <= FAKE_SPOT_KM)
+    (p) => !(p[3] != null && p[3] >= maxKn) && !(fakeSpot && km([p[1], p[2]], fakeSpot) <= FAKE_SPOT_KM)
   );
   return points.length === track.points.length ? track : { ...track, points };
 }
@@ -110,7 +122,7 @@ function liveFix(v: any): StoredFix | null {
 }
 
 /**
- * Saves the track of each flagged or research ship at api/tracks/<mmsi>
+ * Saves the track of each Russian, military, flagged or research ship at api/tracks/<mmsi>
  * (packages/ui/src/utils/snapshotTrack.ts): BarentsWatch history in Norwegian
  * waters, plus the position each run sees, so ships the other feeds hear (the
  * Baltic through Digitraffic, open sea through AISStream) get a track too. The
@@ -123,9 +135,7 @@ async function writeTracks(base: string, outDir: string, vessels: any[]): Promis
   ensureDir(cacheDir);
   ensureDir(outTracks);
   const now = Date.now();
-  const queue = vessels
-    .filter((v) => v.sanctioned || v.shadowfleet || v.sanctionedMaster || v.research)
-    .slice(0, TRACK_SHIPS_MAX);
+  const queue = vessels.filter(keepsTrack).slice(0, TRACK_SHIPS_MAX);
   const ships = queue.length;
   let published = 0;
   let failed = 0;
@@ -144,7 +154,9 @@ async function writeTracks(base: string, outDir: string, vessels: any[]): Promis
       const q = new URLSearchParams({ mmsi: v.mmsi, days: String(topUp ? 1 : STORED_TRACK_DAYS), interval: '15' });
       // BarentsWatch only knows Norwegian waters. The first 14 days show whether a ship now in the
       // Baltic was off Norway lately; after that, ask only while BarentsWatch hears the ship.
-      const askBw = !prev || !(Date.parse(prev.updated) > 0) || /barentswatch|\bbw\b/.test(String(v.source));
+      const askedLately = !!prev && now - Date.parse(prev.updated) < TRACK_BW_EVERY_MS;
+      const askBw =
+        !prev || !(Date.parse(prev.updated) > 0) || (!askedLately && /barentswatch|\bbw\b/.test(String(v.source)));
       let fetched: StoredTrack | null = null;
       if (askBw) {
         try {
@@ -166,7 +178,7 @@ async function writeTracks(base: string, outDir: string, vessels: any[]): Promis
       };
       if (fix) next.points.push(fix);
       const fakeSpot: [number, number] | null = spoofedNow(v) ? [v.lon, v.lat] : null;
-      const track = withoutFakeFixes(mergeStoredTracks(prev, next, now), fakeSpot);
+      const track = withoutFakeFixes(mergeStoredTracks(prev, next, now), fakeSpot, v.military ? Infinity : TRACK_MAX_KN);
       fs.writeFileSync(cached, JSON.stringify(track));
       // One position is not a track yet
       if (track.points.length >= 2) {
@@ -192,7 +204,7 @@ async function writeTracks(base: string, outDir: string, vessels: any[]): Promis
     fs.rmSync(file, { force: true });
   }
   console.log(
-    `[snapshot] tracks for ${published} of ${ships} flagged ships` +
+    `[snapshot] tracks for ${published} of ${ships} tracked ships` +
       (failed ? `; ${failed} fetches failed (first: ${firstError})` : '')
   );
 }
