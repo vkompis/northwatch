@@ -6,6 +6,7 @@ import {
   RUSSIAN_PORT_KIND_LABEL,
   copernicusDayUrl,
   latestImageDay,
+  zoomForMetresPerPixel,
   type Imagery,
   type RussianPort,
 } from '@svalmap/ui';
@@ -27,10 +28,13 @@ const NONE_TEXT: Record<Imagery, string> = {
 const dayLabel = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
+/** Close enough that Copernicus Browser's scale bar reads about 300 m */
+const portZoom = (port: RussianPort) => port.zoom ?? zoomForMetresPerPixel(port.lat);
+
 /** Copernicus Browser at the port without a date, for when the catalogue did not answer */
 function anyDayUrl(kind: Imagery, port: RussianPort): string {
   const params = new URLSearchParams({
-    zoom: String(port.zoom ?? 13),
+    zoom: String(portZoom(port)),
     lat: port.lat.toFixed(5),
     lng: port.lon.toFixed(5),
     themeId: 'DEFAULT-THEME',
@@ -71,7 +75,7 @@ export default function RussianPortCard({ port }: { port: RussianPort }) {
       );
     }
     return (
-      <a className="panel-link" href={copernicusDayUrl(kind, port.lon, port.lat, day, port.zoom ?? 13)} {...ext}>
+      <a className="panel-link" href={copernicusDayUrl(kind, port.lon, port.lat, day, portZoom(port))} {...ext}>
         {LINK_TEXT[kind]} · {dayLabel(day)} ↗
       </a>
     );

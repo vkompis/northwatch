@@ -28,6 +28,16 @@ export function imageryFilter(kind: Imagery, lon: number, lat: number, since: Da
   );
 }
 
+/**
+ * Whole zoom level where the map has about `metresPerPixel` at this latitude (Web Mercator
+ * stretches towards the poles). At ~3.9 m a pixel, Copernicus Browser's scale bar reads about
+ * 300 m and the screen shows a port and its quays, some 5 km across.
+ */
+export function zoomForMetresPerPixel(lat: number, metresPerPixel = 3.9): number {
+  const z = Math.log2((156543.03 * Math.cos((lat * Math.PI) / 180)) / metresPerPixel);
+  return Math.max(1, Math.min(18, Math.round(z)));
+}
+
 /** Copernicus Browser on one day's images at the point */
 export function copernicusDayUrl(kind: Imagery, lon: number, lat: number, day: string, zoom = 13): string {
   const params = new URLSearchParams({

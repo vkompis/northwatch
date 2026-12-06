@@ -41,7 +41,7 @@ export {
   type RussianPort,
   type RussianPortKind,
 } from './utils/russianPorts';
-export { copernicusDayUrl, latestImageDay, type Imagery } from './utils/latestImagery';
+export { copernicusDayUrl, latestImageDay, zoomForMetresPerPixel, type Imagery } from './utils/latestImagery';
 export type { NavWarningProps } from './components/IncidentLayer';
 export { default as AoiDrawLayer } from './components/AoiDrawLayer';
 
