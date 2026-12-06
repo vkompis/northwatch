@@ -9,6 +9,7 @@
  * a ship could reach almost anywhere, so a lead must also lie near that line: a detour of at
  * most MAX_DETOUR_KM or half the off → on distance, whichever is larger. A lead, not a match.
  */
+import { SENTINEL1_LAYER_ID } from '../packages/ui/src/utils/latestImagery';
 
 export const MAX_KN = 15;
 const KM_PER_H = MAX_KN * 1.852;
@@ -133,7 +134,7 @@ export function quietLeadsForDetection(det: SarDetection, vessels: any[], isOfIn
   return out.sort((a, b) => a.km - b.km).slice(0, 8);
 }
 
-/** Copernicus Browser on Sentinel-1 radar (IW, VV+VH) for one place and UTC day. */
+/** Copernicus Browser on Sentinel-1 radar (IW, VV decibel gamma0) for one place and UTC day. */
 export function sentinel1Url(pos: LonLat, day: string, zoom = 10): string {
   const params = new URLSearchParams({
     zoom: String(zoom),
@@ -141,6 +142,7 @@ export function sentinel1Url(pos: LonLat, day: string, zoom = 10): string {
     lng: pos.lon.toFixed(5),
     themeId: 'DEFAULT-THEME',
     datasetId: 'S1_CDAS_IW_VVVH',
+    layerId: SENTINEL1_LAYER_ID,
     fromTime: `${day}T00:00:00.000Z`,
     toTime: `${day}T23:59:59.999Z`,
     dateMode: 'SINGLE',
