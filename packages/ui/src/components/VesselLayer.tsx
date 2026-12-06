@@ -19,6 +19,7 @@ import {
   DEFAULT_VESSEL_FILTERS,
 } from '../utils/vesselFilters';
 import { resolveShipClass } from '../utils/shipClass';
+import { TRACK_SYMBOL } from '../utils/mapSymbols';
 import { buildVesselHoverHtml } from '../utils/vesselHover';
 import { buildProjectionRingFeatures } from '../utils/projectionRings';
 import { mapStyleReady } from '../utils/mapSafe';
@@ -1144,9 +1145,9 @@ export default function VesselLayer({
             'line-join': 'round',
           },
           paint: {
-            'line-color': '#f6a21a',
+            'line-color': TRACK_SYMBOL.color,
             'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1.5, 8, 2.5, 12, 3.5],
-            'line-opacity': 0.9,
+            'line-opacity': TRACK_SYMBOL.opacity,
           },
         });
       }

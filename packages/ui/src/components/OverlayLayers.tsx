@@ -14,6 +14,13 @@ import {
 } from '../utils/seabedDem';
 import type { MapTheme } from '../utils/kartverketRelief';
 import { CLICK_PRIORITY, offerClick } from '../utils/clickPriority';
+import {
+  BATHYMETRY_LINE,
+  MOVEABLE_RIG_SYMBOL,
+  NAMED_CABLE_SAMPLE_COLOURS,
+  PETROLEUM_SYMBOL,
+  type LineSymbol,
+} from '../utils/mapSymbols';
 
 export type OverlayVisibility = {
   'eez-norway': boolean;
@@ -235,10 +242,23 @@ const lineColorFor = (def: OverlayDef, theme: MapTheme): any =>
 const fillColorFor = (def: OverlayDef, theme: MapTheme) =>
   (theme === 'light' && LIGHT_OVERLAY[def.id]?.fill) || def.fillColor;
 
+/** How an overlay's lines (or, for ports, dots) are drawn, for the map key and the menus */
+export function overlayLineSymbol(id: keyof OverlayVisibility, theme: MapTheme): LineSymbol {
+  const def = OVERLAYS.find((d) => d.id === id);
+  if (!def) return { color: '#94a3b8', width: 1.5, opacity: 0.9 };
+  return {
+    color: (theme === 'light' && LIGHT_OVERLAY[def.id]?.line) || def.lineColor,
+    width: def.lineWidth,
+    opacity: def.lineOpacity ?? 0.9,
+    // The dark map draws each named cable in TeleGeography's own colour
+    ...(id === 'cables-telegeography' && theme === 'dark' ? { colors: NAMED_CABLE_SAMPLE_COLOURS } : {}),
+  };
+}
+
 /** Depth contours, labels and soundings per theme; TeleGeography landing points too. */
 const BATHY_THEME = {
-  dark: { label: '#a8c0d4', halo: 'rgba(8, 15, 24, 0.85)', sounding: '#7f9bb5', major: '#8aa4bc', minor: '#6b849e' },
-  light: { label: '#4f6b7c', halo: 'rgba(245, 247, 248, 0.9)', sounding: '#6b8597', major: '#7f94a4', minor: '#a6b5c0' },
+  dark: { label: '#a8c0d4', halo: 'rgba(8, 15, 24, 0.85)', sounding: '#7f9bb5', major: BATHYMETRY_LINE.dark, minor: '#6b849e' },
+  light: { label: '#4f6b7c', halo: 'rgba(245, 247, 248, 0.9)', sounding: '#6b8597', major: BATHYMETRY_LINE.light, minor: '#a6b5c0' },
 };
 const LANDING_THEME = {
   dark: { circle: '#f9a8d4', text: '#fbcfe8', halo: 'rgba(0,0,0,0.7)' },
@@ -800,11 +820,11 @@ export default function OverlayLayers({
         layout: { visibility: vis(visibility.petroleum) },
         paint: {
           'circle-radius': PORT_CIRCLE_RADIUS,
-          'circle-color': '#f97316',
+          'circle-color': PETROLEUM_SYMBOL.color,
           'circle-stroke-width': PORT_STROKE_WIDTH,
-          'circle-stroke-color': '#fff',
-          'circle-opacity': 0.5,
-          'circle-stroke-opacity': 0.5,
+          'circle-stroke-color': PETROLEUM_SYMBOL.stroke,
+          'circle-opacity': PETROLEUM_SYMBOL.opacity,
+          'circle-stroke-opacity': PETROLEUM_SYMBOL.strokeOpacity,
         },
       });
       map.addLayer({
@@ -1128,10 +1148,10 @@ export default function OverlayLayers({
         // Hollow ring: same orange as fixed facilities, but reads as "positioned by AIS"
         paint: {
           'circle-radius': PORT_CIRCLE_RADIUS,
-          'circle-color': '#1c1917',
-          'circle-opacity': 0.85,
-          'circle-stroke-width': 2.5,
-          'circle-stroke-color': '#f97316',
+          'circle-color': MOVEABLE_RIG_SYMBOL.color,
+          'circle-opacity': MOVEABLE_RIG_SYMBOL.opacity,
+          'circle-stroke-width': MOVEABLE_RIG_SYMBOL.strokeWidth,
+          'circle-stroke-color': MOVEABLE_RIG_SYMBOL.stroke,
         },
       });
       map.addLayer({

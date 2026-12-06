@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import type { AreaSymbol, DotSymbol, LineSymbol } from '@svalmap/ui';
 
 /** Small glyphs used as row markers — the same shapes the map draws. */
 export function TriangleMarker({ color }: { color: string }) {
@@ -85,28 +86,57 @@ export function LastSeenMarker() {
   );
 }
 
-/** `stroke` matches map layers drawn with an outline, which zoomed out mostly shows the outline */
-export function DotMarker({ color, stroke }: { color: string; stroke?: string }) {
+/**
+ * A dot drawn like the map draws it: fill and edge with their own opacity, the edge
+ * outside the radius as in MapLibre, and an optional faint halo behind. Pass a
+ * `symbol` from mapSymbols, or just a colour (and edge) for a solid dot.
+ */
+export function DotMarker({ color, stroke, symbol }: { color?: string; stroke?: string; symbol?: DotSymbol }) {
+  const s: DotSymbol = symbol ?? { color: color ?? '#94a3b8', opacity: 1, stroke, strokeWidth: stroke ? 1.5 : 0 };
+  const r = 4;
+  const edge = s.stroke ? s.strokeWidth ?? 1.5 : 0;
+  const halo = s.halo ? r * 1.55 : 0;
+  const half = Math.ceil(Math.max(r + edge, halo) + 0.5);
   return (
-    <svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true">
-      <circle r="4" fill={color} stroke={stroke} strokeWidth={stroke ? 1.5 : undefined} />
+    <svg width={half * 2} height={half * 2} viewBox={`${-half} ${-half} ${half * 2} ${half * 2}`} aria-hidden="true">
+      {s.halo && <circle r={halo} fill={s.halo.color} fillOpacity={s.halo.opacity} />}
+      <circle r={r} fill={s.color} fillOpacity={s.opacity} />
+      {edge > 0 && (
+        <circle r={r + edge / 2} fill="none" stroke={s.stroke} strokeWidth={edge} strokeOpacity={s.strokeOpacity ?? 1} />
+      )}
     </svg>
   );
 }
 
 /** A faint area with a solid outline, like the warning and interference areas on the map */
-export function AreaMarker({ color }: { color: string }) {
+export function AreaMarker({ color, symbol }: { color?: string; symbol?: AreaSymbol }) {
+  const s: AreaSymbol = symbol ?? { fill: color ?? '#94a3b8', fillOpacity: 0.25, line: color ?? '#94a3b8' };
   return (
     <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true">
-      <rect x="1" y="1" width="12" height="10" rx="1.5" fill={color} fillOpacity="0.25" stroke={color} strokeWidth="1.5" />
+      <rect x="1" y="1" width="12" height="10" rx="1.5" fill={s.fill} fillOpacity={s.fillOpacity} stroke={s.line} strokeWidth="1.5" />
     </svg>
   );
 }
 
-export function LineMarker({ color, dashed = false }: { color: string; dashed?: boolean }) {
+/** A line drawn like the map draws it; `symbol.colors` gives one short piece per colour */
+export function LineMarker({ color, dashed = false, symbol }: { color?: string; dashed?: boolean; symbol?: LineSymbol }) {
+  const s: LineSymbol = symbol ?? { color: color ?? '#94a3b8', width: 1.6, opacity: 1, dash: dashed ? [2.5, 1.9] : undefined };
+  const width = Math.min(Math.max(s.width, 1.2), 3);
+  const dash = s.dash?.map((d) => d * width).join(' ');
+  const colours = s.colors?.length ? s.colors : [s.color];
+  const step = 14 / colours.length;
   return (
     <svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true">
-      <path d="M1 5h14" stroke={color} strokeWidth="1.6" strokeDasharray={dashed ? '4 3' : undefined} />
+      {colours.map((c, i) => (
+        <path
+          key={c + i}
+          d={`M${1 + i * step} 5h${step}`}
+          stroke={c}
+          strokeWidth={width}
+          strokeOpacity={s.opacity}
+          strokeDasharray={dash}
+        />
+      ))}
     </svg>
   );
 }
