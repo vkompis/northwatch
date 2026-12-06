@@ -29,6 +29,24 @@ const NONE_TEXT: Record<Imagery, string> = {
 const dayLabel = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
+/** Google Maps satellite view at the port, as close as the Copernicus links */
+function googleMapsUrl(port: RussianPort): string {
+  const params = new URLSearchParams({
+    api: '1',
+    map_action: 'map',
+    center: `${port.lat.toFixed(5)},${port.lon.toFixed(5)}`,
+    zoom: String(portZoom(port)),
+    basemap: 'satellite',
+  });
+  return `https://www.google.com/maps/@?${params}`;
+}
+
+/** Google Earth on the web, looking straight down from about 4 km (Varandey: higher) */
+function googleEarthUrl(port: RussianPort): string {
+  const distance = port.zoom != null && port.zoom < 12 ? 40000 : 4000;
+  return `https://earth.google.com/web/@${port.lat.toFixed(5)},${port.lon.toFixed(5)},0a,${distance}d,35y,0h,0t,0r`;
+}
+
 /** Close enough that Copernicus Browser's scale bar reads about 300 m */
 const portZoom = (port: RussianPort) => port.zoom ?? zoomForMetresPerPixel(port.lat);
 
@@ -111,10 +129,17 @@ export default function RussianPortCard({ port }: { port: RussianPort }) {
         <div className="port-images">
           {link('sentinel-1')}
           {link('sentinel-2')}
+          <a className="panel-link" href={googleMapsUrl(port)} {...ext}>
+            Google Maps satellite ↗
+          </a>
+          <a className="panel-link" href={googleEarthUrl(port)} {...ext}>
+            Google Earth ↗
+          </a>
         </div>
         <div className="row muted">
-          Radar sees through cloud and the polar night. Images: Copernicus Sentinel (ESA), opened in
-          Copernicus Browser. Positions: Wikidata.
+          Radar sees through cloud and the polar night. Google&apos;s images are sharper but can be
+          years old; Sentinel shows the port as it was on the day given. Images: Copernicus Sentinel
+          (ESA), Google. Positions: Wikidata.
         </div>
       </div>
     </>
