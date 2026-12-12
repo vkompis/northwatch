@@ -1,7 +1,8 @@
 /**
- * Russia's ports in the north: Northern Fleet bases and the shipyards on the Kola Peninsula and
- * the White Sea, the ports along the Arctic coast, and the Russian settlement of Barentsburg on
- * Svalbard. The Baltic, Black Sea and Caspian are left out: the map is about the north. Positions
+ * Russia's ports in the north and the Baltic: Northern Fleet bases and the shipyards on the Kola
+ * Peninsula and the White Sea, the ports along the Arctic coast, the Russian settlement of
+ * Barentsburg on Svalbard, and the Baltic ports from St. Petersburg to Kaliningrad. The Black
+ * Sea and the Caspian are left out: the map is about the north. Positions
  * from Wikidata (CC0) or, for the shipyards, OpenStreetMap: the port, base or yard where it has
  * its own entry, otherwise the town it lies in, which is close enough to centre a satellite image.
  */
@@ -18,7 +19,8 @@ export type RussianPort = {
     | 'Barentshavet'
     | 'Kvitsjøen'
     | 'Petsjorahavet'
-    | 'Isfjorden, Svalbard';
+    | 'Isfjorden, Svalbard'
+    | 'Østersjøen';
   kind: RussianPortKind;
   /** Where an inland site lies, shown where ports show their sea */
   region?: string;
@@ -73,6 +75,15 @@ export const RUSSIAN_PORTS: RussianPort[] = [
       source: 'Arktikugol',
     },
   },
+  // Baltic
+  { id: 'kronstadt', name: 'Kronstadt', lat: 59.9908, lon: 29.7747, sea: 'Østersjøen', kind: 'naval', note: 'Base for Østersjøflåten.' },
+  { id: 'baltiysk', name: 'Baltiysk', lat: 54.65, lon: 19.9167, sea: 'Østersjøen', kind: 'naval', note: 'Hovedkvarter og hovedbase for Østersjøflåten.' },
+  { id: 'st-petersburg', name: 'St. Petersburg', lat: 59.885, lon: 30.215, sea: 'Østersjøen', kind: 'trade', note: 'Storhavnen St. Petersburg og Admiralitets- og Baltijskij-verftene.' },
+  { id: 'ust-luga', name: 'Ust-Luga', lat: 59.68, lon: 28.38, sea: 'Østersjøen', kind: 'oil', note: 'Olje-, kull- og gassterminaler; en av skyggeflåtens viktigste lastehavner.' },
+  { id: 'primorsk', name: 'Primorsk', lat: 60.3667, lon: 28.6167, sea: 'Østersjøen', kind: 'oil', note: 'Eksportterminal for råolje og diesel; en av skyggeflåtens viktigste lastehavner.' },
+  { id: 'vysotsk', name: 'Vysotsk', lat: 60.6256, lon: 28.5683, sea: 'Østersjøen', kind: 'oil', note: 'Terminal for oljeprodukter og LNG-anlegg.' },
+  { id: 'vyborg', name: 'Vyborg', lat: 60.7106, lon: 28.7497, sea: 'Østersjøen', kind: 'trade', note: 'Handelshavn og verft.' },
+  { id: 'kaliningrad', name: 'Kaliningrad', lat: 54.69, lon: 20.45, sea: 'Østersjøen', kind: 'trade', note: 'Eksklavens handelshavn, nådd gjennom en kanal fra Baltijsk.' },
 ];
 
 export const RUSSIAN_PORT_KIND_LABEL: Record<RussianPortKind, string> = {
@@ -94,7 +105,7 @@ export const RUSSIAN_PORT_COLOURS: Record<RussianPortKind, string> = {
 
 /**
  * Military airfields Russia flies from towards the Barents Sea, the Norwegian Sea and the
- * Arctic. Positions from Wikidata (CC0). The satellite links open wide enough for the runways.
+ * Arctic, and the Baltic Fleet's in Kaliningrad. Positions from Wikidata (CC0). The satellite links open wide enough for the runways.
  */
 export const RUSSIAN_AIRFIELDS: RussianPort[] = [
   // Kola Peninsula
@@ -113,6 +124,9 @@ export const RUSSIAN_AIRFIELDS: RussianPort[] = [
   { id: 'rogachevo', name: 'Rogachevo', lat: 71.6167, lon: 52.4783, region: 'Novaja Semlja', kind: 'air', zoom: 12, note: 'Arktisk flybase på Novaja Semlja.' },
   { id: 'amderma', name: 'Amderma', lat: 69.7633, lon: 61.5633, region: 'Karahavet', kind: 'air', zoom: 12, note: 'Arktisk flyplass ved Karastredet.' },
   { id: 'nagurskoye', name: 'Nagurskoye', lat: 80.8023, lon: 47.6694, region: 'Frans Josefs land', kind: 'air', zoom: 12, note: 'Arktisk flybase på Frans Josefs land.' },
+  // Baltic
+  { id: 'chkalovsk', name: 'Chkalovsk', lat: 54.7667, lon: 20.3967, region: 'Kaliningrad', kind: 'air', zoom: 12, note: 'Østersjøflåtens marineflyvåpen.' },
+  { id: 'donskoye', name: 'Donskoye', lat: 54.9349, lon: 19.9825, region: 'Kaliningrad', kind: 'air', zoom: 12, note: 'Østersjøflåtens flyplass.' },
 ];
 
 /**

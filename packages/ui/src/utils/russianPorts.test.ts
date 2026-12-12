@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { RUSSIAN_AIRFIELDS, RUSSIAN_BASES, RUSSIAN_MILITARY_SITES, RUSSIAN_PORTS, russianPortsGeoJSON } from './russianPorts.ts';
 import { copernicusDayUrl, imageryFilter, zoomForMetresPerPixel } from './latestImagery.ts';
 
-// Every port once, in the north (the Baltic, Black Sea and Caspian are left out) or on Svalbard
+// Every port once, in the north, on Svalbard or in the Baltic (the Black Sea and the Caspian are
+// left out)
 {
   const ids = RUSSIAN_PORTS.map((p) => p.id);
   assert.equal(new Set(ids).size, ids.length);
@@ -10,7 +11,9 @@ import { copernicusDayUrl, imageryFilter, zoomForMetresPerPixel } from './latest
     const inside =
       p.sea === 'Isfjorden, Svalbard'
         ? p.lat > 76 && p.lat < 81 && p.lon > 10 && p.lon < 34
-        : p.lat > 60 && p.lat < 82 && p.lon > 28;
+        : p.sea === 'Østersjøen'
+          ? p.lat > 54 && p.lat < 61 && p.lon > 19 && p.lon < 31
+          : p.lat > 60 && p.lat < 82 && p.lon > 28;
     assert.ok(inside, `${p.name} is outside the area`);
     assert.ok(p.note.endsWith('.'), `${p.name} note`);
     if (p.webcam) assert.match(p.webcam.url, /^https?:\/\//, `${p.name} webcam`);
@@ -26,13 +29,17 @@ import { copernicusDayUrl, imageryFilter, zoomForMetresPerPixel } from './latest
   assert.deepEqual(gj.features[0].geometry.coordinates, [RUSSIAN_PORTS[0].lon, RUSSIAN_PORTS[0].lat]);
 }
 
-// Airfields: each once, in the north, with a region and wide satellite links
+// Airfields: each once, in the north or in Kaliningrad, with a region and wide satellite links
 {
   const ids = [...RUSSIAN_PORTS, ...RUSSIAN_AIRFIELDS].map((p) => p.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const a of RUSSIAN_AIRFIELDS) {
     assert.equal(a.kind, 'air', a.name);
-    assert.ok(a.lat > 58 && a.lat < 82 && a.lon > 28, `${a.name} is outside the area`);
+    const inside =
+      a.region === 'Kaliningrad'
+        ? a.lat > 54.3 && a.lat < 55.3 && a.lon > 19.6 && a.lon < 22.9
+        : a.lat > 58 && a.lat < 82 && a.lon > 28;
+    assert.ok(inside, `${a.name} is outside the area`);
     assert.ok(a.region && !a.sea, `${a.name} region`);
     assert.ok(a.note.endsWith('.'), `${a.name} note`);
     assert.equal(a.zoom, 12, a.name);
