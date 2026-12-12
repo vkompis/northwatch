@@ -2,14 +2,21 @@ import assert from 'node:assert/strict';
 import { RUSSIAN_PORTS, russianPortsGeoJSON } from './russianPorts.ts';
 import { copernicusDayUrl, imageryFilter, zoomForMetresPerPixel } from './latestImagery.ts';
 
-// Every port once, inside European Russia, the Caspian or occupied Ukraine
+// Every port once, inside European Russia, the Caspian, occupied Ukraine or on Svalbard
 {
   const ids = RUSSIAN_PORTS.map((p) => p.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const p of RUSSIAN_PORTS) {
-    assert.ok(p.lat > 42 && p.lat < 70 && p.lon > 19 && p.lon < 59, `${p.name} is outside the area`);
+    const inside =
+      p.sea === 'Isfjorden, Svalbard'
+        ? p.lat > 76 && p.lat < 81 && p.lon > 10 && p.lon < 34
+        : p.lat > 42 && p.lat < 70 && p.lon > 19 && p.lon < 59;
+    assert.ok(inside, `${p.name} is outside the area`);
     assert.ok(p.note.endsWith('.'), `${p.name} note`);
+    if (p.webcam) assert.match(p.webcam.url, /^https?:\/\//, `${p.name} webcam`);
   }
+  // Barentsburg's camera on Lenin Square
+  assert.ok(RUSSIAN_PORTS.find((p) => p.id === 'barentsburg')?.webcam);
   // The Northern Fleet's submarine bases are there
   for (const id of ['zapadnaya-litsa', 'gadzhiyevo', 'vidyayevo', 'olenya-guba', 'severomorsk']) {
     assert.equal(RUSSIAN_PORTS.find((p) => p.id === id)?.kind, 'naval', id);
