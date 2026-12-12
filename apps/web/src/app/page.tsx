@@ -1860,6 +1860,9 @@ export default function HomePage() {
           {selection?.kind === 'gfw' && (() => {
             const ev = selection.event;
             const headerBg = GFW_HEADER_COLORS[ev.subtype] || '#334155';
+            // A satellite detection is one moment and, unless GFW names the AIS match, no known ship
+            const detection = ev.subtype === 'sar' || ev.subtype === 'sar_matched' || ev.subtype === 'viirs';
+            const knownShip = !detection || Boolean(ev.vessels || ev.mmsi);
             return (
               <>
                 <div className="head" data-kicker="Fishing Watch-hendelse" style={{ ['--kind' as string]: headerBg } as React.CSSProperties}>
@@ -1894,36 +1897,49 @@ export default function HomePage() {
                   )}
                 </div>
                 <div className="body">
-                  <div className="row">
-                    <span className="k">Fartøy:</span>
-                    <span className="v">{ev.vessels || 'Ukjent'}</span>
-                  </div>
-                  <div className="row">
-                    <span className="k">Flagg:</span>
-                    <span className="v">{ev.flag || 'Ukjent'}</span>
-                  </div>
-                  <div className="row">
-                    <span className="k">MMSI:</span>
-                    <span className="v">{ev.mmsi || 'Ukjent'}</span>
-                  </div>
+                  {knownShip && (
+                    <>
+                      <div className="row">
+                        <span className="k">Fartøy:</span>
+                        <span className="v">{ev.vessels || 'Ukjent'}</span>
+                      </div>
+                      <div className="row">
+                        <span className="k">Flagg:</span>
+                        <span className="v">{ev.flag || 'Ukjent'}</span>
+                      </div>
+                      <div className="row">
+                        <span className="k">MMSI:</span>
+                        <span className="v">{ev.mmsi || 'Ukjent'}</span>
+                      </div>
+                    </>
+                  )}
                   {ev.partnerMmsi && (
                     <div className="row">
                       <span className="k">MMSI, motpart:</span>
                       <span className="v">{ev.partnerMmsi}</span>
                     </div>
                   )}
-                  <div className="row">
-                    <span className="k">Start:</span>
-                    <span className="v">{formatWhen(ev.time)}</span>
-                  </div>
-                  <div className="row">
-                    <span className="k">Slutt:</span>
-                    <span className="v">{formatWhen(ev.end)}</span>
-                  </div>
-                  <div className="row">
-                    <span className="k">Varighet:</span>
-                    <span className="v">{ev.duration || 'Ukjent'}</span>
-                  </div>
+                  {detection ? (
+                    <div className="row">
+                      <span className="k">Observert:</span>
+                      <span className="v">{formatWhen(ev.time)}</span>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="row">
+                        <span className="k">Start:</span>
+                        <span className="v">{formatWhen(ev.time)}</span>
+                      </div>
+                      <div className="row">
+                        <span className="k">Slutt:</span>
+                        <span className="v">{formatWhen(ev.end)}</span>
+                      </div>
+                      <div className="row">
+                        <span className="k">Varighet:</span>
+                        <span className="v">{ev.duration || 'Ukjent'}</span>
+                      </div>
+                    </>
+                  )}
                   {(ev.subtype === 'sar' ||
                     ev.subtype === 'sar_matched' ||
                     ev.matched != null) && (
@@ -1938,7 +1954,7 @@ export default function HomePage() {
                       </span>
                     </div>
                   )}
-                  {(ev.subtype === 'ais_off' || ev.intentionalDisabling != null) && (
+                  {(ev.subtype === 'ais_off' || ev.intentionalDisabling === true) && (
                     <>
                       {/* GFW's API only returns gaps that pass its disabling filter, so every one is flagged */}
                       <div className="row">
@@ -1951,7 +1967,19 @@ export default function HomePage() {
                       </div>
                     </>
                   )}
-                  {ev.note && (
+                  {ev.subtype === 'sar_matched' && !knownShip && (
+                    <div className="row muted" style={{ display: 'block', lineHeight: 1.45 }}>
+                      Radarsatellitten så et fartøy her som også sendte AIS. Global Fishing Watch
+                      oppgir for tiden ikke hvilket fartøy det var.
+                    </div>
+                  )}
+                  {ev.subtype === 'sar' && (
+                    <div className="row muted" style={{ display: 'block', lineHeight: 1.45 }}>
+                      Ingen AIS-signal passet med det radarsatellitten så. Det kan være et fartøy som
+                      ikke sender AIS, et lite fartøy uten AIS-plikt eller en feilaktig deteksjon.
+                    </div>
+                  )}
+                  {ev.note && ev.subtype !== 'sar' && ev.subtype !== 'sar_matched' && (
                     <div className="row muted">{ev.note}</div>
                   )}
                   {!SNAPSHOT_MODE && (

@@ -3108,7 +3108,13 @@ async function fetchSarPresenceReport(
       console.warn('[gfw/detections] sar matched: no ships from GFW,', errorDetail(e));
       r = await request(false);
     }
-    return { detections: parseSarReportEntries(r.data, matched) };
+    const detections = parseSarReportEntries(r.data, matched);
+    if (matched) {
+      // In the build log, so it shows when GFW starts naming the ships again
+      const named = detections.filter((d) => d.vessel || d.mmsi).length;
+      console.log(`[gfw/detections] sar matched: ${detections.length} detections, ${named} with ship from GFW`);
+    }
+    return { detections };
   } catch (e: any) {
     const detail = errorDetail(e);
     console.warn('[gfw/detections] sar', matched ? 'matched' : 'unmatched', detail);

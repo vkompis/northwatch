@@ -386,6 +386,11 @@ function formatDurationHours(raw: unknown): string | null {
   return `${(n / 24).toFixed(1).replace('.', ',')} dager`;
 }
 
+/** Satellite detections (SAR radar, VIIRS lights), as opposed to AIS events */
+function isDetectionSubtype(subtype: string): boolean {
+  return subtype === 'sar' || subtype === 'sar_matched' || subtype === 'viirs';
+}
+
 function normalizeSubtype(raw: unknown): string {
   const subtype = String(raw || '').toLowerCase();
   if (subtype.includes('loiter')) return 'loitering';
@@ -409,7 +414,8 @@ function propsFromFeature(f: any): GfwEventProps | null {
   return {
     subtype,
     title: SUBTYPE_LABELS[subtype] || 'GFW-hendelse',
-    vessels: vessels || 'Ukjent fartøy',
+    // A satellite detection has no ship unless GFW names the AIS match
+    vessels: vessels || (isDetectionSubtype(subtype) ? '' : 'Ukjent fartøy'),
     mmsi: p.mmsi != null && String(p.mmsi) !== '' ? String(p.mmsi) : null,
     partnerMmsi:
       p.partnerMmsi != null && String(p.partnerMmsi) !== '' ? String(p.partnerMmsi) : null,
@@ -513,8 +519,8 @@ function mapDetectionsToFc(detections: any[]): GfwFc {
             end: '',
             duration: '',
             durationLabel: '',
-            vessels: d.vessel || d.name || (matched ? 'SAR+AIS' : 'SAR uten AIS'),
-            name: d.vessel || d.name || (matched ? 'SAR+AIS' : 'SAR uten AIS'),
+            vessels: d.vessel || d.name || '',
+            name: d.vessel || d.name || '',
             mmsi: d.mmsi != null ? String(d.mmsi) : '',
             partnerMmsi: '',
             russian: 0,
