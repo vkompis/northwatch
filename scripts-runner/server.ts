@@ -30,6 +30,7 @@ import {
 import { isRussianResearchVessel, RUSSIAN_RESEARCH_VESSELS } from './russianResearchVessels';
 import { dataSource } from './paths';
 import { getGpsInterference } from './gpsJam';
+import { getMilitaryAircraft } from './militaryAircraft';
 import {
   DIGITRAFFIC_REFRESH_MS,
   getDigitrafficStatus,
@@ -964,6 +965,13 @@ async function fetchNavWarningsGeoJSON(): Promise<{
 app.get('/api/gps-interference', async (_req, res) => {
   const data = await getGpsInterference();
   if (!data) return res.status(503).json({ error: 'GPSJam not reachable', type: 'FeatureCollection', features: [] });
+  res.json(data);
+});
+
+/** Military aircraft broadcasting ADS-B in the watched area now (militaryAircraft.ts) */
+app.get('/api/military-aircraft', async (_req, res) => {
+  const data = await getMilitaryAircraft();
+  if (!data) return res.status(503).json({ error: 'adsb.lol not reachable', type: 'FeatureCollection', features: [] });
   res.json(data);
 });
 

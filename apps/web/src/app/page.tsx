@@ -67,6 +67,7 @@ import {
   TRACK_SYMBOL,
   BATHYMETRY_LINE,
   overlayLineSymbol,
+  type MilitaryAircraftData,
 } from '@svalmap/ui';
 import VesselFilterPanel from './VesselFilterPanel';
 import MapMenu, { MENU_ICONS, type MapMenuId, type MapMenuItem } from './MapMenu';
@@ -100,7 +101,7 @@ function copernicusAreaUrl(view: MapView | null): string {
   }
   return `https://browser.dataspace.copernicus.eu/?${params}`;
 }
-import LayerRow, { AreaMarker, DotMarker, LineMarker, RingMarker } from './LayerRow';
+import LayerRow, { AreaMarker, DotMarker, LineMarker, PlaneMarker, RingMarker } from './LayerRow';
 import VesselDossier from './VesselDossier';
 import VesselTimeline from './VesselTimeline';
 
@@ -131,6 +132,7 @@ const DEFAULT_OVERLAYS: OverlayVisibility = {
   'gps-interference': false,
   'russian-ports': false,
   'russian-airfields': false,
+  'military-aircraft': false,
   navwarnings: false,
   'navwarnings-30d': false,
 };
@@ -216,6 +218,7 @@ export default function HomePage() {
   const [savedTrackFor, setSavedTrackFor] = useState<string | null>(null);
   const [scrub, setScrub] = useState<VesselScrub | null>(null);
   const [navData, setNavData] = useState<{ onMap: number; notices: NavWarningProps[] } | null>(null);
+  const [aircraftData, setAircraftData] = useState<MilitaryAircraftData | null>(null);
   const [watchlist, setWatchlist] = useState<WatchlistState>({ entries: [], notes: {} });
   const [liveVessels, setLiveVessels] = useState<VesselFeatureProps[]>([]);
   const [showIncidents, setShowIncidents] = useState(false);
@@ -1142,6 +1145,29 @@ export default function HomePage() {
       ),
     },
     {
+      id: 'sky',
+      label: 'Luft og satellitt',
+      icon: MENU_ICONS.sky,
+      badge: activeCount([overlays['military-aircraft']]),
+      title: 'Fly, satellitt og målinger',
+      content: (
+        <>
+          <LayerRow
+            label="Militærfly"
+            sub={
+              SNAPSHOT_MODE
+                ? 'adsb.lol · fly som sender posisjon, ved siste kopi'
+                : 'adsb.lol · fly som sender posisjon, hvert minutt'
+            }
+            marker={<PlaneMarker />}
+            count={overlays['military-aircraft'] && aircraftData ? aircraftData.count : null}
+            checked={overlays['military-aircraft']}
+            onChange={(on) => setOverlay('military-aircraft', on)}
+          />
+        </>
+      ),
+    },
+    {
       id: 'warnings',
       label: 'Varsler',
       icon: MENU_ICONS.warnings,
@@ -1384,6 +1410,7 @@ export default function HomePage() {
           onVesselsChange={setLiveVessels}
           onTrack={setTrack}
           onNavWarningsData={setNavData}
+          onMilitaryAircraftData={setAircraftData}
           scrub={mapScrub}
           warningPadding={warningPadding}
           theme={theme}
@@ -2101,6 +2128,7 @@ export default function HomePage() {
               overlays.petroleum ||
               overlays['russian-ports'] ||
               overlays['russian-airfields'] ||
+              overlays['military-aircraft'] ||
               selection?.kind === 'vessel') && (
               <>
                 <div className="legend-section">Kartlag</div>
@@ -2171,6 +2199,18 @@ export default function HomePage() {
                       <DotMarker color={RUSSIAN_PORT_COLOURS.air} stroke={RUSSIAN_PORT_STROKE} />
                       Russisk militærflyplass
                     </div>
+                  )}
+                  {overlays['military-aircraft'] && (
+                    <>
+                      <div className="item">
+                        <PlaneMarker />
+                        Militærfly
+                      </div>
+                      <div className="item">
+                        <PlaneMarker russian />
+                        Russisk militærfly
+                      </div>
+                    </>
                   )}
                   {selection?.kind === 'vessel' && (
                     <div className="item">

@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import type { AreaSymbol, DotSymbol, LineSymbol } from '@svalmap/ui';
+import { AIRCRAFT_PATH, AIRCRAFT_SYMBOL, type AreaSymbol, type DotSymbol, type LineSymbol } from '@svalmap/ui';
 
 /** Small glyphs used as row markers — the same shapes the map draws. */
 export function TriangleMarker({ color }: { color: string }) {
@@ -104,6 +104,20 @@ export function DotMarker({ color, stroke, symbol }: { color?: string; stroke?: 
       {edge > 0 && (
         <circle r={r + edge / 2} fill="none" stroke={s.stroke} strokeWidth={edge} strokeOpacity={s.strokeOpacity ?? 1} />
       )}
+    </svg>
+  );
+}
+
+/** The plane the aircraft layer draws, with its dark halo */
+export function PlaneMarker({ russian = false }: { russian?: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="-1 -1 34 34" aria-hidden="true">
+      <path
+        d={AIRCRAFT_PATH}
+        fill={russian ? AIRCRAFT_SYMBOL.russian : AIRCRAFT_SYMBOL.color}
+        stroke={AIRCRAFT_SYMBOL.halo}
+        strokeWidth="2"
+      />
     </svg>
   );
 }

@@ -54,6 +54,8 @@ export type OverlayVisibility = {
   'russian-ports': boolean;
   /** Russian military airfields towards the Barents Sea and the Baltic (RussianPortsLayer) */
   'russian-airfields': boolean;
+  /** Military aircraft broadcasting ADS-B now, from adsb.lol (MilitaryAircraftLayer) */
+  'military-aircraft': boolean;
   /** All currently in-force Kystverket warnings */
   navwarnings: boolean;
   /** In-force warnings issued within the last 30 days */

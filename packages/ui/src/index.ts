@@ -33,6 +33,8 @@ export {
   type DotSymbol,
   type LineSymbol,
   type AreaSymbol,
+  AIRCRAFT_SYMBOL,
+  AIRCRAFT_PATH,
 } from './utils/mapSymbols';
 export { default as BasemapTheme } from './components/BasemapTheme';
 export type { MapTheme } from './utils/kartverketRelief';
@@ -45,6 +47,7 @@ export {
 export type { GfwVisibility, GfwEventProps } from './components/GfwLayers';
 export { default as IncidentLayer } from './components/IncidentLayer';
 export { default as GpsInterferenceLayer } from './components/GpsInterferenceLayer';
+export { default as MilitaryAircraftLayer, type MilitaryAircraftData } from './components/MilitaryAircraftLayer';
 export { default as RussianPortsLayer } from './components/RussianPortsLayer';
 export {
   RUSSIAN_PORTS,
