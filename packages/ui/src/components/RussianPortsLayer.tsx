@@ -9,10 +9,6 @@ import { CLICK_PRIORITY, offerClick } from '../utils/clickPriority';
 import { RUSSIAN_PORTS, RUSSIAN_PORT_COLOURS, russianPortsGeoJSON, type RussianPort } from '../utils/russianPorts';
 import { RUSSIAN_PORT_STROKE } from '../utils/mapSymbols';
 
-const SOURCE = 'russian-ports';
-const CIRCLE = `${SOURCE}-circle`;
-const LABEL = `${SOURCE}-label`;
-const LAYERS = [CIRCLE, LABEL];
 
 /** Under the ships, above every other overlay */
 function beforeId(map: maplibregl.Map): string | undefined {
@@ -20,17 +16,28 @@ function beforeId(map: maplibregl.Map): string | undefined {
 }
 
 /**
- * Ports Russia uses on the European side (utils/russianPorts.ts): a dot coloured by kind
- * (naval, oil, trade) with the name from zoom 5. A click selects the port.
+ * Ports Russia uses on the European side (utils/russianPorts.ts), or another list of Russian
+ * sites such as the military airfields: a dot coloured by kind with the name from zoom 5.
+ * A click selects the site. Each list needs its own `sourceId`.
  */
 export default function RussianPortsLayer({
   visible = false,
   onSelect,
+  sites = RUSSIAN_PORTS,
+  sourceId = 'russian-ports',
 }: {
   visible?: boolean;
   onSelect?: (port: RussianPort) => void;
+  sites?: RussianPort[];
+  sourceId?: string;
 }) {
+  const SOURCE = sourceId;
+  const CIRCLE = `${SOURCE}-circle`;
+  const LABEL = `${SOURCE}-label`;
+  const LAYERS = [CIRCLE, LABEL];
   const map = useMap();
+  const sitesRef = useRef(sites);
+  sitesRef.current = sites;
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
   const onSelectRef = useRef(onSelect);
@@ -41,7 +48,7 @@ export default function RussianPortsLayer({
     let cancelled = false;
     const click = (e: any) => {
       const id = e.features?.[0]?.properties?.id;
-      const port = RUSSIAN_PORTS.find((p) => p.id === id);
+      const port = sitesRef.current.find((p) => p.id === id);
       if (!port || !onSelectRef.current) return;
       offerClick(e, CLICK_PRIORITY.point, () => onSelectRef.current?.(port));
     };
@@ -55,7 +62,7 @@ export default function RussianPortsLayer({
     const ensure = () => {
       if (cancelled || !mapStyleReady(map)) return;
       if (!safeGetSource(map, SOURCE)) {
-        map.addSource(SOURCE, { type: 'geojson', data: russianPortsGeoJSON() as any });
+        map.addSource(SOURCE, { type: 'geojson', data: russianPortsGeoJSON(sitesRef.current) as any });
         const below = beforeId(map);
         map.addLayer(
           {
@@ -71,6 +78,8 @@ export default function RussianPortsLayer({
                 RUSSIAN_PORT_COLOURS.naval,
                 'oil',
                 RUSSIAN_PORT_COLOURS.oil,
+                'air',
+                RUSSIAN_PORT_COLOURS.air,
                 RUSSIAN_PORT_COLOURS.trade,
               ],
               'circle-stroke-width': 1.5,
@@ -124,7 +133,8 @@ export default function RussianPortsLayer({
         /* ignore */
       }
     };
-  }, [map]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, sourceId]);
 
   useEffect(() => {
     syncRef.current?.();

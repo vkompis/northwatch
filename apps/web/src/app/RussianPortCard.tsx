@@ -41,9 +41,9 @@ function googleMapsUrl(port: RussianPort): string {
   return `https://www.google.com/maps/@?${params}`;
 }
 
-/** Google Earth on the web, looking straight down from about 4 km (Varandey: higher) */
+/** Google Earth on the web, looking straight down from about 4 km (airfields and Varandey: higher) */
 function googleEarthUrl(port: RussianPort): string {
-  const distance = port.zoom != null && port.zoom < 12 ? 40000 : 4000;
+  const distance = port.zoom == null ? 4000 : port.zoom < 12 ? 40000 : port.zoom < 13 ? 12000 : 4000;
   return `https://earth.google.com/web/@${port.lat.toFixed(5)},${port.lon.toFixed(5)},0a,${distance}d,35y,0h,0t,0r`;
 }
 
@@ -105,12 +105,14 @@ export default function RussianPortCard({ port }: { port: RussianPort }) {
     <>
       <div
         className="head"
-        data-kicker={port.kind === 'naval' ? 'Russisk marinebase' : 'Russisk havn'}
+        data-kicker={
+          port.kind === 'air' ? 'Russisk militærflyplass' : port.kind === 'naval' ? 'Russisk marinebase' : 'Russisk havn'
+        }
         style={{ ['--kind' as string]: RUSSIAN_PORT_COLOURS[port.kind] } as React.CSSProperties}
       >
         {port.name}
         <div className="country" style={{ marginTop: 6 }}>
-          {RUSSIAN_PORT_KIND_LABEL[port.kind]} · {port.sea}
+          {RUSSIAN_PORT_KIND_LABEL[port.kind]} · {port.sea ?? port.region}
         </div>
         {port.occupied && (
           <div className="country" style={{ marginTop: 6 }}>

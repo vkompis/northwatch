@@ -55,6 +55,7 @@ import {
   SNAPSHOT_AT,
   loadSnapshotTrack,
   RUSSIAN_PORTS,
+  RUSSIAN_AIRFIELDS,
   RUSSIAN_PORT_COLOURS,
   RUSSIAN_PORT_KIND_LABEL,
   type RussianPort,
@@ -129,6 +130,7 @@ const DEFAULT_OVERLAYS: OverlayVisibility = {
   'ice-edge': false,
   'gps-interference': false,
   'russian-ports': false,
+  'russian-airfields': false,
   navwarnings: false,
   'navwarnings-30d': false,
 };
@@ -1022,6 +1024,7 @@ export default function HomePage() {
         overlays.petroleum,
         overlays.ports,
         overlays['russian-ports'],
+        overlays['russian-airfields'],
         overlays['chart-cables'],
         overlays['chart-pipelines'],
         overlays['chart-spans'],
@@ -1105,6 +1108,14 @@ export default function HomePage() {
                 ))}
               </div>
             )}
+            <LayerRow
+              label="Russiske militærflyplasser"
+              sub="Med siste satellittbilder"
+              marker={<DotMarker color={RUSSIAN_PORT_COLOURS.air} stroke={RUSSIAN_PORT_STROKE} />}
+              count={RUSSIAN_AIRFIELDS.length}
+              checked={overlays['russian-airfields']}
+              onChange={(on) => setOverlay('russian-airfields', on)}
+            />
             <div className="panel-kicker">Fra sjøkart · synlige når du zoomer inn</div>
             <LayerRow
               label="Kabler"
@@ -2089,6 +2100,7 @@ export default function HomePage() {
               overlays['pipelines-old'] ||
               overlays.petroleum ||
               overlays['russian-ports'] ||
+              overlays['russian-airfields'] ||
               selection?.kind === 'vessel') && (
               <>
                 <div className="legend-section">Kartlag</div>
@@ -2154,6 +2166,12 @@ export default function HomePage() {
                         {RUSSIAN_PORT_KIND_LABEL[kind]}
                       </div>
                     ))}
+                  {overlays['russian-airfields'] && (
+                    <div className="item">
+                      <DotMarker color={RUSSIAN_PORT_COLOURS.air} stroke={RUSSIAN_PORT_STROKE} />
+                      Russisk militærflyplass
+                    </div>
+                  )}
                   {selection?.kind === 'vessel' && (
                     <div className="item">
                       <LineMarker symbol={TRACK_SYMBOL} />
