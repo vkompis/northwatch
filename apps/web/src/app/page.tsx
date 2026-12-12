@@ -14,6 +14,7 @@ import type {
   PipelineFeatureProps,
   RestrictedAreaProps,
   EmergencyHarbourProps,
+  AirportProps,
   NavWarningProps,
   AreaAlertRule,
   VesselFilterFlags,
@@ -158,6 +159,8 @@ const DEFAULT_OVERLAYS: OverlayVisibility = {
   ports: false,
   nodhavner: false,
   airports: false,
+  'exercise-areas': false,
+  'dumping-grounds': false,
   'ice-edge': false,
   'gps-interference': false,
   'russian-ports': false,
@@ -205,6 +208,7 @@ type DetailSelection =
   | { kind: 'pipeline'; pipeline: PipelineFeatureProps }
   | { kind: 'area'; area: RestrictedAreaProps }
   | { kind: 'harbour'; harbour: EmergencyHarbourProps }
+  | { kind: 'airport'; airport: AirportProps }
   | { kind: 'navwarning'; warning: NavWarningProps }
   | { kind: 'ruport'; port: RussianPort };
 
@@ -369,7 +373,6 @@ export default function HomePage() {
               typeof p.overlays['seabed-relief'] === 'boolean'
                 ? p.overlays['seabed-relief']
                 : Boolean(p.overlays.bathymetry),
-            airports: false,
             // Always start with nav warnings off (enable in session as needed)
             navwarnings: false,
             'navwarnings-30d': false,
@@ -560,6 +563,11 @@ export default function HomePage() {
   };
   const openHarbour = (harbour: EmergencyHarbourProps) => {
     setSelection({ kind: 'harbour', harbour });
+    setDetailDrawerOpen(true);
+    setAlertsExpanded(false);
+  };
+  const openAirport = (airport: AirportProps) => {
+    setSelection({ kind: 'airport', airport });
     setDetailDrawerOpen(true);
     setAlertsExpanded(false);
   };
@@ -1128,6 +1136,7 @@ export default function HomePage() {
         overlays['eez-svalbard'],
         overlays['eez-norway'],
         overlays['eez-janmayen'],
+        overlays['dumping-grounds'],
       ]),
       title: 'Hav og havbunn',
       content: (
@@ -1162,6 +1171,13 @@ export default function HomePage() {
               marker={<LineMarker symbol={overlayLineSymbol('eez-janmayen', theme)} />}
               checked={overlays['eez-janmayen']}
               onChange={(on) => setOverlay('eez-janmayen', on)}
+            />
+            <LayerRow
+              label="Dumpefelt"
+              sub="Kartverket · mest ammunisjon fra etter krigen, ingen er i bruk"
+              marker={<AreaMarker color={overlayLineSymbol('dumping-grounds', theme).color} />}
+              checked={overlays['dumping-grounds']}
+              onChange={(on) => setOverlay('dumping-grounds', on)}
             />
             <a
               className="panel-link"
@@ -1444,7 +1460,13 @@ export default function HomePage() {
       badge:
         navOn && navData
           ? navData.onMap + navData.notices.length
-          : activeCount([overlays.nsm, overlays.skytefelt, overlays['gps-interference']]),
+          : activeCount([
+              overlays.nsm,
+              overlays.skytefelt,
+              overlays['exercise-areas'],
+              overlays.airports,
+              overlays['gps-interference'],
+            ]),
       tone: navOn && navData ? 'alert' : undefined,
       title: 'Restriksjoner og varsler',
       content: (
@@ -1462,6 +1484,20 @@ export default function HomePage() {
               marker={<AreaMarker color={overlayLineSymbol('skytefelt', theme).color} />}
               checked={overlays.skytefelt}
               onChange={(on) => setOverlay('skytefelt', on)}
+            />
+            <LayerRow
+              label="Skyte- og øvingsfelt i sjø"
+              sub="Forsvarsbygg · hvor Forsvaret kan skyte og øve, forslag fra 2021"
+              marker={<AreaMarker color={overlayLineSymbol('exercise-areas', theme).color} dashed />}
+              checked={overlays['exercise-areas']}
+              onChange={(on) => setOverlay('exercise-areas', on)}
+            />
+            <LayerRow
+              label="Flyplasser og droneforbud"
+              sub="Avinor · drone krever tillatelse innen 5 km fra flyplassen"
+              marker={<AreaMarker color={overlayLineSymbol('airports', theme).color} />}
+              checked={overlays.airports}
+              onChange={(on) => setOverlay('airports', on)}
             />
             <LayerRow
               label="Navigasjonsvarsler"
@@ -1677,6 +1713,7 @@ export default function HomePage() {
           onPipelineSelect={drawingAoi ? undefined : openPipeline}
           onAreaSelect={drawingAoi ? undefined : openArea}
           onHarbourSelect={drawingAoi ? undefined : openHarbour}
+          onAirportSelect={drawingAoi ? undefined : openAirport}
           onRussianPortSelect={drawingAoi ? undefined : openRussianPort}
           onNavWarningSelect={drawingAoi ? undefined : openNavWarning}
           onDeselect={closeDetail}
@@ -2286,6 +2323,68 @@ export default function HomePage() {
           })()}
           {selection?.kind === 'area' && (() => {
             const a = selection.area;
+            if (a.kind === 'exercise') {
+              return (
+                <>
+                  <div
+                    className="head"
+                    data-kicker="Skyte- og øvingsfelt"
+                    style={{ ['--kind' as string]: overlayLineSymbol('exercise-areas', theme).color } as React.CSSProperties}
+                  >
+                    {a.name || 'Skyte- og øvingsfelt'}
+                    <div className="country" style={{ marginTop: 6 }}>
+                      Forsvaret
+                    </div>
+                  </div>
+                  <div className="body">
+                    <p className="panel-note" style={{ marginTop: 0 }}>
+                      Et område der Forsvaret kan skyte og øve, i luften, på sjøen og under vann. Det er
+                      ikke stengt hele tiden; skyting og øvelser varsles som navigasjonsvarsel.
+                    </p>
+                    <p className="panel-note">
+                      Grensene er fra Forsvarets forslag til ny forskrift om skyte- og øvingsfelt i sjø
+                      (høring 13. september 2021), og kan avvike fra det som gjelder.
+                    </p>
+                    <div className="row muted">Kilde: Forsvarsbygg via Geonorge</div>
+                  </div>
+                </>
+              );
+            }
+            if (a.kind === 'dumping') {
+              const what =
+                a.dumped === 'ammunisjon'
+                  ? 'ammunisjon'
+                  : a.dumped === 'båtvrak'
+                    ? 'båtvrak'
+                    : a.dumped === 'muddermasser'
+                      ? 'mudret masse'
+                      : null;
+              const title = what ? `Dumpefelt for ${what}` : 'Dumpefelt';
+              // The chart's note, unless it only repeats the title
+              const note = a.info && a.info.toLowerCase() !== title.toLowerCase() ? a.info : null;
+              return (
+                <>
+                  <div
+                    className="head"
+                    data-kicker="Dumpefelt"
+                    style={{ ['--kind' as string]: overlayLineSymbol('dumping-grounds', theme).color } as React.CSSProperties}
+                  >
+                    {title}
+                    <div className="country" style={{ marginTop: 6 }}>
+                      Ikke i bruk
+                    </div>
+                  </div>
+                  <div className="body">
+                    {note && <p className="panel-note" style={{ marginTop: 0 }}>{note}</p>}
+                    <p className="panel-note" style={note ? undefined : { marginTop: 0 }}>
+                      Her ble det tidligere dumpet masse eller avfall som kan være skadelig, og som det må
+                      tas hensyn til ved bruk og ferdsel i området. All dumping i sjø er nå forbudt.
+                    </p>
+                    <div className="row muted">Kilde: Kartverket (sjøkart) via Geonorge</div>
+                  </div>
+                </>
+              );
+            }
             const nsm = a.kind === 'nsm';
             return (
               <>
@@ -2321,6 +2420,79 @@ export default function HomePage() {
                   )}
                   <div className="row muted">
                     {nsm ? 'Kilde: NSM' : 'Kilde: Geonorge (militære forbudsområder, Sjøforsvaret)'}
+                  </div>
+                </div>
+              </>
+            );
+          })()}
+          {selection?.kind === 'airport' && (() => {
+            const a = selection.airport;
+            const codes = [a.icao, a.iata].filter(Boolean).join(' · ');
+            const airspace =
+              a.airspace === 'CTR'
+                ? 'Kontrollsone (CTR)'
+                : a.airspace === 'TIZ'
+                  ? 'Trafikkinformasjonssone (TIZ)'
+                  : null;
+            return (
+              <>
+                <div
+                  className="head"
+                  data-kicker="Flyplass"
+                  style={{ ['--kind' as string]: overlayLineSymbol('airports', theme).color } as React.CSSProperties}
+                >
+                  {a.name}
+                  <div className="country" style={{ marginTop: 6 }}>
+                    {[codes, a.town].filter(Boolean).join(' · ') || 'Norge'}
+                  </div>
+                </div>
+                <div className="body">
+                  {a.droneZone && (
+                    <p className="panel-note" style={{ marginTop: 0 }}>
+                      Innenfor 5 km fra flyplassen må du ha tillatelse fra lufttrafikktjenesten (tårnet)
+                      før du flyr drone.
+                    </p>
+                  )}
+                  {a.airForce && (
+                    <div className="row">
+                      <span className="k">Militært:</span>
+                      <span className="v">{a.airForce}</span>
+                    </div>
+                  )}
+                  {airspace && (
+                    <div className="row">
+                      <span className="k">Luftrom:</span>
+                      <span className="v">{airspace}</span>
+                    </div>
+                  )}
+                  {a.ninox && (
+                    <div className="row">
+                      <span className="k">Drone:</span>
+                      <span className="v">Søk om tillatelse i appen NINOX Drone</span>
+                    </div>
+                  )}
+                  {a.contact && (
+                    <div className="row">
+                      <span className="k">Kontakt:</span>
+                      <span className="v" style={{ whiteSpace: 'pre-line' }}>
+                        {a.contact}
+                      </span>
+                    </div>
+                  )}
+                  {a.droneZone && (
+                    <div className="row">
+                      <a
+                        className="panel-link"
+                        href="https://www.avinor.no/praktisk-info/drone/dronekart/"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Avinors dronekart ↗
+                      </a>
+                    </div>
+                  )}
+                  <div className="row muted">
+                    {a.droneZone ? 'Kilde: Avinor (droneforbud) og OurAirports' : 'Kilde: OurAirports'}
                   </div>
                 </div>
               </>
@@ -2515,6 +2687,9 @@ export default function HomePage() {
               overlays['navwarnings-30d'] ||
               overlays.nsm ||
               overlays.skytefelt ||
+              overlays['exercise-areas'] ||
+              overlays.airports ||
+              overlays['dumping-grounds'] ||
               overlays['gps-interference'] ||
               overlays.nodhavner ||
               overlays['cables-telegeography'] ||
@@ -2565,6 +2740,24 @@ export default function HomePage() {
                     <div className="item">
                       <AreaMarker color={overlayLineSymbol('skytefelt', theme).color} />
                       Militære forbudsområder
+                    </div>
+                  )}
+                  {overlays['exercise-areas'] && (
+                    <div className="item">
+                      <AreaMarker color={overlayLineSymbol('exercise-areas', theme).color} dashed />
+                      Skyte- og øvingsfelt
+                    </div>
+                  )}
+                  {overlays.airports && (
+                    <div className="item">
+                      <AreaMarker color={overlayLineSymbol('airports', theme).color} />
+                      Droneforbud ved flyplass
+                    </div>
+                  )}
+                  {overlays['dumping-grounds'] && (
+                    <div className="item">
+                      <AreaMarker color={overlayLineSymbol('dumping-grounds', theme).color} />
+                      Dumpefelt
                     </div>
                   )}
                   {overlays['gps-interference'] && (

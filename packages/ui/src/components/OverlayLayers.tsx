@@ -48,7 +48,12 @@ export type OverlayVisibility = {
   ports: boolean;
   /** Kystverket's emergency harbours for ships in distress */
   nodhavner: boolean;
+  /** Norwegian airports, with Avinor's 5 km no-drone zones round them */
   airports: boolean;
+  /** Forsvarets skyte- og øvingsfelt i sjø (Forsvarsbygg, the 2021 draft regulation) */
+  'exercise-areas': boolean;
+  /** Kartverket's dumping grounds at sea, most for ammunition, none in use */
+  'dumping-grounds': boolean;
   'ice-edge': boolean;
   /** GPSJam.org areas where aircraft had poor GPS the last full day (GpsInterferenceLayer) */
   'gps-interference': boolean;
@@ -81,7 +86,7 @@ export type OverlayVisibility = {
 
 type OverlayDef = {
   /** Its map source and layers; the menu switch too, unless `toggle` names another */
-  id: keyof OverlayVisibility | 'pipelines-retired';
+  id: keyof OverlayVisibility | 'pipelines-retired' | 'drone-zones';
   /** The switch that shows it, when it shares one with another layer */
   toggle?: keyof OverlayVisibility;
   file: string;
@@ -96,6 +101,8 @@ type OverlayDef = {
   lineColor: string;
   lineWidth: number;
   lineOpacity?: number;
+  /** Dashes, in line widths */
+  lineDash?: number[];
   /** Which features to draw (a MapLibre filter) */
   filter?: unknown[];
 };
@@ -231,6 +238,40 @@ const OVERLAYS: OverlayDef[] = [
     lineWidth: 1.5,
   },
   {
+    // Dashed: where Forsvaret may fire and train, not a standing ban like the areas above
+    id: 'exercise-areas',
+    file: 'skytefelt-sjo.geojson',
+    fill: true,
+    line: true,
+    fillColor: '#f59e0b',
+    fillOpacity: 0.07,
+    lineColor: '#f59e0b',
+    lineWidth: 1.25,
+    lineDash: [3, 2],
+  },
+  {
+    id: 'dumping-grounds',
+    file: 'dumpefelt.geojson',
+    fill: true,
+    line: true,
+    fillColor: '#a855f7',
+    fillOpacity: 0.2,
+    lineColor: '#c084fc',
+    lineWidth: 1.25,
+  },
+  {
+    id: 'drone-zones',
+    toggle: 'airports',
+    file: 'drone-zones.geojson',
+    fill: true,
+    line: true,
+    fillColor: '#818cf8',
+    fillOpacity: 0.08,
+    lineColor: '#818cf8',
+    lineWidth: 1,
+    lineOpacity: 0.7,
+  },
+  {
     id: 'ports',
     file: 'ports.geojson',
     circle: true,
@@ -248,6 +289,15 @@ const OVERLAYS: OverlayDef[] = [
     fillColor: '#2dd4bf',
     fillOpacity: 0,
     lineColor: '#2dd4bf',
+    lineWidth: 1,
+  },
+  {
+    id: 'airports',
+    file: 'airports-norway.geojson',
+    circle: true,
+    fillColor: '#818cf8',
+    fillOpacity: 0,
+    lineColor: '#818cf8',
     lineWidth: 1,
   },
 ];
@@ -316,6 +366,10 @@ const LIGHT_OVERLAY: Partial<Record<OverlayDef['id'], { line: string; fill?: str
   skytefelt: { line: '#a16207', fill: '#ca8a04' },
   ports: { line: '#475569', fill: '#475569' },
   nodhavner: { line: '#0f766e', fill: '#0f766e' },
+  'exercise-areas': { line: '#b45309', fill: '#d97706' },
+  'dumping-grounds': { line: '#7e22ce', fill: '#9333ea' },
+  'drone-zones': { line: '#4338ca', fill: '#6366f1' },
+  airports: { line: '#4338ca', fill: '#4338ca' },
 };
 const lineColorFor = (def: OverlayDef, theme: MapTheme): any =>
   theme === 'light'
@@ -334,6 +388,7 @@ export function overlayLineSymbol(id: keyof OverlayVisibility, theme: MapTheme):
     color: (theme === 'light' && LIGHT_OVERLAY[def.id]?.line) || def.lineColor,
     width: def.lineWidth,
     opacity: def.lineOpacity ?? 0.9,
+    ...(def.lineDash ? { dash: def.lineDash } : {}),
     // The dark map draws each named cable in TeleGeography's own colour
     ...(id === 'cables-telegeography' && theme === 'dark' ? { colors: NAMED_CABLE_SAMPLE_COLOURS } : {}),
   };
@@ -648,6 +703,9 @@ const HARBOUR_RADIUS: any = [
   harbourSize(7.5, 6),
 ];
 
+/** Airports: small, as the zone round each shows them once zoomed in */
+const AIRPORT_RADIUS: any = ['interpolate', ['linear'], ['zoom'], 3, 2, 7, 3.5, 10, 5];
+
 const PORT_HIT_RADIUS: any = [
   'interpolate',
   ['linear'],
@@ -744,14 +802,38 @@ export type EmergencyHarbourProps = {
   factSheetUrl: string | null;
 };
 
-/** An NSM sensor restriction or a military restricted area at sea */
+/**
+ * An area at sea with rules or hazards: an NSM sensor restriction, a military restricted area,
+ * one of Forsvaret's firing and exercise areas, or a dumping ground
+ */
 export type RestrictedAreaProps = {
-  kind: 'nsm' | 'military';
+  kind: 'nsm' | 'military' | 'exercise' | 'dumping';
   name: string | null;
   /** What is not allowed there */
   restriction: string | null;
   regulationUrl: string | null;
   ref: string | null;
+  /** Dumping grounds: what was dumped (ammunisjon, båtvrak, muddermasser) */
+  dumped?: string | null;
+  /** Dumping grounds: the sea chart's own note */
+  info?: string | null;
+};
+
+/** A Norwegian airport, with Avinor's no-drone zone when it has one */
+export type AirportProps = {
+  name: string;
+  icao: string | null;
+  iata: string | null;
+  town: string | null;
+  /** The air force station at the airport, if any */
+  airForce: string | null;
+  droneZone: boolean;
+  /** CTR (control zone) or TIZ (traffic information zone) */
+  airspace: string | null;
+  /** Who to call or mail before flying a drone in the zone */
+  contact: string | null;
+  /** The tower takes drone requests in the NINOX Drone app */
+  ninox: boolean;
 };
 
 type Props = {
@@ -763,6 +845,7 @@ type Props = {
   onPipelineSelect?: (pipeline: PipelineFeatureProps) => void;
   onAreaSelect?: (area: RestrictedAreaProps) => void;
   onHarbourSelect?: (harbour: EmergencyHarbourProps) => void;
+  onAirportSelect?: (airport: AirportProps) => void;
   /** Light or dark basemap: the seabed relief is drawn in matching colours */
   theme?: MapTheme;
 };
@@ -796,6 +879,7 @@ export default function OverlayLayers({
   onPipelineSelect,
   onAreaSelect,
   onHarbourSelect,
+  onAirportSelect,
   theme = 'dark',
 }: Props) {
   const map = useMap();
@@ -813,6 +897,8 @@ export default function OverlayLayers({
   onAreaRef.current = onAreaSelect;
   const onHarbourRef = useRef(onHarbourSelect);
   onHarbourRef.current = onHarbourSelect;
+  const onAirportRef = useRef(onAirportSelect);
+  onAirportRef.current = onAirportSelect;
   const visibilityRef = useRef(visibility);
   visibilityRef.current = visibility;
 
@@ -844,6 +930,7 @@ export default function OverlayLayers({
             'line-opacity': def.lineOpacity ?? 0.9,
           };
           paint['line-color'] = lineColorFor(def, themeRef.current);
+          if (def.lineDash) paint['line-dasharray'] = def.lineDash;
           map.addLayer({
             id: `${sourceId}-line`,
             type: 'line',
@@ -885,6 +972,7 @@ export default function OverlayLayers({
         if (def.circle) {
           const isPorts = def.id === 'ports';
           const isHarbours = def.id === 'nodhavner';
+          const isAirports = def.id === 'airports';
           map.addLayer({
             id: `${sourceId}-circle`,
             type: 'circle',
@@ -892,15 +980,21 @@ export default function OverlayLayers({
             filter: ['==', ['geometry-type'], 'Point'],
             layout: { visibility: vis(visibility[switchOf(def)]) },
             paint: {
-              'circle-radius': isPorts ? PORT_CIRCLE_RADIUS : isHarbours ? HARBOUR_RADIUS : 4,
+              'circle-radius': isPorts
+                ? PORT_CIRCLE_RADIUS
+                : isHarbours
+                  ? HARBOUR_RADIUS
+                  : isAirports
+                    ? AIRPORT_RADIUS
+                    : 4,
               'circle-color': lineColorFor(def, themeRef.current),
-              'circle-stroke-width': isPorts || isHarbours ? PORT_STROKE_WIDTH : 1,
+              'circle-stroke-width': isPorts || isHarbours || isAirports ? PORT_STROKE_WIDTH : 1,
               'circle-stroke-color': '#fff',
-              'circle-opacity': isHarbours ? 0.85 : 0.5,
-              'circle-stroke-opacity': isHarbours ? 0.8 : 0.5,
+              'circle-opacity': isHarbours || isAirports ? 0.85 : 0.5,
+              'circle-stroke-opacity': isHarbours || isAirports ? 0.8 : 0.5,
             },
           });
-          if (isPorts || isHarbours) {
+          if (isPorts || isHarbours || isAirports) {
             map.addLayer({
               id: `${sourceId}-hit`,
               type: 'circle',
@@ -1548,9 +1642,22 @@ export default function OverlayLayers({
       const f = e.features?.[0];
       if (!f || !onAreaRef.current) return;
       const p = (f.properties || {}) as Record<string, unknown>;
-      const nsm = String(f.layer?.id || '').includes('overlay-nsm');
+      const layer = String(f.layer?.id || '');
+      const nsm = layer.includes('overlay-nsm');
       const sensors = strProp(p, 'typeforbud');
-      const area: RestrictedAreaProps = nsm
+      const area: RestrictedAreaProps = layer.includes('overlay-exercise-areas')
+        ? { kind: 'exercise', name: strProp(p, 'name'), restriction: null, regulationUrl: null, ref: null }
+        : layer.includes('overlay-dumping-grounds')
+          ? {
+              kind: 'dumping',
+              name: null,
+              restriction: null,
+              regulationUrl: null,
+              ref: null,
+              dumped: strProp(p, 'kind'),
+              info: strProp(p, 'info'),
+            }
+          : nsm
         ? {
             kind: 'nsm',
             name: strProp(p, 'navn'),
@@ -1567,6 +1674,28 @@ export default function OverlayLayers({
             ref: null,
           };
       offerClick(e, CLICK_PRIORITY.restrictedArea, () => onAreaRef.current?.(area));
+    };
+
+    // The airport dot, or anywhere in its no-drone zone; both carry the same fields
+    const airportClick = (e: any) => {
+      const f = e.features?.[0];
+      if (!f || !onAirportRef.current) return;
+      const p = (f.properties || {}) as Record<string, unknown>;
+      const zone = String(f.layer?.id || '').includes('drone-zones');
+      const airport: AirportProps = {
+        name: strProp(p, 'name') || 'Flyplass',
+        icao: strProp(p, 'icao'),
+        iata: strProp(p, 'iata'),
+        town: strProp(p, 'town'),
+        airForce: strProp(p, 'airForce'),
+        droneZone: zone || p.droneZone === true || p.droneZone === 'true',
+        airspace: strProp(p, 'airspace'),
+        contact: strProp(p, 'contact'),
+        ninox: p.ninox === true || p.ninox === 'true',
+      };
+      offerClick(e, zone ? CLICK_PRIORITY.restrictedArea : CLICK_PRIORITY.point, () =>
+        onAirportRef.current?.(airport)
+      );
     };
 
     const cableLayers = [
@@ -1610,7 +1739,15 @@ export default function OverlayLayers({
       for (const lid of portLayers) bindLayerClick(lid, portClick);
       for (const lid of rigLayers) bindLayerClick(lid, rigClick);
       for (const lid of pipelineLayers) bindLayerClick(lid, pipelineClick);
-      for (const lid of ['overlay-nsm-fill', 'overlay-skytefelt-fill']) bindLayerClick(lid, areaClick);
+      for (const lid of [
+        'overlay-nsm-fill',
+        'overlay-skytefelt-fill',
+        'overlay-exercise-areas-fill',
+        'overlay-dumping-grounds-fill',
+      ])
+        bindLayerClick(lid, areaClick);
+      for (const lid of ['overlay-airports-hit', 'overlay-airports-circle', 'overlay-drone-zones-fill'])
+        bindLayerClick(lid, airportClick);
       for (const lid of ['overlay-nodhavner-hit', 'overlay-nodhavner-circle']) bindLayerClick(lid, harbourClick);
     };
 

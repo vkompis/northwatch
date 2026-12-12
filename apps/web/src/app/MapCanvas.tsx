@@ -38,6 +38,7 @@ import {
   type PipelineFeatureProps,
   type RestrictedAreaProps,
   type EmergencyHarbourProps,
+  type AirportProps,
   type NavWarningProps,
   type AlertPolygon,
   type VesselFilterFlags,
@@ -71,6 +72,7 @@ type Props = {
   onPipelineSelect?: (pipeline: PipelineFeatureProps) => void;
   onAreaSelect?: (area: RestrictedAreaProps) => void;
   onHarbourSelect?: (harbour: EmergencyHarbourProps) => void;
+  onAirportSelect?: (airport: AirportProps) => void;
   onRussianPortSelect?: (port: RussianPort) => void;
   onNavWarningSelect?: (warning: NavWarningProps) => void;
   onDeselect?: () => void;
@@ -122,6 +124,7 @@ export default function MapCanvas({
   onPipelineSelect,
   onAreaSelect,
   onHarbourSelect,
+  onAirportSelect,
   onRussianPortSelect,
   onNavWarningSelect,
   onDeselect,
@@ -162,6 +165,7 @@ export default function MapCanvas({
         onPipelineSelect={onPipelineSelect}
         onAreaSelect={onAreaSelect}
         onHarbourSelect={onHarbourSelect}
+        onAirportSelect={onAirportSelect}
         theme={theme}
       />
       <NightLightsLayer visible={overlays['night-lights']} />

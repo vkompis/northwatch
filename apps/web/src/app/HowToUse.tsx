@@ -104,7 +104,8 @@ export default function HowToUse() {
       <h3>Hav, infrastruktur og varsler</h3>
       <p>
         <b>Hav og havbunn</b> har havbunnsrelieff (Kartverkets modell med 50–5 m oppløsning nær
-        Norge), dybdekurver, soner og en lenke til satellittbilder av området du ser på.{' '}
+        Norge), dybdekurver, soner, gamle dumpefelt (mest ammunisjon) og en lenke til
+        satellittbilder av området du ser på.{' '}
         <b>Vær</b> har vind og bølger fra NOAA, nå eller opptil 48 timer frem, og iskanten. Fargen er
         bølgehøyde når bølger er på, ellers vindstyrke. De hvite strekene driver med vinden: jo
         sterkere den blåser, desto raskere, lengre og lysere er de. Med bare bølger på viser små buer
@@ -119,8 +120,9 @@ export default function HowToUse() {
         Russiske militærflyplasser er blå og hærbaser som bygges ut nær Finland og Norge rosa, med
         lenker til de siste satellittbildene.{' '}
         <b>Varsler</b> har NSMs områder med forbud mot foto og andre sensorer, Forsvarets
-        forbudsområder i sjø, navigasjonsvarslene som gjelder nå, og <b>GPS-forstyrrelser</b> fra
-        GPSJam: områder der fly meldte dårlig GPS det siste hele døgnet.
+        forbudsområder i sjø, Forsvarets skyte- og øvingsfelt i sjø (stiplet), flyplassene med
+        Avinors droneforbud 5 km rundt, navigasjonsvarslene som gjelder nå, og{' '}
+        <b>GPS-forstyrrelser</b> fra GPSJam: områder der fly meldte dårlig GPS det siste hele døgnet.
       </p>
 
       <h3>Luft og satellitt</h3>

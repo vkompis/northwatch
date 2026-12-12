@@ -183,11 +183,22 @@ export function SatelliteMarker({ color }: { color: string }) {
 }
 
 /** A faint area with a solid outline, like the warning and interference areas on the map */
-export function AreaMarker({ color, symbol }: { color?: string; symbol?: AreaSymbol }) {
+export function AreaMarker({ color, symbol, dashed = false }: { color?: string; symbol?: AreaSymbol; dashed?: boolean }) {
   const s: AreaSymbol = symbol ?? { fill: color ?? '#94a3b8', fillOpacity: 0.25, line: color ?? '#94a3b8' };
   return (
     <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true">
-      <rect x="1" y="1" width="12" height="10" rx="1.5" fill={s.fill} fillOpacity={s.fillOpacity} stroke={s.line} strokeWidth="1.5" />
+      <rect
+        x="1"
+        y="1"
+        width="12"
+        height="10"
+        rx="1.5"
+        fill={s.fill}
+        fillOpacity={s.fillOpacity}
+        stroke={s.line}
+        strokeWidth="1.5"
+        strokeDasharray={dashed ? '3 2' : undefined}
+      />
     </svg>
   );
 }
