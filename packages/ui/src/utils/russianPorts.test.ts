@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { RUSSIAN_PORTS, russianPortsGeoJSON } from './russianPorts.ts';
+import { RUSSIAN_AIRFIELDS, RUSSIAN_PORTS, russianPortsGeoJSON } from './russianPorts.ts';
 import { copernicusDayUrl, imageryFilter, zoomForMetresPerPixel } from './latestImagery.ts';
 
 // Every port once, inside European Russia, the Caspian, occupied Ukraine or on Svalbard
@@ -27,6 +27,20 @@ import { copernicusDayUrl, imageryFilter, zoomForMetresPerPixel } from './latest
   const gj = russianPortsGeoJSON();
   assert.equal(gj.features.length, RUSSIAN_PORTS.length);
   assert.deepEqual(gj.features[0].geometry.coordinates, [RUSSIAN_PORTS[0].lon, RUSSIAN_PORTS[0].lat]);
+}
+
+// Airfields: each once, in the north or the Baltic, with a region and wide satellite links
+{
+  const ids = [...RUSSIAN_PORTS, ...RUSSIAN_AIRFIELDS].map((p) => p.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const a of RUSSIAN_AIRFIELDS) {
+    assert.equal(a.kind, 'air', a.name);
+    assert.ok(a.lat > 54 && a.lat < 82 && a.lon > 19 && a.lon < 62, `${a.name} is outside the area`);
+    assert.ok(a.region && !a.sea, `${a.name} region`);
+    assert.ok(a.note.endsWith('.'), `${a.name} note`);
+    assert.equal(a.zoom, 12, a.name);
+  }
+  assert.equal(russianPortsGeoJSON(RUSSIAN_AIRFIELDS).features.length, RUSSIAN_AIRFIELDS.length);
 }
 
 // Catalogue filter and browser link for one day

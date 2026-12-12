@@ -9,6 +9,7 @@ import {
   IncidentLayer,
   GpsInterferenceLayer,
   RussianPortsLayer,
+  RUSSIAN_AIRFIELDS,
   type RussianPort,
   AoiDrawLayer,
   type OverlayVisibility,
@@ -128,6 +129,12 @@ export default function MapCanvas({
       />
       <GpsInterferenceLayer visible={overlays['gps-interference']} />
       <RussianPortsLayer visible={overlays['russian-ports']} onSelect={onRussianPortSelect} />
+      <RussianPortsLayer
+        sourceId="russian-airfields"
+        sites={RUSSIAN_AIRFIELDS}
+        visible={overlays['russian-airfields']}
+        onSelect={onRussianPortSelect}
+      />
       <IncidentLayer
         // The feed only has in-force warnings, so "last 30 days" was the same set — one toggle
         showActive={overlays.navwarnings || overlays['navwarnings-30d']}

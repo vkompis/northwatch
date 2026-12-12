@@ -52,6 +52,8 @@ export type OverlayVisibility = {
   'gps-interference': boolean;
   /** Naval bases, oil terminals and trade ports Russia uses in Europe (RussianPortsLayer) */
   'russian-ports': boolean;
+  /** Russian military airfields towards the Barents Sea and the Baltic (RussianPortsLayer) */
+  'russian-airfields': boolean;
   /** All currently in-force Kystverket warnings */
   navwarnings: boolean;
   /** In-force warnings issued within the last 30 days */

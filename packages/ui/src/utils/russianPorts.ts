@@ -6,14 +6,15 @@
  * enough to centre a satellite image.
  */
 
-export type RussianPortKind = 'naval' | 'oil' | 'trade';
+export type RussianPortKind = 'naval' | 'oil' | 'trade' | 'air';
 
 export type RussianPort = {
   id: string;
   name: string;
   lat: number;
   lon: number;
-  sea:
+  /** Sea for ports; airfields give `region` instead */
+  sea?:
     | 'Barentshavet'
     | 'Kvitsjøen'
     | 'Petsjorahavet'
@@ -23,6 +24,8 @@ export type RussianPort = {
     | 'Azovhavet'
     | 'Kaspihavet';
   kind: RussianPortKind;
+  /** Where an inland site lies, shown where ports show their sea */
+  region?: string;
   note: string;
   /** In Ukraine, occupied by Russia */
   occupied?: boolean;
@@ -106,6 +109,7 @@ export const RUSSIAN_PORT_KIND_LABEL: Record<RussianPortKind, string> = {
   naval: 'Marinebase eller verft',
   oil: 'Olje- eller gassterminal',
   trade: 'Handelshavn',
+  air: 'Militærflyplass',
 };
 
 /** Map colours by kind: the military green of the ship markers, oil amber, trade slate */
@@ -113,12 +117,39 @@ export const RUSSIAN_PORT_COLOURS: Record<RussianPortKind, string> = {
   naval: '#4d9a1f',
   oil: '#f59e0b',
   trade: '#94a3b8',
+  air: '#38bdf8',
 };
 
-export function russianPortsGeoJSON() {
+/**
+ * Military airfields Russia flies from towards the Barents Sea, the Norwegian Sea and the
+ * Baltic. Positions from Wikidata (CC0). The satellite links open wide enough for the runways.
+ */
+export const RUSSIAN_AIRFIELDS: RussianPort[] = [
+  // Kola Peninsula
+  { id: 'olenya', name: 'Olenya', lat: 68.1517, lon: 33.47, region: 'Kolahalvøya', kind: 'air', zoom: 12, note: 'Langtrekkende bombefly og maritime patruljefly.' },
+  { id: 'severomorsk-1', name: 'Severomorsk-1', lat: 69.0317, lon: 33.4183, region: 'Kolahalvøya', kind: 'air', zoom: 12, note: 'Nordflåtens hovedflyplass for marineflyvåpenet.' },
+  { id: 'severomorsk-2', name: 'Severomorsk-2', lat: 69.015, lon: 33.2917, region: 'Kolahalvøya', kind: 'air', zoom: 12, note: 'Nordflåtens helikopterbase.' },
+  { id: 'severomorsk-3', name: 'Severomorsk-3', lat: 68.8667, lon: 33.7167, region: 'Kolahalvøya', kind: 'air', zoom: 12, note: 'Base for hangarskipsflyene (Su-33, MiG-29K).' },
+  { id: 'kilpyavr', name: 'Kilpyavr', lat: 69.0967, lon: 32.4083, region: 'Kolahalvøya', kind: 'air', zoom: 12, note: 'Avskjæringsjagerfly (MiG-31).' },
+  { id: 'monchegorsk', name: 'Monchegorsk', lat: 67.9867, lon: 33.0183, region: 'Kolahalvøya', kind: 'air', zoom: 12, note: 'Luftforsvarets flybase.' },
+  { id: 'luostari', name: 'Luostari (Petsjenga)', lat: 69.4, lon: 30.9883, region: 'Kolahalvøya', kind: 'air', zoom: 12, note: 'Hærens flyplass ved Petsjenga, nær norskegrensen.' },
+  // White Sea and inland bases of the Northern Fleet
+  { id: 'lakhta', name: 'Lakhta (Katunino)', lat: 64.3833, lon: 40.7167, region: 'Arkhangelsk', kind: 'air', zoom: 12, note: 'Militær flyplass ved Arkhangelsk.' },
+  { id: 'fedotovo', name: 'Fedotovo (Kipelovo)', lat: 59.1883, lon: 39.1233, region: 'Vologda', kind: 'air', zoom: 12, note: 'Base for Nordflåtens Tu-142 ubåtjaktfly.' },
+  { id: 'besovets', name: 'Besovets (Petrozavodsk)', lat: 61.885, lon: 34.1567, region: 'Karelen', kind: 'air', zoom: 12, note: 'Jagerfly nær finskegrensen.' },
+  // Arctic
+  { id: 'rogachevo', name: 'Rogachevo', lat: 71.6167, lon: 52.4783, region: 'Novaja Semlja', kind: 'air', zoom: 12, note: 'Arktisk flybase på Novaja Semlja.' },
+  { id: 'amderma', name: 'Amderma', lat: 69.7633, lon: 61.5633, region: 'Karahavet', kind: 'air', zoom: 12, note: 'Arktisk flyplass ved Karastredet.' },
+  { id: 'nagurskoye', name: 'Nagurskoye', lat: 80.8023, lon: 47.6694, region: 'Frans Josefs land', kind: 'air', zoom: 12, note: 'Arktisk flybase på Frans Josefs land.' },
+  // Baltic
+  { id: 'chkalovsk', name: 'Chkalovsk', lat: 54.7667, lon: 20.3967, region: 'Kaliningrad', kind: 'air', zoom: 12, note: 'Østersjøflåtens marineflyvåpen.' },
+  { id: 'donskoye', name: 'Donskoye', lat: 54.9349, lon: 19.9825, region: 'Kaliningrad', kind: 'air', zoom: 12, note: 'Østersjøflåtens flyplass.' },
+];
+
+export function russianPortsGeoJSON(sites: RussianPort[] = RUSSIAN_PORTS) {
   return {
     type: 'FeatureCollection' as const,
-    features: RUSSIAN_PORTS.map((p) => ({
+    features: sites.map((p) => ({
       type: 'Feature' as const,
       geometry: { type: 'Point' as const, coordinates: [p.lon, p.lat] },
       properties: { id: p.id, name: p.name, kind: p.kind, occupied: p.occupied ? 1 : 0 },
