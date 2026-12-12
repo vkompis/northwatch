@@ -55,6 +55,21 @@ export default function HowToUse() {
         nettleseren.
       </p>
       <p>
+        <b>Navn og flagg over tid</b> viser navnene og flaggene skipet har sendt på AIS, og eierne i
+        skipsregistrene, fra Global Fishing Watch. Kortet varsler når skipet har byttet flagg eller
+        navn flere ganger på tre år, eller når flagget på AIS ikke stemmer med registeret. Begge er
+        kjente tegn på skyggeflåten. Eiere som ikke er selskaper, vises uten navn. I den publiserte
+        kopien finnes historikken for russiske, sanksjonerte, militære og forskningsskip.{' '}
+        <b>Neste mulige satellittbilder</b> viser når Sentinel og Landsat neste gang passerer over
+        der skipet er.
+      </p>
+      <p>
+        <b>Lag rapport</b> åpner et notat om skipet i en ny fane: funnene, et felt for din egen
+        vurdering med grad av sikkerhet, navn og flagg over tid, listetreff og alle kildene med en
+        vurdering av hvor mye de kan stoles på. Lenkene «Arkiver» lagrer en kopi av kilden i Wayback
+        Machine. Skriv vurderingen og lagre notatet som PDF.
+      </p>
+      <p>
         <b>Mulig AIS-forfalskning</b> markeres bare når skipet melder noe som er fysisk umulig: en
         kurs over 360°, 40 knop eller mer for et laste-, tank-, fiske- eller slepefartøy, posisjoner
         som hopper lenger enn noe skip kan seile, eller flere skip som melder samme posisjon i umulig
@@ -89,7 +104,10 @@ export default function HowToUse() {
       <h3>Hav, infrastruktur og varsler</h3>
       <p>
         <b>Hav og havbunn</b> har havbunnsrelieff (Kartverkets modell med 50–5 m oppløsning nær
-        Norge), dybdekurver, soner, iskanten og en lenke til satellittbilder av området du ser på.{' '}
+        Norge), dybdekurver, soner, iskanten og en lenke til satellittbilder av området du ser på.
+        Under <b>Vær</b> finner du vind og bølger fra NOAA, nå eller opptil 48 timer frem. Fargen er
+        bølgehøyde når bølger er på, ellers vindstyrke, og de hvite strekene driver med vinden. Holder
+        du musen over kartet, ser du verdiene der nede til høyre.{' '}
         <b>Infrastruktur</b> har tele- og strømkabler, rørledninger, plattformer og havner; lagene
         fra sjøkartet dukker opp når du zoomer inn. Russiske havner er farget etter type: grønn for
         marinebase eller verft, oransje for olje- og gassterminal og grå for handelshavn.
@@ -108,6 +126,13 @@ export default function HowToUse() {
         hvite. <b>Strålingsmålinger</b> er STUKs målestasjoner i Finland, også nær Kola: grønn er
         normal bakgrunn, gul over STUKs varslingsnivå.
       </p>
+      <p>
+        <b>Bildesatellitter</b> viser hvor Sentinel-1 (radar), Sentinel-2 og Landsat (optiske) er nå,
+        og stripen de kan ta bilde av de neste 45 minuttene. Klikk et sted i kartet for å se når de
+        neste gang passerer der. En passering betyr ikke at det blir tatt bilde: Sentinel-1 følger en
+        fast opptaksplan, og Sentinel-2 tar bare bilder av land og kystnært farvann. Radaren ser
+        gjennom skyer og mørke, de optiske bare i dagslys.
+      </p>
 
       <h3>Områdevarsler og deling</h3>
       <p>
@@ -123,7 +148,8 @@ export default function HowToUse() {
         <li>Markeringene er et utgangspunkt. Sjekk kilden før du bygger på dem.</li>
         <li>
           Noen kilder (Global Fishing Watch, OpenSanctions, TeleGeography) kan bare brukes
-          ikke-kommersielt. Data fra adsb.lol er under ODbL, og fra FMI under CC BY 4.0.
+          ikke-kommersielt. Data fra adsb.lol er under ODbL, og fra FMI under CC BY 4.0. Satellittbanene
+          kommer fra CelesTrak, og været fra NOAA via PacIOOS.
         </li>
       </ul>
     </div>
