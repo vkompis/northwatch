@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { airportFeatures, droneZoneFeatures } from './fetchAirspace';
+import { airportFeatures, droneZoneFeatures, stationNote } from './fetchAirspace';
 import { parseDumpingGrounds, parseFiringRanges } from './fetchSeaAreas';
 
-// Avinor: only the 5 km zones, contact text without its heading
+// Avinor: only the 5 km zones, and no contact details
 const square = { type: 'Polygon', coordinates: [[[10, 60], [10.1, 60], [10.1, 60.1], [10, 60]]] };
 const zones = droneZoneFeatures({
   features: [
-    { geometry: square, properties: { Zone: '5km', ICAO: 'ENGM', IATA: 'OSL', NAVN: 'Oslo lufthavn, Gardermoen ', CTR_TIZ: 'CTR', KONTAKTDETALJER2: 'Kontaktinformasjon:\nE-post: gm@avinor.no \r\n\r\n• For sivile: ring', TEKST2: 'Denne lufthavnen benytter NINOX DRONE.' } },
+    { geometry: square, properties: { Zone: '5km', ICAO: 'ENGM', IATA: 'OSL', NAVN: 'Oslo lufthavn, Gardermoen ', CTR_TIZ: 'CTR', KONTAKTDETALJER2: 'Kontaktinformasjon:\nTlf: (+47) 11 22 33 44. E-post: gm@avinor.no \r\n\r\n• Foto er forbudt. Ring oss.', TEKST2: 'Denne lufthavnen benytter NINOX DRONE.' } },
     { geometry: square, properties: { Zone: 'Kran', ICAO: 'ENGM' } },
     { geometry: square, properties: { Zone: 'TIZ' } },
     { geometry: null, properties: { Zone: '5km', ICAO: 'ENXX' } },
@@ -18,9 +18,36 @@ assert.deepEqual(zones[0].properties, {
   iata: 'OSL',
   name: 'Oslo lufthavn, Gardermoen',
   airspace: 'CTR',
-  contact: 'E-post: gm@avinor.no\n• For sivile: ring',
+  note: '• Foto er forbudt. Ring oss.',
   ninox: true,
 });
+
+// No contact details at all: only the rules at air force stations, without whom to ask
+assert.equal(stationNote('Tlf: (+47) 67 03 20 31'), null);
+assert.equal(stationNote('Kontakt for oppstart om NINOX-Drone ikke virker.\nE-post: zvsup@avinor.no'), null);
+assert.equal(
+  stationNote(
+    [
+      'Kontakt for oppstart og avsluttet flyging om NINOX-Drone ikke virker.',
+      'Tlf: (+47) 11 22 33 44. E-post: endu.atc@avinor.no',
+      'FOR FLYGING AV DRONE PÅ BARDUFOSS FLYSTASJON:',
+      '• Særskilt tillatelse kreves fra 139 Luftving. Kontakt Wing Ops, Tlf: (+47) 11 22 33 44, e-post: a@mil.no',
+      '• Det er forbudt å fotografere/rette sensorer mot Bardufoss flystasjon.',
+    ].join('\n')
+  ),
+  '• Særskilt tillatelse kreves fra 139 Luftving.\n• Det er forbudt å fotografere/rette sensorer mot Bardufoss flystasjon.'
+);
+assert.equal(
+  stationNote(
+    [
+      'FOR FLYGING AV DRONE PÅ ØRLAND FLYSTASJON:',
+      '• For sivile: særskilt tillatelse kreves fra 132 Luftving. Kontakt Wing Ops.',
+      '• For militært personell: kontakt Wing Ops.',
+      'Kontaktdetaljer: Telefon: 11 22 33 44',
+    ].join('\n')
+  ),
+  '• For sivile: særskilt tillatelse kreves fra 132 Luftving.'
+);
 
 // OurAirports: Norway and Svalbard, with a zone or large/medium
 const csv = [
@@ -34,8 +61,8 @@ const csv = [
 const airports = airportFeatures(
   csv,
   new Map<string, any>([
-    ['ENOL', { name: 'Ørland lufthavn', iata: 'OLA', airspace: 'TIZ', contact: 'Tlf: 1', ninox: false }],
-    ['ENZZ', { name: null, iata: null, airspace: null, contact: null, ninox: true }],
+    ['ENOL', { name: 'Ørland lufthavn', iata: 'OLA', airspace: 'TIZ', note: '• Foto er forbudt.', ninox: false }],
+    ['ENZZ', { name: null, iata: null, airspace: null, note: null, ninox: true }],
   ])
 );
 assert.deepEqual(airports.map((a) => a.properties.icao), ['ENOL', 'ENSB', 'ENZZ']);

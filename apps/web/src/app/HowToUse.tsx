@@ -119,7 +119,7 @@ export default function HowToUse() {
         marinebase eller verft, oransje for olje- og gassterminal og grå for handelshavn.
         Russiske militærflyplasser er blå og hærbaser som bygges ut nær Finland og Norge rosa, med
         lenker til de siste satellittbildene.{' '}
-        <b>Varsler</b> har NSMs områder med forbud mot foto og andre sensorer, Forsvarets
+        <b>Varsler og forbud</b> har NSMs områder med forbud mot foto og andre sensorer, Forsvarets
         forbudsområder i sjø, Forsvarets skyte- og øvingsfelt i sjø (stiplet), flyplassene med
         Avinors droneforbud 5 km rundt, navigasjonsvarslene som gjelder nå, og{' '}
         <b>GPS-forstyrrelser</b> fra GPSJam: områder der fly meldte dårlig GPS det siste hele døgnet.

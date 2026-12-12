@@ -2428,17 +2428,17 @@ body {
   color: var(--sv-ink);
 }
 /*
- * Brand, search and the eight buttons take about 1 300 px. These follow the bar's width, not
+ * Brand, search and the eight buttons take about 1 360 px, more with badges. These follow the bar's width, not
  * the window's, so a card opening on the right moves the buttons down instead of squeezing
  * the status into a column under them. The hint goes first, then the buttons get their own
  * line before they leave the status and its buttons less than one line.
  */
-@container chrome (max-width: 1980px) {
+@container chrome (max-width: 2060px) {
   .chrome-hint {
     display: none;
   }
 }
-@container chrome (max-width: 1760px) {
+@container chrome (max-width: 1820px) {
   .map-menu {
     order: 4;
     flex: 1 1 100%;
@@ -2630,7 +2630,7 @@ body {
 /* Beyond phones, buttons on their own line wrap onto another line instead of scrolling out
    of sight, under a card or off the edge */
 @media (min-width: 720px) {
-  @container chrome (max-width: 1760px) {
+  @container chrome (max-width: 1820px) {
     .map-menu-buttons {
       flex-wrap: wrap;
       row-gap: 6px;

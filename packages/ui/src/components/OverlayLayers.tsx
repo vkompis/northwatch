@@ -830,8 +830,8 @@ export type AirportProps = {
   droneZone: boolean;
   /** CTR (control zone) or TIZ (traffic information zone) */
   airspace: string | null;
-  /** Who to call or mail before flying a drone in the zone */
-  contact: string | null;
+  /** Avinor's rules for drones at an air force station; no contact details */
+  note: string | null;
   /** The tower takes drone requests in the NINOX Drone app */
   ninox: boolean;
 };
@@ -1690,7 +1690,7 @@ export default function OverlayLayers({
         airForce: strProp(p, 'airForce'),
         droneZone: zone || p.droneZone === true || p.droneZone === 'true',
         airspace: strProp(p, 'airspace'),
-        contact: strProp(p, 'contact'),
+        note: strProp(p, 'note'),
         ninox: p.ninox === true || p.ninox === 'true',
       };
       offerClick(e, zone ? CLICK_PRIORITY.restrictedArea : CLICK_PRIORITY.point, () =>

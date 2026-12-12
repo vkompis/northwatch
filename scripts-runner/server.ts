@@ -58,7 +58,7 @@ import {
 import { fetchSodirPipelinesToFile } from './fetchSodirPipelines';
 import { fetchNvePowerCablesToFile, readPowerCablesMeta } from './fetchNvePowerCables';
 import { fetchNodhavnerToFile, readNodhavnerMeta } from './fetchNodhavner';
-import { fetchAirspaceToFile, readAirspaceMeta } from './fetchAirspace';
+import { AIRSPACE_DATA_VERSION, fetchAirspaceToFile, readAirspaceMeta } from './fetchAirspace';
 import { fetchSeaAreasToFile, readSeaAreasMeta } from './fetchSeaAreas';
 import { currentInfraDwell, INFRA_WATCH_RULES, resetInfraWatch, updateInfraWatch } from './infraWatch';
 import {
@@ -3501,7 +3501,8 @@ app.listen(PORT, () => {
       const fetchedAt = Date.parse(meta?.fetchedAt || '');
       return !Number.isFinite(fetchedAt) || Date.now() - fetchedAt > 14 * 24 * 3600e3;
     };
-    if (stale(readAirspaceMeta(OVERLAYS_DIR))) {
+    const airspaceMeta = readAirspaceMeta(OVERLAYS_DIR);
+    if (stale(airspaceMeta) || airspaceMeta?.version !== AIRSPACE_DATA_VERSION) {
       refreshAirspace('startup').catch((e) => console.warn('[airspace] startup failed', e));
     }
     if (stale(readSeaAreasMeta(OVERLAYS_DIR))) {

@@ -1462,7 +1462,7 @@ export default function HomePage() {
     },
     {
       id: 'warnings',
-      label: 'Varsler',
+      label: 'Varsler og forbud',
       icon: MENU_ICONS.warnings,
       // In force right now when navigation warnings are on; otherwise how many layers are on
       badge:
@@ -1476,7 +1476,7 @@ export default function HomePage() {
               overlays['gps-interference'],
             ]),
       tone: navOn && navData ? 'alert' : undefined,
-      title: 'Restriksjoner og varsler',
+      title: 'Varsler og forbud',
       content: (
         <>
             <LayerRow
@@ -2479,11 +2479,11 @@ export default function HomePage() {
                       <span className="v">Søk om tillatelse i appen NINOX Drone</span>
                     </div>
                   )}
-                  {a.contact && (
+                  {a.note && (
                     <div className="row">
-                      <span className="k">Kontakt:</span>
+                      <span className="k">Ved flystasjonen:</span>
                       <span className="v" style={{ whiteSpace: 'pre-line' }}>
-                        {a.contact}
+                        {a.note}
                       </span>
                     </div>
                   )}

@@ -23,7 +23,7 @@ hvert lag.
   flyplasser og hærbaser med lenker til nye satellittbilder.
 - **Luft og satellitt:** militærfly fra adsb.lol, nattlys fra NASA, bildesatellitter fra
   CelesTrak, jordskjelv fra EMSC og strålingsmålinger fra STUK.
-- **Varsler:** NSMs fotoforbud, militære forbudsområder og skyte- og øvingsfelt i sjø,
+- **Varsler og forbud:** NSMs fotoforbud, militære forbudsområder og skyte- og øvingsfelt i sjø,
   flyplasser med Avinors droneforbud, navigasjonsvarsler fra Kystverket og GPS-forstyrrelser fra
   GPSJam.
 

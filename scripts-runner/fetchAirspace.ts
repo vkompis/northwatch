@@ -26,19 +26,36 @@ const AIR_FORCE_STATIONS: Record<string, string> = {
 
 export type AirspaceFetchResult = { ok: boolean; zones?: number; airports?: number; error?: string };
 
+/** Raised when the files change shape, so the server fetches again instead of waiting two weeks */
+export const AIRSPACE_DATA_VERSION = 2;
+
+/**
+ * Avinor's rules for drones at an air force station (the bullet lines in its contact text),
+ * without the sentences that say whom to contact or how. Null for the other airports.
+ */
+export function stationNote(text: string): string | null {
+  const bullets = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith('•'))
+    .map((l) =>
+      l
+        .slice(1)
+        .split(/(?<=\.)\s+/)
+        .filter((sentence) => !/kontakt|tlf|telefon|e-?post|@|\d{2}\s?\d{2}\s?\d{2}\s?\d{2}/i.test(sentence))
+        .join(' ')
+        .trim()
+    )
+    .filter((l) => l && !l.endsWith(':'));
+  return bullets.length ? bullets.map((l) => `• ${l}`).join('\n') : null;
+}
+
 /** The 5 km zones, with what the card needs */
 export function droneZoneFeatures(geojson: any): any[] {
   return (geojson?.features ?? [])
     .filter((f: any) => f?.geometry && f.properties?.Zone === '5km')
     .map((f: any) => {
       const p = f.properties;
-      // One line per line, without the heading or blank lines
-      const contact = String(p.KONTAKTDETALJER2 ?? '')
-        .replace(/^Kontaktinformasjon:\s*/i, '')
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter(Boolean)
-        .join('\n');
       return {
         type: 'Feature',
         geometry: f.geometry,
@@ -48,7 +65,8 @@ export function droneZoneFeatures(geojson: any): any[] {
           name: p.NAVN ? String(p.NAVN).trim() : null,
           // The airspace round the airport: CTR (control zone) or TIZ (traffic information zone)
           airspace: p.CTR_TIZ === 'CTR' || p.CTR_TIZ === 'TIZ' ? p.CTR_TIZ : null,
-          contact: contact || null,
+          // No phone numbers or e-mail addresses, only the rules at air force stations
+          note: stationNote(String(p.KONTAKTDETALJER2 ?? '')),
           ninox: /NINOX/i.test(String(p.TEKST2 ?? '')),
         },
       };
@@ -120,7 +138,7 @@ export function airportFeatures(csv: string, zones: Map<string, any>): any[] {
         airForce: AIR_FORCE_STATIONS[icao] ?? null,
         droneZone: Boolean(zone),
         airspace: zone?.airspace ?? null,
-        contact: zone?.contact ?? null,
+        note: zone?.note ?? null,
         ninox: zone?.ninox ?? false,
       },
     });
@@ -170,7 +188,11 @@ export async function fetchAirspaceToFile(dir: string): Promise<AirspaceFetchRes
     fs.writeFileSync(path.join(dir, AIRPORTS_FILE), JSON.stringify({ type: 'FeatureCollection', features: airports }));
     fs.writeFileSync(
       path.join(dir, META_FILE),
-      JSON.stringify({ fetchedAt: new Date().toISOString(), zones: zones.length, airports: airports.length }, null, 2)
+      JSON.stringify(
+        { fetchedAt: new Date().toISOString(), version: AIRSPACE_DATA_VERSION, zones: zones.length, airports: airports.length },
+        null,
+        2
+      )
     );
     return { ok: true, zones: zones.length, airports: airports.length };
   } catch (e: any) {
