@@ -11,9 +11,11 @@ import {
   isRussianResearchVessel,
   loadImagingSatellites,
   navStatusLabel,
+  MIN_MOVING_KN,
   nextPasses,
   SAT_FAMILY,
   type SatellitePass,
+  type ShipMotion,
   shipTypeLabel,
 } from '@svalmap/ui';
 import { MasterMarker, SANCTION_EDGE, SHADOW_EDGE, SpoofMarker, TriangleMarker, WarningMarker } from './LayerRow';
@@ -267,15 +269,51 @@ function passWhen(iso: string): string {
   return `${dayPart} ${d.toISOString().slice(11, 16)} UTC · om ${h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : `${Math.round(h)} t`}`;
 }
 
-/** The next times a free imaging satellite passes over where the ship is now */
-function SatellitePassesSection({ lon, lat }: { lon: number; lat: number }) {
+function latLonShort(lat: number, lon: number): string {
+  const f = (v: number) => Math.abs(v).toFixed(2).replace('.', ',');
+  return `${f(lat)}° ${lat >= 0 ? 'N' : 'S'} ${f(lon)}° ${lon >= 0 ? 'Ø' : 'V'}`;
+}
+
+/** Dead reckoning only from a fresh signal with a real course and speed (AIS sends 360° and 102.3 kn for "unknown") */
+const MAX_RECKON_AGE_MS = 24 * 3600e3;
+
+function shipMotion(course: number | null, speed: number | null, timestamp: string | null | undefined): ShipMotion | null {
+  const at = timestamp ? Date.parse(timestamp) : NaN;
+  if (course == null || speed == null || Number.isNaN(at)) return null;
+  if (course < 0 || course >= 360 || speed < MIN_MOVING_KN || speed > 50) return null;
+  if (Date.now() - at > MAX_RECKON_AGE_MS) return null;
+  return { courseDeg: course, speedKn: speed, at: new Date(at) };
+}
+
+/**
+ * The next times a free imaging satellite passes over the ship: where it will be if it keeps its
+ * course and speed, or where it lies when it is still
+ */
+function SatellitePassesSection({
+  lon,
+  lat,
+  course,
+  speed,
+  timestamp,
+}: {
+  lon: number;
+  lat: number;
+  course: number | null;
+  speed: number | null;
+  timestamp: string | null | undefined;
+}) {
   const [passes, setPasses] = useState<SatellitePass[] | null | 'error'>(null);
+  // Rounded so small AIS jitter does not redo the sums
+  const courseKey = course == null ? null : Math.round(course);
+  const speedKey = speed == null ? null : Math.round(speed * 10) / 10;
+  const motion = shipMotion(courseKey, speedKey, timestamp);
+  const motionKey = motion ? `${motion.courseDeg}/${motion.speedKn}/${motion.at.getTime()}` : '';
   useEffect(() => {
     let cancelled = false;
     setPasses(null);
     loadImagingSatellites()
       .then((sats) => {
-        if (!cancelled) setPasses(nextPasses(sats, lon, lat, new Date(), 48));
+        if (!cancelled) setPasses(nextPasses(sats, lon, lat, new Date(), 48, 30, motion));
       })
       .catch(() => {
         if (!cancelled) setPasses('error');
@@ -283,7 +321,9 @@ function SatellitePassesSection({ lon, lat }: { lon: number; lat: number }) {
     return () => {
       cancelled = true;
     };
-  }, [lon, lat]);
+    // motion is rebuilt each render; motionKey carries what matters
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lon, lat, motionKey]);
   return (
     <>
       <h3 className="dossier-h">Neste mulige satellittbilder</h3>
@@ -302,14 +342,21 @@ function SatellitePassesSection({ lon, lat }: { lon: number; lat: number }) {
                 <b>{p.name}</b> · {SAT_FAMILY[p.family].kind === 'radar' ? 'radar' : 'optisk'}
                 <br />
                 <span className="sat-when">{passWhen(p.time)}</span>
+                {motion && (
+                  <>
+                    <br />
+                    <span className="sat-when">Skipet da ved {latLonShort(p.lat, p.lon)}</span>
+                  </>
+                )}
               </span>
             </li>
           ))}
         </ul>
       )}
       <p className="dossier-note">
-        Over der skipet er nå. En passering betyr ikke at det blir tatt bilde; Sentinel-1 ser gjennom skyer, de
-        optiske bare i dagslys.
+        {motion
+          ? `Om skipet holder ${String(motion.speedKn).replace('.', ',')} kn og kurs ${motion.courseDeg}° fra siste signal.`
+          : 'Der skipet ligger nå.'}
       </p>
     </>
   );
@@ -756,7 +803,13 @@ export default function VesselDossier({
       <IdentitySection key={`identity-${v.mmsi}`} data={identity} />
 
       {hasPos && !v.lastSeenOnly && (
-        <SatellitePassesSection lon={Number((v.lon as number).toFixed(2))} lat={Number((v.lat as number).toFixed(2))} />
+        <SatellitePassesSection
+          lon={Number((v.lon as number).toFixed(3))}
+          lat={Number((v.lat as number).toFixed(3))}
+          course={course}
+          speed={speed}
+          timestamp={v.timestamp}
+        />
       )}
 
       <h3 className="dossier-h">Lister</h3>

@@ -57,7 +57,15 @@ export { default as RadiationLayer } from './components/RadiationLayer';
 export { default as WeatherLayer, type WeatherReadout, type WeatherAt, type WeatherShown } from './components/WeatherLayer';
 export { WEATHER_STEPS, WIND_RAMP, WAVE_RAMP, rampCss, trackWeatherGrid, type WeatherStep, type WeatherGridSpec } from './utils/weather';
 export { default as SatelliteLayer, SATELLITE_TRACK_MINUTES, passListHtml } from './components/SatelliteLayer';
-export { SAT_FAMILY, loadImagingSatellites, nextPasses, type Pass as SatellitePass, type ImagingSat } from './utils/satellites';
+export {
+  SAT_FAMILY,
+  MIN_MOVING_KN,
+  loadImagingSatellites,
+  nextPasses,
+  type Pass as SatellitePass,
+  type ImagingSat,
+  type Motion as ShipMotion,
+} from './utils/satellites';
 export { SEISMIC_DAYS } from './utils/seismic';
 export { RADIATION_ALARM } from './utils/radiation';
 export { nightLightsDay, NIGHT_LIGHT_BOUNDS } from './utils/nightLights';

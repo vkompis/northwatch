@@ -120,6 +120,32 @@ export function destination(lon: number, lat: number, bearingDeg: number, km: nu
   return [λ2 / rad, φ2 / rad];
 }
 
+/** The point `km` away on a constant compass course (a rhumb line), as a ship steers */
+export function rhumbDestination(lon: number, lat: number, courseDeg: number, km: number): [number, number] {
+  const d = km / R;
+  const θ = courseDeg * rad;
+  const φ1 = lat * rad;
+  const Δφ = d * Math.cos(θ);
+  const φ2 = Math.max(-89.9 * rad, Math.min(89.9 * rad, φ1 + Δφ));
+  const Δψ = Math.log(Math.tan(Math.PI / 4 + φ2 / 2) / Math.tan(Math.PI / 4 + φ1 / 2));
+  const q = Math.abs(Δψ) > 1e-12 ? (φ2 - φ1) / Δψ : Math.cos(φ1);
+  const λ2 = lon * rad + (d * Math.sin(θ)) / q;
+  return [((λ2 / rad + 540) % 360) - 180, φ2 / rad];
+}
+
+/** A ship's course and speed from one AIS position, to work out where it will be */
+export type Motion = { courseDeg: number; speedKn: number; at: Date };
+
+/** Where the ship is at time `t` if it keeps its course and speed (dead reckoning) */
+export function deadReckon(lon: number, lat: number, motion: Motion | null, t: number): [number, number] {
+  if (!motion || !(motion.speedKn >= MIN_MOVING_KN)) return [lon, lat];
+  const km = (motion.speedKn * 1.852 * (t - motion.at.getTime())) / 3600e3;
+  return rhumbDestination(lon, lat, motion.courseDeg, km);
+}
+
+/** Slower than this the ship is lying still, as far as a satellite image cares */
+export const MIN_MOVING_KN = 0.5;
+
 /** Longitudes made continuous (may pass ±180), so a line across the date line draws straight */
 function unwrap(points: [number, number][]): [number, number][] {
   const out: [number, number][] = [];
@@ -185,6 +211,9 @@ export type Pass = {
   crossKm: number;
   /** Optical only: the sun's height at the point then */
   sunDeg: number | null;
+  /** Where the point is then: moved along its course when it is a ship under way */
+  lon: number;
+  lat: number;
 };
 
 /** The optical satellites need the sun this high to see anything */
@@ -192,14 +221,25 @@ const MIN_SUN_DEG = 5;
 
 /**
  * Times in the next `hours` when the point lies in a satellite's swath. Sampled every
- * `stepSec`; each closest approach is then found to within a few seconds.
+ * `stepSec`; each closest approach is then found to within a few seconds. With `motion` the
+ * point is a ship that keeps its course and speed from (lon, lat) at `motion.at`.
  */
-export function nextPasses(sats: ImagingSat[], lon: number, lat: number, from: Date, hours = 48, stepSec = 30): Pass[] {
+export function nextPasses(
+  sats: ImagingSat[],
+  lon: number,
+  lat: number,
+  from: Date,
+  hours = 48,
+  stepSec = 30,
+  motion: Motion | null = null,
+): Pass[] {
   const out: Pass[] = [];
   const t0 = from.getTime();
+  const where = (t: number) => deadReckon(lon, lat, motion, t);
   const dist = (sat: ImagingSat, t: number) => {
     const p = subPoint(sat, new Date(t));
-    return p ? distanceKm(lon, lat, p.lon, p.lat) : Infinity;
+    const [x, y] = where(t);
+    return p ? distanceKm(x, y, p.lon, p.lat) : Infinity;
   };
   for (const sat of sats) {
     const fam = SAT_FAMILY[sat.family];
@@ -222,14 +262,15 @@ export function nextPasses(sats: ImagingSat[], lon: number, lat: number, from: D
         const here = subPoint(sat, new Date(best));
         const ahead = subPoint(sat, new Date(best + 10_000));
         if (here && ahead) {
+          const [px, py] = where(best);
           const heading = bearing(here.lon, here.lat, ahead.lon, ahead.lat);
-          const toPoint = bearing(here.lon, here.lat, lon, lat);
+          const toPoint = bearing(here.lon, here.lat, px, py);
           const side = Math.sin((toPoint - heading) * rad) >= 0 ? 1 : -1;
           const crossKm = side * bestD;
-          const sunDeg = fam.kind === 'optical' ? sunElevation(lon, lat, new Date(best)) : null;
+          const sunDeg = fam.kind === 'optical' ? sunElevation(px, py, new Date(best)) : null;
           const inSwath = crossKm >= fam.swathKm[0] && crossKm <= fam.swathKm[1];
           if (inSwath && (sunDeg == null || sunDeg >= MIN_SUN_DEG) && best >= t0) {
-            out.push({ name: sat.name, family: sat.family, time: new Date(best).toISOString(), crossKm, sunDeg });
+            out.push({ name: sat.name, family: sat.family, time: new Date(best).toISOString(), crossKm, sunDeg, lon: px, lat: py });
           }
         }
       }

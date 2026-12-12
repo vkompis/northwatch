@@ -61,7 +61,7 @@ export default function HowToUse() {
         kjente tegn på skyggeflåten. Eiere som ikke er selskaper, vises uten navn. I den publiserte
         kopien finnes historikken for russiske, sanksjonerte, militære og forskningsskip.{' '}
         <b>Neste mulige satellittbilder</b> viser når Sentinel og Landsat neste gang passerer over
-        der skipet er.
+        skipet, regnet ut der det vil være om det holder kurs og fart fra siste signal.
       </p>
       <p>
         <b>Lag rapport</b> åpner en kort rapport om skipet i en ny fane: hovedfunnene, identitet og
