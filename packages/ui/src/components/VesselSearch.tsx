@@ -34,6 +34,8 @@ type Props = {
   onSelect: (hit: VesselSearchHit) => void;
   /** A 9-digit MMSI with no AIS match — open it anyway (sanctions lookup, history). */
   onOpenMmsi?: (mmsi: string) => void;
+  /** Search the ships already loaded instead of the server (the published copy has no API) */
+  localSearch?: (query: string) => VesselSearchHit[];
   className?: string;
 };
 
@@ -46,7 +48,7 @@ function ageLabel(ts?: string | null): string {
   return h < 48 ? `for ${h} t siden` : `for ${Math.round(h / 24)} d siden`;
 }
 
-export default function VesselSearch({ apiBase, onSelect, onOpenMmsi, className = '' }: Props) {
+export default function VesselSearch({ apiBase, onSelect, onOpenMmsi, localSearch, className = '' }: Props) {
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<VesselSearchHit[]>([]);
   const [open, setOpen] = useState(false);
@@ -74,12 +76,17 @@ export default function VesselSearch({ apiBase, onSelect, onOpenMmsi, className 
       latestQuery.current = trimmed;
       setLoading(true);
       try {
-        const { data } = await axios.get(`${apiBase}/api/vessels/search`, {
-          params: { q: trimmed },
-          timeout: 15000,
-        });
-        if (latestQuery.current !== trimmed) return;
-        const results: VesselSearchHit[] = Array.isArray(data?.results) ? data.results : [];
+        let results: VesselSearchHit[];
+        if (localSearch) {
+          results = localSearch(trimmed);
+        } else {
+          const { data } = await axios.get(`${apiBase}/api/vessels/search`, {
+            params: { q: trimmed },
+            timeout: 15000,
+          });
+          if (latestQuery.current !== trimmed) return;
+          results = Array.isArray(data?.results) ? data.results : [];
+        }
         setHits(results);
         setActive(0);
         if (enterPending.current && results[0]) {
@@ -94,7 +101,7 @@ export default function VesselSearch({ apiBase, onSelect, onOpenMmsi, className 
         if (latestQuery.current === trimmed) setLoading(false);
       }
     },
-    [apiBase]
+    [apiBase, localSearch]
   );
 
   useEffect(() => {

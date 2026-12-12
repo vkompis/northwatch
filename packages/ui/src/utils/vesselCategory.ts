@@ -46,11 +46,38 @@ const CHINA_ISO = new Set(['cn', 'hk', 'mo']);
  * report it. Navy ships that use it are on the MMSI list (militaryFlag) and stay military.
  */
 const MILITARY_TYPE_CODES = new Set([35, 55]);
-const MILITARY_TYPE_LABELS = new Set(['military ops', 'law enforcement']);
 
 export function isMilitaryShipType(shipType: unknown): boolean {
   if (typeof shipType === 'number') return MILITARY_TYPE_CODES.has(shipType);
-  return MILITARY_TYPE_LABELS.has(String(shipType ?? '').trim().toLowerCase());
+  const s = String(shipType ?? '').trim().toLowerCase();
+  if (/^\d+$/.test(s)) return MILITARY_TYPE_CODES.has(Number(s));
+  // "Military ops", "Law enforcement", and whatever other feeds call them
+  return s.includes('military') || s.includes('law enforcement');
+}
+
+/** Norwegian navy, coast guard, home guard, police and governor names */
+const NORWEGIAN_STATE_NAME = /^(KNM|HNOMS|KV|NOCGV)\b|\bHPB ?\d|^HS[- ]?\d|POLITI|SYSSEL|KYSTVAKT/;
+
+/** Norwegian state vessels whose names do not say so, checked one by one */
+const NORWEGIAN_STATE_MMSI = new Set([
+  '257036200', // HAUK: the navy's 12 m patrol boat in Rogaland
+  '257012200', // HD2 VIKEN: at Haakonsvern naval base
+  '257087200', // POSEIDON: at Haakonsvern naval base
+  '257095200', // SLURPEN II: at Haakonsvern naval base
+  '259015040', // SOR VEST 1: Sør-Vest police district, next to POLITIBATEN TYR
+]);
+
+/**
+ * A navy, coast guard or police vessel. AIS types 35 and 55 are set on board, and in Norway,
+ * where the map shows every ship, small private boats, passenger boats and guard ships pick
+ * them too (ROLF TOMMY, RANDOYSUND, ASPER AGATHA). So a Norwegian ship needs a name that says
+ * what it is or to be on the list above; a foreign one needs only the type.
+ */
+export function isStateVessel(mmsi: unknown, name: unknown, shipType: unknown): boolean {
+  if (!isMilitaryShipType(shipType)) return false;
+  if (mmsiFlagCountry(mmsi) !== 'norway') return true;
+  const n = String(name ?? '').toUpperCase().replace(/\s+/g, ' ').trim();
+  return NORWEGIAN_STATE_NAME.test(n) || NORWEGIAN_STATE_MMSI.has(String(mmsi ?? ''));
 }
 
 function midOf(mmsi: unknown): number {
@@ -74,10 +101,13 @@ export function mmsiCategory(
   mmsi: unknown,
   shipType?: unknown,
   imo?: unknown,
-  militaryFlag?: unknown
+  militaryFlag?: unknown,
+  name?: unknown
 ): VesselCategory {
   if (isRussianResearchVessel(mmsi, imo)) return 'research';
-  if (militaryFlag === true || militaryFlag === 1 || isMilitaryShipType(shipType)) {
+  // The server's flag decides when it is there; otherwise the same rule from the AIS type and name
+  const known = typeof militaryFlag === 'boolean' || militaryFlag === 0 || militaryFlag === 1;
+  if (known ? militaryFlag === true || militaryFlag === 1 : isStateVessel(mmsi, name, shipType)) {
     return 'military';
   }
   return mmsiFlagCountry(mmsi);

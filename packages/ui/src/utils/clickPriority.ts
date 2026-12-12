@@ -17,6 +17,8 @@ export const CLICK_PRIORITY = {
   oldPipeline: 30,
   /** Anywhere inside a warning's area */
   warningArea: 20,
+  /** Anywhere inside an NSM or military restricted area */
+  restrictedArea: 15,
   /** Nothing else hit while the satellite layer is on: the next passes over that spot */
   satellitePasses: 5,
   /** Nothing hit: close the card */

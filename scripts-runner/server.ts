@@ -28,6 +28,7 @@ import {
   inWatchArea,
 } from './aisstreamClient';
 import { isRussianResearchVessel, RUSSIAN_RESEARCH_VESSELS } from './russianResearchVessels';
+import { isStateVessel } from '../packages/ui/src/utils/vesselCategory';
 import { dataSource } from './paths';
 import { getGpsInterference } from './gpsJam';
 import { getMilitaryAircraft } from './militaryAircraft';
@@ -1405,13 +1406,6 @@ function inNorthAtlanticBox(lon: number, lat: number): boolean {
   return inWatchArea(lat, lon);
 }
 
-function isMilitaryShipType(shipType: any): boolean {
-  const n = Number(shipType);
-  if (n === 35 || n === 55) return true;
-  const s = String(shipType || '').toLowerCase();
-  return s.includes('military') || s.includes('law enforcement');
-}
-
 function isFishingShipType(shipType: any): boolean {
   const n = Number(shipType);
   if (n === 30) return true;
@@ -1439,8 +1433,9 @@ function shouldIncludeVessel(opts: {
   imo: string | null;
   shipType: any;
   lengthM: number | null;
+  name?: string | null;
 }): { include: boolean; inSvalbard: boolean } {
-  const { lon, lat, mmsi, imo, shipType, lengthM } = opts;
+  const { lon, lat, mmsi, imo, shipType, lengthM, name } = opts;
 
   // Cheap bbox gate before expensive EEZ polygon tests
   const maybeSvalbard = (() => {
@@ -1486,7 +1481,7 @@ function shouldIncludeVessel(opts: {
     SHADOWFLEET_MMSI.has(mmsi) ||
     SHADOW_TEST_SET.has(mmsi) ||
     (!!imo && SHADOWFLEET_IMO.has(imo));
-  const isMilitary = isMilitaryShipType(shipType) || MILITARY_MMSI.has(mmsi);
+  const isMilitary = isStateVessel(mmsi, name, shipType) || MILITARY_MMSI.has(mmsi);
   const isGurListed = !!imo && GUR_LISTED_IMO.has(imo);
   return {
     include: isRussian || isResearch || isSanctioned || isShadow || isMilitary || isGurListed,
@@ -1540,6 +1535,7 @@ function normalizeLiveVessel(input: {
       imo: imoStr || null,
       shipType: shipTypeRaw ?? shipType,
       lengthM: input.lengthM ?? null,
+      name: input.vessel_name || staticInfoByMmsi[mmsiStr]?.vessel_name || null,
     });
     if (!decision.include) return null;
   }
@@ -1575,7 +1571,9 @@ function normalizeLiveVessel(input: {
       !!imoStr &&
       SANCTIONED_MASTER_IMO.has(imoStr) &&
       !(SANCTIONED_MMSI.has(mmsiStr) || isEuSanctioned),
-    military: isMilitaryShipType(shipTypeRaw ?? shipType) || MILITARY_MMSI.has(mmsiStr),
+    military:
+      isStateVessel(mmsiStr, input.vessel_name || staticInfoByMmsi[mmsiStr]?.vessel_name, shipTypeRaw ?? shipType) ||
+      MILITARY_MMSI.has(mmsiStr),
     research: isRussianResearchVessel(mmsiStr, imoStr || null),
     eta: formatEta(input.eta),
     source: input.source || 'unknown',

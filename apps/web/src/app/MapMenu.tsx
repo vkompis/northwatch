@@ -67,6 +67,9 @@ export const MENU_ICONS = {
  * Layer menus along the top of the map: one button per group, its panel drops down
  * under it. One panel at a time; Escape or a click outside closes it.
  */
+/** .map-menu-panel in globals.css: 330 px wide plus 18 px padding and a 1 px border each side */
+const PANEL_WIDTH = 368;
+
 export default function MapMenu({
   items,
   open,
@@ -98,8 +101,11 @@ export default function MapMenu({
 
   const toggle = (id: MapMenuId, button: HTMLButtonElement) => {
     if (open === id) return onOpenChange(null);
-    // Panel sits under its button; the button row may be scrolled sideways on a phone
-    setPanelLeft(button.offsetLeft - (buttonsRef.current?.scrollLeft || 0));
+    // Panel sits under its button; the button row may be scrolled sideways on a phone. It stays
+    // inside the bar, which ends where an open card starts
+    const left = button.offsetLeft - (buttonsRef.current?.scrollLeft || 0);
+    const room = (navRef.current?.clientWidth ?? Infinity) - PANEL_WIDTH;
+    setPanelLeft(Math.max(0, Math.min(left, room)));
     onOpenChange(id);
   };
 

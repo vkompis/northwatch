@@ -12,6 +12,7 @@ import type {
   PortFeatureProps,
   RigFeatureProps,
   PipelineFeatureProps,
+  RestrictedAreaProps,
   NavWarningProps,
   AreaAlertRule,
   VesselFilterFlags,
@@ -25,7 +26,8 @@ import {
   VesselSearch,
   WatchlistPanel,
   LiveIncidentsPanel,
-  DEFAULT_VESSEL_FILTERS,
+  INITIAL_VESSEL_FILTERS,
+  searchLoadedVessels,
   SAR_MATCHED_FLAG_OPTIONS,
   mmsiCategory,
   mmsiFlagCountry,
@@ -199,6 +201,7 @@ type DetailSelection =
   | { kind: 'port'; port: PortFeatureProps }
   | { kind: 'rig'; rig: RigFeatureProps }
   | { kind: 'pipeline'; pipeline: PipelineFeatureProps }
+  | { kind: 'area'; area: RestrictedAreaProps }
   | { kind: 'navwarning'; warning: NavWarningProps }
   | { kind: 'ruport'; port: RussianPort };
 
@@ -226,7 +229,33 @@ function formatWhen(iso: string | null | undefined) {
   if (!iso) return 'Ukjent';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('nb-NO');
+  // A bare date, or midnight in Norway (Sodir stores 2026-02-19T23:00Z), is a day, not a moment
+  const osloTime = d.toLocaleTimeString('nb-NO', { timeZone: 'Europe/Oslo', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso) || osloTime === '00:00:00') {
+    return d.toLocaleDateString('nb-NO', { timeZone: 'Europe/Oslo' });
+  }
+  return d.toLocaleString('nb-NO', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+/** Sodir's English pipeline words in Norwegian; anything else as it is */
+const PIPELINE_WORDS_NB: Record<string, string> = {
+  GAS: 'Gass',
+  OIL: 'Olje',
+  CONDENSATE: 'Kondensat',
+  'CO2 INJECTION': 'CO₂-injeksjon',
+  'OIL/GAS': 'Olje og gass',
+  MULTIPHASE: 'Flerfase',
+  WATER: 'Vann',
+  'WATER INJECTION': 'Vanninjeksjon',
+  'IN SERVICE': 'I drift',
+  DECOMMISSIONED: 'Tatt ut av drift',
+  'ABANDONED IN PLACE': 'Forlatt på stedet',
+  INSTALLATION: 'Under bygging',
+  'NOT IN USE': 'Ikke i bruk',
+  REMOVED: 'Fjernet',
+};
+function pipelineWord(s: string | null): string | null {
+  return s ? PIPELINE_WORDS_NB[s.trim().toUpperCase()] ?? s : null;
 }
 
 export default function HomePage() {
@@ -252,7 +281,7 @@ export default function HomePage() {
   const [draftRing, setDraftRing] = useState<number[][]>([]);
   const [alertRules, setAlertRules] = useState<AreaAlertRule[]>([]);
   const [alertsExpanded, setAlertsExpanded] = useState(false);
-  const [vesselFilters, setVesselFilters] = useState<VesselFilterFlags>(DEFAULT_VESSEL_FILTERS);
+  const [vesselFilters, setVesselFilters] = useState<VesselFilterFlags>(INITIAL_VESSEL_FILTERS);
   const [trackDays, setTrackDays] = useState(1);
   /** The ship the dossier was last opened for; a different one starts on 24 h again */
   const openedMmsiRef = useRef<string | null>(null);
@@ -521,6 +550,11 @@ export default function HomePage() {
     setDetailDrawerOpen(true);
     setAlertsExpanded(false);
   };
+  const openArea = (area: RestrictedAreaProps) => {
+    setSelection({ kind: 'area', area });
+    setDetailDrawerOpen(true);
+    setAlertsExpanded(false);
+  };
   const openRussianPort = (port: RussianPort) => {
     setSelection({ kind: 'ruport', port });
     setDetailDrawerOpen(true);
@@ -592,7 +626,7 @@ export default function HomePage() {
       const shipType = opts?.shipType || null;
       const category = opts?.research
         ? 'research'
-        : mmsiCategory(id, shipType, imo, opts?.military);
+        : mmsiCategory(id, shipType, imo, opts?.military, opts?.name);
       // Keep pending so the stub upgrades when the vessel appears live
       startOnLastDay(id);
       setPendingMmsi(id);
@@ -812,6 +846,9 @@ export default function HomePage() {
       gfw.sarUnmatched ||
       gfw.sarMatched;
 
+  // The published copy has no search API: search the ships it loaded
+  const searchLoaded = useCallback((q: string) => searchLoadedVessels(liveVessels, q), [liveVessels]);
+
   const watchlistMmsis = useMemo(
     () => new Set(watchlist.entries.map((e) => String(e.mmsi))),
     [watchlist.entries]
@@ -820,7 +857,13 @@ export default function HomePage() {
   const statusLabel = useMemo(() => {
     if (aisStatus.error) return 'AIS-feil';
     if (aisStatus.lastUpdate) {
-      const count = `${aisStatus.vesselCount} fartøy`;
+      // Shown of all received, so the header and the Skip menu agree when a filter is on
+      const total = liveVessels.length;
+      const n = (x: number) => x.toLocaleString('nb-NO');
+      const count =
+        total && aisStatus.vesselCount < total
+          ? `${n(aisStatus.vesselCount)} av ${n(total)} fartøy`
+          : `${n(aisStatus.vesselCount)} fartøy`;
       if (SNAPSHOT_AT) {
         // No year: the snapshot is at most hours old, and the short form keeps the phone header on one line
         const at = new Date(SNAPSHOT_AT).toLocaleString('nb-NO', {
@@ -834,7 +877,7 @@ export default function HomePage() {
       return `${count} · ${new Date(aisStatus.lastUpdate).toLocaleTimeString('nb-NO')}`;
     }
     return 'Laster skip…';
-  }, [aisStatus]);
+  }, [aisStatus, liveVessels.length]);
 
   const freshnessHint = useMemo(() => {
     if (SNAPSHOT_MODE) return 'Last inn siden på nytt for nyere data';
@@ -865,8 +908,12 @@ export default function HomePage() {
       content: (
         <>
             <LayerRow
-              label="Skip i sanntid"
-              sub="AISStream, BarentsWatch, Digitraffic · hvert 2. min"
+              label={SNAPSHOT_MODE ? 'Skip' : 'Skip i sanntid'}
+              sub={
+                SNAPSHOT_MODE
+                  ? 'AISStream, BarentsWatch, Digitraffic · ny kopi hver halvtime'
+                  : 'AISStream, BarentsWatch, Digitraffic · hvert 2. min'
+              }
               count={liveVessels.length || null}
               checked={shipsVisible}
               onChange={setShipsVisible}
@@ -911,7 +958,7 @@ export default function HomePage() {
 
             <button
               type="button"
-              className={`disclaimer-toggle ${coverageOpen ? 'open' : ''}`}
+              className={`disclaimer-toggle coverage-toggle ${coverageOpen ? 'open' : ''}`}
               onClick={() => setCoverageOpen((v) => !v)}
               aria-expanded={coverageOpen}
             >
@@ -1042,7 +1089,7 @@ export default function HomePage() {
               </div>
             )}
             <p className="panel-note">
-              Fishing Watch-hendelsene gjelder russiske og sanksjonerte fartøy og skyggeflåten.
+              Global Fishing Watch-hendelsene gjelder russiske og sanksjonerte fartøy og skyggeflåten.
               Radar dekker de norske sonene.
             </p>
             <div className="panel-kicker">Vanlig trafikk · EMODnet, snitt for {VESSEL_DENSITY_YEAR}</div>
@@ -1137,7 +1184,7 @@ export default function HomePage() {
             />
             <LayerRow
               label="Bølger"
-              sub="NOAA WAVEWATCH III · høyde og retning, til 77,5° N"
+              sub="NOAA WAVEWATCH III · høyde og retning, til 77,5° N"
               marker={<RampMarker ramp={WAVE_RAMP} />}
               checked={overlays.waves}
               onChange={(on) => setOverlay('waves', on)}
@@ -1378,11 +1425,15 @@ export default function HomePage() {
         <>
             <LayerRow
               label="NSM-restriksjoner"
+              sub="NSM · forbud mot foto og andre sensorer"
+              marker={<AreaMarker color={overlayLineSymbol('nsm', theme).color} />}
               checked={overlays.nsm}
               onChange={(on) => setOverlay('nsm', on)}
             />
             <LayerRow
-              label="Skytefelt"
+              label="Militære forbudsområder"
+              sub="Forsvarsdepartementet · ingen adgang, ankring, dykking eller fiske"
+              marker={<AreaMarker color={overlayLineSymbol('skytefelt', theme).color} />}
               checked={overlays.skytefelt}
               onChange={(on) => setOverlay('skytefelt', on)}
             />
@@ -1442,34 +1493,33 @@ export default function HomePage() {
     >
       <header className="app-chrome" aria-label="NorthWatch status">
         <div className="brand">NorthWatch</div>
-        {!SNAPSHOT_MODE && (
-          <VesselSearch
-            apiBase={apiBase}
-            onSelect={(hit) =>
-              openVesselByMmsi(hit.mmsi, {
-                name: hit.vessel_name || hit.name,
-                imo: hit.imo,
-                shipType: hit.shipType,
-                sanctioned: hit.sanctioned,
-                shadowfleet: hit.shadowfleet,
-                sanctionedMaster: hit.sanctionedMaster,
-                spoofing: hit.spoofing,
-                military: hit.military,
-                research: hit.research,
-                lon: hit.lon,
-                lat: hit.lat,
-                speed: hit.speed,
-                course: hit.course,
-                heading: hit.heading,
-                status: hit.status,
-                destination: hit.destination,
-                eta: hit.eta,
-                timestamp: hit.timestamp,
-              })
-            }
-            onOpenMmsi={(mmsi) => openVesselByMmsi(mmsi)}
-          />
-        )}
+        <VesselSearch
+          apiBase={apiBase}
+          localSearch={SNAPSHOT_MODE ? searchLoaded : undefined}
+          onSelect={(hit) =>
+            openVesselByMmsi(hit.mmsi, {
+              name: hit.vessel_name || hit.name,
+              imo: hit.imo,
+              shipType: hit.shipType,
+              sanctioned: hit.sanctioned,
+              shadowfleet: hit.shadowfleet,
+              sanctionedMaster: hit.sanctionedMaster,
+              spoofing: hit.spoofing,
+              military: hit.military,
+              research: hit.research,
+              lon: hit.lon,
+              lat: hit.lat,
+              speed: hit.speed,
+              course: hit.course,
+              heading: hit.heading,
+              status: hit.status,
+              destination: hit.destination,
+              eta: hit.eta,
+              timestamp: hit.timestamp,
+            })
+          }
+          onOpenMmsi={(mmsi) => openVesselByMmsi(mmsi)}
+        />
         <MapMenu items={menuItems} open={menuOpen} onOpenChange={setMenuOpen} />
         <div className="chrome-meta">
           <span
@@ -1599,6 +1649,7 @@ export default function HomePage() {
           onPortSelect={drawingAoi ? undefined : openPort}
           onRigSelect={drawingAoi ? undefined : openRig}
           onPipelineSelect={drawingAoi ? undefined : openPipeline}
+          onAreaSelect={drawingAoi ? undefined : openArea}
           onRussianPortSelect={drawingAoi ? undefined : openRussianPort}
           onNavWarningSelect={drawingAoi ? undefined : openNavWarning}
           onDeselect={closeDetail}
@@ -2087,8 +2138,8 @@ export default function HomePage() {
             const p = selection.pipeline;
             const rows: [string, string | null][] = [
               ['Status', p.inUse ? 'I bruk' : 'Ikke i bruk'],
-              ['Medium', p.medium],
-              ['Fase', p.phase],
+              ['Medium', pipelineWord(p.medium)],
+              ['Fase', pipelineWord(p.phase)],
               ['Karttype', p.source === 'geonorge' ? p.chartType : null],
               ['Operatør', p.operator],
               ['Tilhører', p.belongsTo],
@@ -2111,8 +2162,12 @@ export default function HomePage() {
                 <div className="head" data-kicker="Rørledning" style={{ ['--kind' as string]: headBg } as React.CSSProperties}>
                   {p.name}
                   <div className="country" style={{ marginTop: 6 }}>
-                    {p.inUse ? 'Petroleumsrørledning' : 'Rørledning fra sjøkart · ikke i bruk'}
-                    {p.medium ? ` · ${p.medium}` : ''}
+                    {p.inUse
+                      ? 'Petroleumsrørledning'
+                      : p.source === 'sodir'
+                        ? 'Petroleumsrørledning · ikke i bruk'
+                        : 'Rørledning fra sjøkart · ikke i bruk'}
+                    {p.medium ? ` · ${pipelineWord(p.medium)}` : ''}
                   </div>
                 </div>
                 <div className="body">
@@ -2140,6 +2195,48 @@ export default function HomePage() {
                     {p.source === 'sodir'
                       ? 'Kilde: Sodir FactMaps'
                       : 'Kilde: GeoNorge (sjøkart, ikke i bruk)'}
+                  </div>
+                </div>
+              </>
+            );
+          })()}
+          {selection?.kind === 'area' && (() => {
+            const a = selection.area;
+            const nsm = a.kind === 'nsm';
+            return (
+              <>
+                <div
+                  className="head"
+                  data-kicker={nsm ? 'NSM-restriksjon' : 'Militært forbudsområde'}
+                  style={{ ['--kind' as string]: nsm ? '#ef4444' : '#eab308' } as React.CSSProperties}
+                >
+                  {a.name || (nsm ? 'Område med restriksjoner' : 'Forbudsområde')}
+                  <div className="country" style={{ marginTop: 6 }}>
+                    {nsm ? 'Nasjonal sikkerhetsmyndighet' : 'Forsvarsdepartementet'}
+                  </div>
+                </div>
+                <div className="body">
+                  {a.restriction && (
+                    <div className="row">
+                      <span className="k">Forbudt:</span>
+                      <span className="v">{a.restriction}</span>
+                    </div>
+                  )}
+                  {a.ref && (
+                    <div className="row">
+                      <span className="k">Ref.nr.:</span>
+                      <span className="v">{a.ref}</span>
+                    </div>
+                  )}
+                  {a.regulationUrl && (
+                    <div className="row">
+                      <a className="panel-link" href={a.regulationUrl} target="_blank" rel="noreferrer">
+                        Forskriften på Lovdata ↗
+                      </a>
+                    </div>
+                  )}
+                  <div className="row muted">
+                    {nsm ? 'Kilde: NSM' : 'Kilde: Geonorge (militære forbudsområder, Sjøforsvaret)'}
                   </div>
                 </div>
               </>
@@ -2332,6 +2429,9 @@ export default function HomePage() {
               overlays.bathymetry ||
               overlays.navwarnings ||
               overlays['navwarnings-30d'] ||
+              overlays.nsm ||
+              overlays.skytefelt ||
+              overlays['gps-interference'] ||
               overlays['cables-telegeography'] ||
               overlays.cables ||
               overlays.pipelines ||
@@ -2368,6 +2468,24 @@ export default function HomePage() {
                     <div className="item">
                       <AreaMarker symbol={NAV_WARNING_SYMBOL} />
                       Navigasjonsvarsler
+                    </div>
+                  )}
+                  {overlays.nsm && (
+                    <div className="item">
+                      <AreaMarker color={overlayLineSymbol('nsm', theme).color} />
+                      NSM-restriksjoner
+                    </div>
+                  )}
+                  {overlays.skytefelt && (
+                    <div className="item">
+                      <AreaMarker color={overlayLineSymbol('skytefelt', theme).color} />
+                      Militære forbudsområder
+                    </div>
+                  )}
+                  {overlays['gps-interference'] && (
+                    <div className="item">
+                      <AreaMarker color="#c026d3" />
+                      GPS-forstyrrelser
                     </div>
                   )}
                   {overlays['cables-telegeography'] && (

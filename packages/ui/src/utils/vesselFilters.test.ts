@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import {
   DEFAULT_VESSEL_FILTERS,
+  INITIAL_VESSEL_FILTERS,
+  VESSEL_FILTER_PRESETS,
+  sameFilters,
   vesselPassesFilter,
   vesselFiltersFromUrlTokens,
   mergeVesselFilters,
@@ -249,7 +252,15 @@ assert.equal(
 const custom = { ...all, norway: false, device: true, shadow: true, recent6h: true };
 assert.deepEqual(vesselFiltersToUrlTokens(custom).sort(), ['-norway', 'age6', 'device', 'shadow']);
 assert.deepEqual(vesselFiltersFromUrlTokens(vesselFiltersToUrlTokens(custom)), custom);
-assert.deepEqual(vesselFiltersToUrlTokens(all), []);
+assert.deepEqual(vesselFiltersToUrlTokens(all), ['all']);
+assert.deepEqual(vesselFiltersFromUrlTokens(['all']), all);
+// First visit: Russian ships only, a preset of its own, and a link that says so
+assert.deepEqual(INITIAL_VESSEL_FILTERS, { ...all, russianFlag: true });
+assert.deepEqual(vesselFiltersToUrlTokens(INITIAL_VESSEL_FILTERS), ['ru']);
+assert.deepEqual(vesselFiltersFromUrlTokens(['ru']), INITIAL_VESSEL_FILTERS);
+assert.equal(VESSEL_FILTER_PRESETS[0].label, 'Russiske skip');
+assert.ok(sameFilters(VESSEL_FILTER_PRESETS[0].filters, INITIAL_VESSEL_FILTERS));
+assert.ok(VESSEL_FILTER_PRESETS.some((p) => p.id === 'all' && sameFilters(p.filters, all)));
 assert.equal(vesselFiltersFromUrlTokens(['-militaryais']).military, false);
 
 // v1 prefs: separate "Military / law" type toggle folds into the military category

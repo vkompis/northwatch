@@ -313,7 +313,7 @@ function toFeature(v: any) {
   const sanctionedMaster = !sanctioned && (v.sanctionedMaster === true || v.sanctionedMaster === 1);
   const spoofingWhy =
     Array.isArray(v.spoofing) && v.spoofing.length ? JSON.stringify(v.spoofing) : typeof v.spoofingWhy === 'string' ? v.spoofingWhy : null;
-  const category = mmsiCategory(mmsi, shipType, imo, v.military);
+  const category = mmsiCategory(mmsi, shipType, imo, v.military, name);
   const flagCountry = mmsiFlagCountry(mmsi);
   const country = countryInfoFromMmsi(mmsi);
   // Never bucket vessels of interest as buoys, even with odd MMSIs

@@ -9,10 +9,10 @@ import { BASE_PATH } from '../utils/siteMode';
 const DEFAULT_STYLE = `${BASE_PATH}/styles/svalmap-dark.json`;
 const MAPTILER_KEY_PLACEHOLDER = '__MAPTILER_KEY__';
 
-/** North Atlantic monitoring extent: north of 54°N */
+/** The first view: Norway's waters from Jan Mayen to the Kola Peninsula, Svalbard and the Baltic */
 export const NORWAY_BOUNDS: [[number, number], [number, number]] = [
-  [-70, 54],
-  [40, 80],
+  [-12, 55],
+  [45, 80.5],
 ];
 /** A phone held upright fits the box above only at world zoom; show Norway, Svalbard and the Barents Sea */
 const NORWAY_BOUNDS_NARROW: [[number, number], [number, number]] = [

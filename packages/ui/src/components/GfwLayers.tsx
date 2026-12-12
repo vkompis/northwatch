@@ -563,21 +563,6 @@ async function loadGfwShared(apiBase: string, hours: number, force = false): Pro
     if (detections.length > 0 || !detJson?.meta?.loading) {
       sharedDetFc = mapDetectionsToFc(detections);
     }
-    const types = sharedEventsFc.features.reduce((a: Record<string, number>, f: any) => {
-      const s = f.properties?.subtype || 'other';
-      a[s] = (a[s] || 0) + 1;
-      return a;
-    }, {});
-    console.log(
-      `[GfwLayers] events=${sharedEventsFc.features.length}`,
-      types,
-      `detections=${sharedDetFc.features.length}`,
-      detJson.meta?.zones ? `zones=${detJson.meta.zones}` : '',
-      evJson.error ? `error=${evJson.error}` : '',
-      evJson.meta?.cached ? '(cached)' : '',
-      evJson.meta?.loading ? '(loading)' : '',
-      evJson.meta?.filter ? `filter=${evJson.meta.filter}` : ''
-    );
     if (evJson.error) console.warn('[GfwLayers] API error:', evJson.error);
   })().finally(() => {
     sharedFetch = null;

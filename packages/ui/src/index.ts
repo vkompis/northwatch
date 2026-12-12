@@ -40,7 +40,14 @@ export {
 } from './utils/mapSymbols';
 export { default as BasemapTheme } from './components/BasemapTheme';
 export type { MapTheme } from './utils/kartverketRelief';
-export type { OverlayVisibility, CableFeatureProps, PortFeatureProps, RigFeatureProps, PipelineFeatureProps } from './components/OverlayLayers';
+export type {
+  OverlayVisibility,
+  CableFeatureProps,
+  PortFeatureProps,
+  RigFeatureProps,
+  PipelineFeatureProps,
+  RestrictedAreaProps,
+} from './components/OverlayLayers';
 export { default as GfwLayers } from './components/GfwLayers';
 export {
   SAR_MATCHED_FLAG_OPTIONS,
@@ -122,11 +129,13 @@ export { default as VesselInfo } from './components/VesselInfo';
 
 export { default as VesselSearch } from './components/VesselSearch';
 export type { VesselSearchHit } from './components/VesselSearch';
+export { searchLoadedVessels } from './utils/localVesselSearch';
 export { default as WatchlistPanel } from './components/WatchlistPanel';
 export { default as LiveIncidentsPanel } from './components/LiveIncidentsPanel';
 export type { LiveIncident } from './components/LiveIncidentsPanel';
 export {
   DEFAULT_VESSEL_FILTERS,
+  INITIAL_VESSEL_FILTERS,
   CATEGORY_KEYS,
   FOCUS_KEYS,
   anyFilterActive,

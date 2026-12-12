@@ -7,6 +7,7 @@ import {
   countryInfoFromMmsi,
   navStatusLabel,
   isMilitaryShipType,
+  isStateVessel,
   isLikelyAisDevice,
 } from './vesselCategory.ts';
 
@@ -27,14 +28,34 @@ assert.equal(mmsiCategory('273000001'), 'russia');
 assert.equal(mmsiCategory('211000001'), 'eu');
 assert.equal(mmsiCategory('412000001'), 'china');
 assert.equal(mmsiCategory('366000001'), 'rest');
-assert.equal(mmsiCategory('259000001', 35), 'military');
+assert.equal(mmsiCategory('265000001', 35), 'military');
+assert.equal(mmsiCategory('259000001', 35, null, undefined, 'KV TEST'), 'military');
 assert.equal(mmsiFlagCountry('259000001'), 'norway');
-assert.equal(mmsiCategory('259000001', 'Military ops'), 'military');
-assert.equal(mmsiCategory('259000001', 55), 'military');
+assert.equal(mmsiCategory('265000001', 'Military ops'), 'military');
+assert.equal(mmsiCategory('265000001', 55), 'military');
+assert.equal(mmsiCategory('265000001', '55'), 'military');
 assert.equal(mmsiCategory('273546520'), 'research'); // Yantar
 assert.equal(mmsiFlagCountry('273546520'), 'russia');
 assert.equal(mmsiCategory('273359440', null, '9548536'), 'research'); // Tryoshnikov
 assert.ok(isMilitaryShipType('Law enforcement'));
+
+// Norwegian ships need a state name or to be on the checked list; foreign ones only the type
+assert.ok(isStateVessel('259041000', 'KNM FRIDTJOF NANSEN', 'Military ops'));
+assert.ok(isStateVessel('257056200', 'KV MOB 1932', 'Law enforcement'));
+assert.ok(isStateVessel('257472260', 'SJOBJORN 38 HPB5', 'Military ops'));
+assert.ok(isStateVessel('259046000', 'HS-4 SLEIPNER', 'Military ops'));
+assert.ok(isStateVessel('259019220', 'POLITI NORDLAND 1', 'Law enforcement'));
+assert.ok(isStateVessel('257564000', 'POLARSYSSEL', 'Law enforcement'));
+assert.ok(isStateVessel('257036200', 'HAUK', 'Military ops'));
+assert.ok(!isStateVessel('257720740', 'ROLF TOMMY', 'Law enforcement'));
+assert.ok(!isStateVessel('258031350', 'RANDOYSUND', 'Military ops'));
+assert.ok(!isStateVessel('257432860', 'ASPER AGATHA', 'Law enforcement'));
+assert.ok(!isStateVessel('259041000', 'KNM FRIDTJOF NANSEN', 'Cargo'));
+assert.ok(isStateVessel('265509160', 'SWE COAST GUARD 050', 'Law enforcement'));
+assert.ok(isStateVessel('211212560', 'BORBY', 'Military ops'));
+assert.equal(mmsiCategory('257720740', 'Law enforcement', null, undefined, 'ROLF TOMMY'), 'norway');
+assert.equal(mmsiCategory('257720740', 'Law enforcement', null, false, 'KV TEST'), 'norway');
+assert.equal(mmsiCategory('259041000', 'Cargo', null, true), 'military');
 
 assert.equal(countryInfoFromMmsi('273123456').iso, 'ru');
 assert.equal(countryInfoFromMmsi('257123456').name, 'Norge');

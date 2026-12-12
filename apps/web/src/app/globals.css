@@ -498,6 +498,13 @@ body {
   content: ' ▾';
 }
 
+/* Its own line under the export link in the Skip menu */
+.disclaimer-toggle.coverage-toggle {
+  display: block;
+  margin: 10px 0 2px;
+  padding: 0;
+}
+
 .panel .disclaimer {
   margin: 4px 12px 12px;
   color: #94a3b8;
@@ -2598,6 +2605,20 @@ body {
 @media (min-width: 720px) {
   .detail-open .zoom-readout {
     right: calc(min(380px, 85vw) + 12px);
+  }
+  /* Centred in the map left of the card, so it does not cover the zoom readout */
+  .detail-open #legend {
+    left: calc((100% - min(380px, 85vw)) / 2);
+    max-width: calc(100% - min(380px, 85vw) - 24px);
+  }
+}
+/* Laptop widths: with a card open the buttons wrap onto a second line instead of
+   scrolling out of sight under the card */
+@media (min-width: 720px) and (max-width: 1180px) {
+  .map-menu-buttons {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    overflow-x: visible;
   }
 }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { HEADER_COLORS } from '@svalmap/ui';
+import { HEADER_COLORS, SNAPSHOT_MODE } from '@svalmap/ui';
 import { LastSeenMarker, MasterMarker, SANCTION_EDGE, SHADOW_EDGE, SpoofMarker, StarMarker, TriangleMarker, WarningMarker } from './LayerRow';
 
 /** The "Hjelp" panel: what each part of the map shows, and what it cannot tell you. */
@@ -12,8 +12,8 @@ export default function HowToUse() {
         Innenfor Norges økonomiske sone, fiskerisonen ved Jan Mayen og vernesonen ved Svalbard ser
         du alle registrerte skip. Utenfor sonene og i Østersjøen ser du bare russiske, sanksjonerte
         og militære skip, forskningsskip, skyggeflåten og skip med tegn på AIS-forfalskning.
-        Russiske forskningsskip følges over hele verden. Fargen viser flaggstaten, og når du zoomer
-        inn, peker trekanten i fartsretningen.
+        Russiske forskningsskip følges over hele verden. Fargen viser flaggstaten, men marine,
+        kystvakt og politi er grønne. Når du zoomer inn, peker trekanten i fartsretningen.
       </p>
       <ul className="guide-keys">
         <li>
@@ -40,8 +40,9 @@ export default function HowToUse() {
         </li>
       </ul>
       <p>
-        Under <b>Skip</b> velger du hva som vises: start med en hurtigvisning, eller kryss av under
-        «Vis bare» for gruppene du vil se.
+        Kartet starter med russiske skip. Under <b>Skip</b> velger du hva som vises: en
+        hurtigvisning som «Alle skip», eller avkrysninger under «Vis bare» for gruppene du vil se.
+        Søkefeltet øverst finner skip på navn, MMSI eller IMO.
       </p>
 
       <h3>Skipskortet</h3>
@@ -116,7 +117,8 @@ export default function HowToUse() {
         marinebase eller verft, oransje for olje- og gassterminal og grå for handelshavn.
         Russiske militærflyplasser er blå og hærbaser som bygges ut nær Finland og Norge rosa, med
         lenker til de siste satellittbildene.{' '}
-        <b>Varsler</b> har navigasjonsvarslene som gjelder nå, og <b>GPS-forstyrrelser</b> fra
+        <b>Varsler</b> har NSMs områder med forbud mot foto og andre sensorer, Forsvarets
+        forbudsområder i sjø, navigasjonsvarslene som gjelder nå, og <b>GPS-forstyrrelser</b> fra
         GPSJam: områder der fly meldte dårlig GPS det siste hele døgnet.
       </p>
 
@@ -138,10 +140,15 @@ export default function HowToUse() {
         gjennom skyer og mørke, de optiske bare i dagslys.
       </p>
 
-      <h3>Områdevarsler og deling</h3>
+      <h3>{SNAPSHOT_MODE ? 'Deling' : 'Områdevarsler og deling'}</h3>
       <p>
-        Med <b>Områdevarsler</b> (nede til venstre) overvåker du et område du tegner selv: klikk ut
-        hjørnene og avslutt på det første. Varselet kan gjelde bestemte skip eller alle skip.{' '}
+        {!SNAPSHOT_MODE && (
+          <>
+            Med <b>Områdevarsler</b> (nede til venstre) overvåker du et område du tegner selv: klikk
+            ut hjørnene og avslutt på det første. Varselet kan gjelde bestemte skip eller alle
+            skip.{' '}
+          </>
+        )}
         <b>Del</b> kopierer en lenke med skipsfiltrene, det valgte skipet og tidsrommet for sporet.
       </p>
 

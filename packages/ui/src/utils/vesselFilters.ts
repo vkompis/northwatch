@@ -71,6 +71,13 @@ export const DEFAULT_VESSEL_FILTERS: VesselFilterFlags = {
   recent6h: false,
 };
 
+/**
+ * What a first visit shows: Russian-flagged ships only. Every ship along the Norwegian coast is
+ * too much to start with; "Alle skip" is one click away. DEFAULT_VESSEL_FILTERS stays "no
+ * filter", the base that links and saved settings are written against.
+ */
+export const INITIAL_VESSEL_FILTERS: VesselFilterFlags = { ...DEFAULT_VESSEL_FILTERS, russianFlag: true };
+
 const ALL_KEYS = Object.keys(DEFAULT_VESSEL_FILTERS) as (keyof VesselFilterFlags)[];
 
 export type VesselFilterExtras = {
@@ -210,7 +217,11 @@ function urlKey(token: string): keyof VesselFilterFlags | null {
   return hit ?? null;
 }
 
-/** Compact URL tokens: `-norway` hides a default-on toggle; `sanctioned`, `device`, … enable a default-off one. */
+/**
+ * Compact URL tokens: `-norway` hides a default-on toggle; `sanctioned`, `device`, … enable a
+ * default-off one. No filter at all is `all`, so a link to every ship does not open with the
+ * first-visit view.
+ */
 export function vesselFiltersToUrlTokens(f: VesselFilterFlags): string[] {
   const out: string[] = [];
   for (const k of ALL_KEYS) {
@@ -218,7 +229,7 @@ export function vesselFiltersToUrlTokens(f: VesselFilterFlags): string[] {
     const name = URL_NAMES[k] ?? k;
     out.push(f[k] ? name : `-${name}`);
   }
-  return out;
+  return out.length ? out : ['all'];
 }
 
 export function vesselFiltersFromUrlTokens(tokens: string[]): VesselFilterFlags {
@@ -234,7 +245,7 @@ export function vesselFiltersFromUrlTokens(tokens: string[]): VesselFilterFlags 
 
 /** One-click starting points for common research questions. */
 export const VESSEL_FILTER_PRESETS: { id: string; label: string; filters: VesselFilterFlags }[] = [
-  { id: 'all', label: 'Alle skip', filters: { ...DEFAULT_VESSEL_FILTERS } },
+  { id: 'russian', label: 'Russiske skip', filters: { ...INITIAL_VESSEL_FILTERS } },
   {
     id: 'interest',
     label: 'Skip av interesse',
@@ -250,6 +261,7 @@ export const VESSEL_FILTER_PRESETS: { id: string; label: string; filters: Vessel
     label: 'Overvåkingsliste',
     filters: { ...DEFAULT_VESSEL_FILTERS, watchlistOnly: true },
   },
+  { id: 'all', label: 'Alle skip', filters: { ...DEFAULT_VESSEL_FILTERS } },
 ];
 
 export function sameFilters(a: VesselFilterFlags, b: VesselFilterFlags): boolean {

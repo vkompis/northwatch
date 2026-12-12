@@ -91,7 +91,12 @@ type OverlayDef = {
   lineColor: string;
   lineWidth: number;
   lineOpacity?: number;
+  /** Which features to draw (a MapLibre filter) */
+  filter?: unknown[];
 };
+
+/** Sodir phases for pipelines no longer carrying anything */
+const PIPELINE_OUT_OF_USE = ['DECOMMISSIONED', 'ABANDONED IN PLACE', 'REMOVED', 'NOT IN USE'];
 
 const OVERLAYS: OverlayDef[] = [
   {
@@ -181,6 +186,8 @@ const OVERLAYS: OverlayDef[] = [
     fillOpacity: 0,
     lineColor: '#fb923c',
     lineWidth: 2,
+    // The layer is pipelines in use; Sodir's list also has decommissioned and abandoned ones
+    filter: ['!', ['in', ['coalesce', ['get', 'phase'], ''], ['literal', PIPELINE_OUT_OF_USE]]],
   },
   {
     id: 'nsm',
@@ -217,6 +224,32 @@ const OVERLAYS: OverlayDef[] = [
 
 const PETROLEUM_POINTS_FILE = 'petroleum.geojson';
 const TG_LANDINGS_FILE = 'cable-landings-telegeography-norway.geojson';
+
+const LANDING_COUNTRY_NB: Record<string, string> = {
+  'United Kingdom': 'Storbritannia',
+  Denmark: 'Danmark',
+  Netherlands: 'Nederland',
+  'United States': 'USA',
+  Ireland: 'Irland',
+  Germany: 'Tyskland',
+  Sweden: 'Sverige',
+  Finland: 'Finland',
+  Iceland: 'Island',
+  'Faroe Islands': 'Færøyene',
+  Poland: 'Polen',
+  Belgium: 'Belgia',
+  France: 'Frankrike',
+};
+
+/** "Bergen, Norway" → "Bergen"; "Newcastle, United Kingdom" → "Newcastle, Storbritannia" */
+export function landingName(name: string): string {
+  const i = name.lastIndexOf(', ');
+  if (i < 0) return name;
+  const place = name.slice(0, i);
+  const country = name.slice(i + 2);
+  if (country === 'Norway') return place;
+  return `${place}, ${LANDING_COUNTRY_NB[country] ?? country}`;
+}
 
 /** Open Waters Seascape — GEBCO + EMODnet mosaic, MapLibre-native tiles (CC BY 4.0). */
 const SEASCAPE_BASE = 'https://tiles.openwaters.io/seascape';
@@ -650,6 +683,16 @@ export type PipelineFeatureProps = {
   source: 'sodir' | 'geonorge';
 };
 
+/** An NSM sensor restriction or a military restricted area at sea */
+export type RestrictedAreaProps = {
+  kind: 'nsm' | 'military';
+  name: string | null;
+  /** What is not allowed there */
+  restriction: string | null;
+  regulationUrl: string | null;
+  ref: string | null;
+};
+
 type Props = {
   visibility: OverlayVisibility;
   apiBase?: string;
@@ -657,6 +700,7 @@ type Props = {
   onPortSelect?: (port: PortFeatureProps) => void;
   onRigSelect?: (rig: RigFeatureProps) => void;
   onPipelineSelect?: (pipeline: PipelineFeatureProps) => void;
+  onAreaSelect?: (area: RestrictedAreaProps) => void;
   /** Light or dark basemap: the seabed relief is drawn in matching colours */
   theme?: MapTheme;
 };
@@ -688,6 +732,7 @@ export default function OverlayLayers({
   onPortSelect,
   onRigSelect,
   onPipelineSelect,
+  onAreaSelect,
   theme = 'dark',
 }: Props) {
   const map = useMap();
@@ -701,6 +746,8 @@ export default function OverlayLayers({
   onRigRef.current = onRigSelect;
   const onPipelineRef = useRef(onPipelineSelect);
   onPipelineRef.current = onPipelineSelect;
+  const onAreaRef = useRef(onAreaSelect);
+  onAreaRef.current = onAreaSelect;
   const visibilityRef = useRef(visibility);
   visibilityRef.current = visibility;
 
@@ -736,6 +783,7 @@ export default function OverlayLayers({
             id: `${sourceId}-line`,
             type: 'line',
             source: sourceId,
+            ...(def.filter ? { filter: def.filter as any } : {}),
             layout: {
               visibility: vis(visibility[def.id]),
               'line-cap': 'round',
@@ -754,6 +802,7 @@ export default function OverlayLayers({
               id: `${sourceId}-hit`,
               type: 'line',
               source: sourceId,
+              ...(def.filter ? { filter: def.filter as any } : {}),
               layout: {
                 visibility: vis(visibility[def.id]),
                 'line-cap': 'round',
@@ -1107,6 +1156,10 @@ export default function OverlayLayers({
       const res = await fetch(`${apiBase}/overlays/${TG_LANDINGS_FILE}`);
       if (!res.ok) return;
       const data = await res.json();
+      // TeleGeography writes "Bergen, Norway": Norwegian places alone, other countries in Norwegian
+      for (const f of data?.features ?? []) {
+        if (typeof f?.properties?.name === 'string') f.properties.name = landingName(f.properties.name);
+      }
       // boot() runs on both load and idle — another call may have added it meanwhile
       if (cancelled || map.getSource(sourceId)) return;
       map.addSource(sourceId, { type: 'geojson', data });
@@ -1373,7 +1426,8 @@ export default function OverlayLayers({
         chartType,
         inUse: isUnused
           ? false
-          : !(p.inUse === false || p.inUse === 'false'),
+          : !(p.inUse === false || p.inUse === 'false') &&
+            !PIPELINE_OUT_OF_USE.includes(String(p.phase ?? '').toUpperCase()),
         source: isUnused ? 'geonorge' : 'sodir',
       });
     };
@@ -1404,6 +1458,31 @@ export default function OverlayLayers({
       const old = String(f.layer?.id || '').includes('pipelines-old');
       const ev = kept(e);
       offerClick(e, old ? CLICK_PRIORITY.oldPipeline : CLICK_PRIORITY.pipeline, () => pipelineSelect(ev));
+    };
+
+    const areaClick = (e: any) => {
+      const f = e.features?.[0];
+      if (!f || !onAreaRef.current) return;
+      const p = (f.properties || {}) as Record<string, unknown>;
+      const nsm = String(f.layer?.id || '').includes('overlay-nsm');
+      const sensors = strProp(p, 'typeforbud');
+      const area: RestrictedAreaProps = nsm
+        ? {
+            kind: 'nsm',
+            name: strProp(p, 'navn'),
+            // The register spells the same rule a dozen ways
+            restriction: sensors && /alle sensorer/i.test(sensors) ? 'Alle sensorer, også foto og video' : sensors,
+            regulationUrl: null,
+            ref: strProp(p, 'refnr'),
+          }
+        : {
+            kind: 'military',
+            name: strProp(p, 'navnForbud'),
+            restriction: strProp(p, 'informasjo'),
+            regulationUrl: strProp(p, 'forskrift'),
+            ref: null,
+          };
+      offerClick(e, CLICK_PRIORITY.restrictedArea, () => onAreaRef.current?.(area));
     };
 
     const cableLayers = [
@@ -1446,6 +1525,7 @@ export default function OverlayLayers({
       for (const lid of portLayers) bindLayerClick(lid, portClick);
       for (const lid of rigLayers) bindLayerClick(lid, rigClick);
       for (const lid of pipelineLayers) bindLayerClick(lid, pipelineClick);
+      for (const lid of ['overlay-nsm-fill', 'overlay-skytefelt-fill']) bindLayerClick(lid, areaClick);
     };
 
     start();
