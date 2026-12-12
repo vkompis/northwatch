@@ -2769,3 +2769,28 @@ body:has(.maplibregl-compact-show) .zoom-readout {
   align-items: center;
   gap: 5px;
 }
+
+/* Military aircraft card: the ship card with the plane as marker; a click pins it with a link */
+.air-hover .air-swatch {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.air-pinned .svalmap-ship-hover {
+  pointer-events: auto;
+}
+.air-pinned .maplibregl-popup-close-button {
+  color: #cbd5e1;
+  font-size: 16px;
+  right: 4px;
+  top: 2px;
+}
+.air-hover .air-link {
+  display: block;
+  margin-top: 6px;
+  color: #7dd3fc;
+  font-weight: 600;
+  text-decoration: none;
+}
+.air-hover .air-link:hover {
+  text-decoration: underline;
+}

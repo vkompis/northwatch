@@ -87,3 +87,9 @@ export const BATHYMETRY_LINE: Record<MapTheme, string> = { dark: '#8aa4bc', ligh
 
 /** A few of TeleGeography's own cable colours, which the dark map draws each cable in */
 export const NAMED_CABLE_SAMPLE_COLOURS = ['#cf3a26', '#2fbfcc', '#dabb26', '#97489b'];
+
+/** Military aircraft from ADS-B: a plane pointing along its track, red when Russian */
+export const AIRCRAFT_SYMBOL = { color: '#7dd3fc', russian: '#f87171', halo: '#0f172a' };
+/** The plane, nose up, in a 32 × 32 box; the map and the key draw the same path */
+export const AIRCRAFT_PATH =
+  'M16 2C17.4 2 18 3.6 18 5L18 12L30 18.5L30 21L18 17.6L18 25L22 28L22 30.2L16 28.6L10 30.2L10 28L14 25L14 17.6L2 21L2 18.5L14 12L14 5C14 3.6 14.6 2 16 2Z';

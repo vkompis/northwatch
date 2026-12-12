@@ -5,6 +5,8 @@
  * priority, and only the highest runs, once, after every handler for that click has had its turn.
  */
 export const CLICK_PRIORITY = {
+  /** Military aircraft, drawn over everything else */
+  aircraft: 110,
   ship: 100,
   /** Rigs, platforms, ports, cable landings, GFW events and radar detections */
   point: 80,

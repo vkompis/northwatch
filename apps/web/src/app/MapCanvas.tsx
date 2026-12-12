@@ -8,6 +8,8 @@ import {
   GfwLayers,
   IncidentLayer,
   GpsInterferenceLayer,
+  MilitaryAircraftLayer,
+  type MilitaryAircraftData,
   RussianPortsLayer,
   RUSSIAN_AIRFIELDS,
   type RussianPort,
@@ -62,6 +64,7 @@ type Props = {
   onVesselsChange?: (vessels: VesselFeatureProps[]) => void;
   onTrack?: (track: VesselTrack | null) => void;
   onNavWarningsData?: (data: { onMap: number; notices: NavWarningProps[] }) => void;
+  onMilitaryAircraftData?: (data: MilitaryAircraftData) => void;
   scrub?: VesselScrub | null;
   /** Panels over the map, kept clear when fitting to a clicked warning. */
   warningPadding?: { top: number; right: number; bottom: number; left: number };
@@ -102,6 +105,7 @@ export default function MapCanvas({
   onVesselsChange,
   onTrack,
   onNavWarningsData,
+  onMilitaryAircraftData,
   scrub = null,
   warningPadding,
   theme = 'dark',
@@ -164,6 +168,7 @@ export default function MapCanvas({
         visibility={gfw}
         onEventSelect={drawingAoi ? undefined : onGfwEventSelect}
       />
+      <MilitaryAircraftLayer visible={overlays['military-aircraft'] && !drawingAoi} onData={onMilitaryAircraftData} />
       <AoiDrawLayer
         active={drawingAoi}
         draftRing={draftRing}

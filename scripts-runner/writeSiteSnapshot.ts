@@ -29,6 +29,7 @@ const ENDPOINTS = [
   '/api/gps-interference',
   '/api/incidents/live',
   '/api/petroleum/moveable',
+  '/api/military-aircraft',
 ];
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
