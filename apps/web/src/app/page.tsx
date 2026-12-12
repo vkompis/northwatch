@@ -1073,9 +1073,6 @@ export default function HomePage() {
         overlays['eez-svalbard'],
         overlays['eez-norway'],
         overlays['eez-janmayen'],
-        overlays['ice-edge'],
-        overlays.wind,
-        overlays.waves,
       ]),
       title: 'Hav og havbunn',
       content: (
@@ -1111,14 +1108,26 @@ export default function HomePage() {
               checked={overlays['eez-janmayen']}
               onChange={(on) => setOverlay('eez-janmayen', on)}
             />
-            <LayerRow
-              label="Iskant"
-              sub="Copernicus Marine · daglig"
-              marker={<LineMarker symbol={overlayLineSymbol('ice-edge', theme)} />}
-              checked={overlays['ice-edge']}
-              onChange={(on) => setOverlay('ice-edge', on)}
-            />
-            <div className="panel-kicker">Vær</div>
+            <a
+              className="panel-link"
+              href={copernicusAreaUrl(mapView)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Satellittbilder av området (Copernicus) ↗
+            </a>
+        </>
+      ),
+    },
+    {
+      id: 'weather',
+      label: 'Vær',
+      icon: MENU_ICONS.weather,
+      badge: activeCount([overlays.wind, overlays.waves, overlays['ice-edge']]),
+      title: 'Vær og is',
+      lede: 'Med et skip valgt følger vind og bølger tidslinjen.',
+      content: (
+        <>
             <LayerRow
               label="Vind"
               sub="NOAA GFS · farge og strømlinjer"
@@ -1148,14 +1157,14 @@ export default function HomePage() {
                 )}
               </div>
             )}
-            <a
-              className="panel-link"
-              href={copernicusAreaUrl(mapView)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Satellittbilder av området (Copernicus) ↗
-            </a>
+            <div className="panel-kicker">Is</div>
+            <LayerRow
+              label="Iskant"
+              sub="Copernicus Marine · daglig"
+              marker={<LineMarker symbol={overlayLineSymbol('ice-edge', theme)} />}
+              checked={overlays['ice-edge']}
+              onChange={(on) => setOverlay('ice-edge', on)}
+            />
         </>
       ),
     },
@@ -1318,7 +1327,7 @@ export default function HomePage() {
           />
           <LayerRow
             label="Bildesatellitter"
-            sub={`Sentinel-1, Sentinel-2 og Landsat · neste ${SATELLITE_TRACK_MINUTES} min · klikk i kartet for neste passering`}
+            sub={`Sentinel-1, Sentinel-2 og Landsat · neste ${SATELLITE_TRACK_MINUTES} min · klikk i kartet for neste passering · det kan ta noen sekunder før de vises på kartet`}
             marker={<SatelliteMarker color={SAT_FAMILY['sentinel-1'].color} />}
             count={overlays.satellites ? satelliteCount : null}
             checked={overlays.satellites}

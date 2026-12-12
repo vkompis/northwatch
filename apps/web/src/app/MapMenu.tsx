@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-export type MapMenuId = 'ships' | 'activity' | 'sea' | 'infra' | 'sky' | 'warnings' | 'guide';
+export type MapMenuId = 'ships' | 'activity' | 'sea' | 'weather' | 'infra' | 'sky' | 'warnings' | 'guide';
 
 export type MapMenuItem = {
   id: MapMenuId;
@@ -33,6 +33,11 @@ export const MENU_ICONS = {
   sea: (
     <svg {...ICON}>
       <path d="M3 8c2 0 2-1.5 4.5-1.5S9.5 8 12 8s2.5-1.5 4.5-1.5S19 8 21 8M3 14l5-4 4 3 4-5 5 6v4H3z" />
+    </svg>
+  ),
+  weather: (
+    <svg {...ICON}>
+      <path d="M7 15.5a4 4 0 0 1 .6-7.9 5 5 0 0 1 9.6 1.4A3.3 3.3 0 0 1 17 15.5H7zM5 19h9M16 19h2" />
     </svg>
   ),
   infra: (

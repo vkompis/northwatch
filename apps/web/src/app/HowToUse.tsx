@@ -103,10 +103,12 @@ export default function HowToUse() {
       <h3>Hav, infrastruktur og varsler</h3>
       <p>
         <b>Hav og havbunn</b> har havbunnsrelieff (Kartverkets modell med 50–5 m oppløsning nær
-        Norge), dybdekurver, soner, iskanten og en lenke til satellittbilder av området du ser på.
-        Under <b>Vær</b> finner du vind og bølger fra NOAA, nå eller opptil 48 timer frem. Fargen er
-        bølgehøyde når bølger er på, ellers vindstyrke, og de hvite strekene driver med vinden. Holder
-        du musen over kartet, ser du verdiene der nede til høyre. Har du valgt et skip og bruker
+        Norge), dybdekurver, soner og en lenke til satellittbilder av området du ser på.{' '}
+        <b>Vær</b> har vind og bølger fra NOAA, nå eller opptil 48 timer frem, og iskanten. Fargen er
+        bølgehøyde når bølger er på, ellers vindstyrke. De hvite strekene driver med vinden: jo
+        sterkere den blåser, desto raskere, lengre og lysere er de. Med bare bølger på viser små buer
+        bølgekammene og hvilken vei bølgene går. Holder du musen over kartet, ser du verdiene der nede
+        til høyre. Har du valgt et skip og bruker
         tidslinjen, viser kartet været rundt sporet slik det var på det tidspunktet, og boksen viser
         vind og bølger der skipet var.{' '}
         <b>Infrastruktur</b> har tele- og strømkabler, rørledninger, plattformer og havner; lagene
