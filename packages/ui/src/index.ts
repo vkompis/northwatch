@@ -49,6 +49,7 @@ export { default as IncidentLayer } from './components/IncidentLayer';
 export { default as GpsInterferenceLayer } from './components/GpsInterferenceLayer';
 export { default as MilitaryAircraftLayer, type MilitaryAircraftData } from './components/MilitaryAircraftLayer';
 export { default as NightLightsLayer } from './components/NightLightsLayer';
+export { default as VesselDensityLayer, VESSEL_DENSITY_YEAR } from './components/VesselDensityLayer';
 export { nightLightsDay, NIGHT_LIGHT_BOUNDS } from './utils/nightLights';
 export { default as RussianPortsLayer } from './components/RussianPortsLayer';
 export {

@@ -122,6 +122,24 @@ export function PlaneMarker({ russian = false }: { russian?: boolean }) {
   );
 }
 
+/** EMODnet's own density colours (its VesselDensity style), from under 1 to over 20 hours */
+export const DENSITY_COLOURS = ['#20998f', '#00db00', '#ffff00', '#eda113', '#dd3a1b', '#9b1800'];
+
+export function DensityMarker() {
+  return (
+    <svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true">
+      <defs>
+        <linearGradient id="density-ramp" x1="0" x2="1" y1="0" y2="0">
+          {DENSITY_COLOURS.map((c, i) => (
+            <stop key={c} offset={i / (DENSITY_COLOURS.length - 1)} stopColor={c} />
+          ))}
+        </linearGradient>
+      </defs>
+      <rect x="0.5" y="1" width="15" height="8" rx="1.5" fill="url(#density-ramp)" />
+    </svg>
+  );
+}
+
 /** A patch of night sky with a few lights, for the night-lights picture */
 export function NightLightsMarker() {
   return (
