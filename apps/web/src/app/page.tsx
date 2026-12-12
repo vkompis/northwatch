@@ -1275,7 +1275,7 @@ export default function HomePage() {
             />
             <LayerRow
               label="Gamle rørledninger"
-              sub="GeoNorge · ikke i bruk"
+              sub="Sodir og sjøkart · tatt ut av drift eller forlatt"
               marker={<LineMarker symbol={overlayLineSymbol('pipelines-old', theme)} />}
               checked={overlays['pipelines-old']}
               onChange={(on) => setOverlay('pipelines-old', on)}

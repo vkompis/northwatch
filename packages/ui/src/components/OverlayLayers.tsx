@@ -80,7 +80,10 @@ export type OverlayVisibility = {
 };
 
 type OverlayDef = {
-  id: keyof OverlayVisibility;
+  /** Its map source and layers; the menu switch too, unless `toggle` names another */
+  id: keyof OverlayVisibility | 'pipelines-retired';
+  /** The switch that shows it, when it shares one with another layer */
+  toggle?: keyof OverlayVisibility;
   file: string;
   /** Outer maritime boundary only (LineString) — avoids fjord/hole stroke clutter */
   boundaryFile?: string;
@@ -96,6 +99,9 @@ type OverlayDef = {
   /** Which features to draw (a MapLibre filter) */
   filter?: unknown[];
 };
+
+/** The menu switch that shows a layer */
+const switchOf = (def: OverlayDef): keyof OverlayVisibility => def.toggle ?? (def.id as keyof OverlayVisibility);
 
 /** Sodir phases for pipelines no longer carrying anything */
 const PIPELINE_OUT_OF_USE = ['DECOMMISSIONED', 'ABANDONED IN PLACE', 'REMOVED', 'NOT IN USE'];
@@ -181,6 +187,19 @@ const OVERLAYS: OverlayDef[] = [
     lineOpacity: 0.55,
   },
   {
+    // Sodir's pipelines taken out of use or left on the seabed: under "Gamle rørledninger"
+    id: 'pipelines-retired',
+    toggle: 'pipelines-old',
+    file: 'pipelines.geojson',
+    line: true,
+    fillColor: '#94a3b8',
+    fillOpacity: 0,
+    lineColor: '#94a3b8',
+    lineWidth: 1.5,
+    lineOpacity: 0.6,
+    filter: ['in', ['coalesce', ['get', 'phase'], ''], ['literal', PIPELINE_OUT_OF_USE]],
+  },
+  {
     id: 'pipelines',
     file: 'pipelines.geojson',
     line: true,
@@ -188,7 +207,7 @@ const OVERLAYS: OverlayDef[] = [
     fillOpacity: 0,
     lineColor: '#fb923c',
     lineWidth: 2,
-    // The layer is pipelines in use; Sodir's list also has decommissioned and abandoned ones
+    // Pipelines in use; those taken out of use are drawn by 'pipelines-retired'
     filter: ['!', ['in', ['coalesce', ['get', 'phase'], ''], ['literal', PIPELINE_OUT_OF_USE]]],
   },
   {
@@ -282,7 +301,7 @@ const SEABED_LAYERS = [SEABED_RELIEF_LAYER, KV_RELIEF_LAYER];
  * On the light map the bright overlay colours (cyan, lavender, light green, yellow) wash out;
  * these darker, more saturated versions keep the same hues and their contrast.
  */
-const LIGHT_OVERLAY: Partial<Record<keyof OverlayVisibility, { line: string; fill?: string }>> = {
+const LIGHT_OVERLAY: Partial<Record<OverlayDef['id'], { line: string; fill?: string }>> = {
   'eez-norway': { line: '#0369a1', fill: '#0284c7' },
   'eez-janmayen': { line: '#6d28d9', fill: '#7c3aed' },
   'eez-svalbard': { line: '#15803d', fill: '#16a34a' },
@@ -290,6 +309,7 @@ const LIGHT_OVERLAY: Partial<Record<keyof OverlayVisibility, { line: string; fil
   cables: { line: '#0891b2' },
   'cables-telegeography': { line: '#be185d' },
   'pipelines-old': { line: '#64748b' },
+  'pipelines-retired': { line: '#64748b' },
   'power-cables': { line: '#4d7c0f' },
   pipelines: { line: '#c2410c' },
   nsm: { line: '#dc2626', fill: '#ef4444' },
@@ -549,7 +569,7 @@ const REQUESTED_OVERLAYS = new WeakMap<object, Set<string>>();
 
 /** Fetch an overlay's files the first time it is on. The big ones are often never needed. */
 function loadOverlayData(map: any, apiBase: string, def: OverlayDef, visibility: OverlayVisibility) {
-  if (!visibility[def.id]) return;
+  if (!visibility[switchOf(def)]) return;
   let requested = REQUESTED_OVERLAYS.get(map);
   if (!requested) REQUESTED_OVERLAYS.set(map, (requested = new Set()));
   const seen = requested;
@@ -811,7 +831,7 @@ export default function OverlayLayers({
             id: `${sourceId}-fill`,
             type: 'fill',
             source: sourceId,
-            layout: { visibility: vis(visibility[def.id]) },
+            layout: { visibility: vis(visibility[switchOf(def)]) },
             paint: {
               'fill-color': fillColorFor(def, themeRef.current),
               'fill-opacity': def.fillOpacity,
@@ -830,7 +850,7 @@ export default function OverlayLayers({
             source: sourceId,
             ...(def.filter ? { filter: def.filter as any } : {}),
             layout: {
-              visibility: vis(visibility[def.id]),
+              visibility: vis(visibility[switchOf(def)]),
               'line-cap': 'round',
               'line-join': 'round',
             },
@@ -841,7 +861,8 @@ export default function OverlayLayers({
             def.id === 'cables-telegeography' ||
             def.id === 'power-cables' ||
             def.id === 'pipelines' ||
-            def.id === 'pipelines-old'
+            def.id === 'pipelines-old' ||
+            def.id === 'pipelines-retired'
           ) {
             map.addLayer({
               id: `${sourceId}-hit`,
@@ -849,7 +870,7 @@ export default function OverlayLayers({
               source: sourceId,
               ...(def.filter ? { filter: def.filter as any } : {}),
               layout: {
-                visibility: vis(visibility[def.id]),
+                visibility: vis(visibility[switchOf(def)]),
                 'line-cap': 'round',
                 'line-join': 'round',
               },
@@ -869,7 +890,7 @@ export default function OverlayLayers({
             type: 'circle',
             source: sourceId,
             filter: ['==', ['geometry-type'], 'Point'],
-            layout: { visibility: vis(visibility[def.id]) },
+            layout: { visibility: vis(visibility[switchOf(def)]) },
             paint: {
               'circle-radius': isPorts ? PORT_CIRCLE_RADIUS : isHarbours ? HARBOUR_RADIUS : 4,
               'circle-color': lineColorFor(def, themeRef.current),
@@ -885,7 +906,7 @@ export default function OverlayLayers({
               type: 'circle',
               source: sourceId,
               filter: ['==', ['geometry-type'], 'Point'],
-              layout: { visibility: vis(visibility[def.id]) },
+              layout: { visibility: vis(visibility[switchOf(def)]) },
               paint: {
                 'circle-radius': PORT_HIT_RADIUS,
                 'circle-opacity': 0,
@@ -905,7 +926,7 @@ export default function OverlayLayers({
           type: 'line',
           source: bId,
           layout: {
-            visibility: vis(visibility[def.id]),
+            visibility: vis(visibility[switchOf(def)]),
             'line-cap': 'round',
             'line-join': 'round',
           },
@@ -1501,7 +1522,7 @@ export default function OverlayLayers({
     const pipelineClick = (e: any) => {
       const f = e.features?.[0];
       if (!f || !onPipelineRef.current) return;
-      const old = String(f.layer?.id || '').includes('pipelines-old');
+      const old = /pipelines-(old|retired)/.test(String(f.layer?.id || ''));
       const ev = kept(e);
       offerClick(e, old ? CLICK_PRIORITY.oldPipeline : CLICK_PRIORITY.pipeline, () => pipelineSelect(ev));
     };
@@ -1564,6 +1585,7 @@ export default function OverlayLayers({
     const pipelineLayers = [
       'overlay-pipelines-hit',
       'overlay-pipelines-old-hit',
+      'overlay-pipelines-retired-hit',
     ];
 
     const pointerOn = () => {
@@ -1665,7 +1687,7 @@ export default function OverlayLayers({
     for (const def of OVERLAYS) {
       loadOverlayData(map, apiBase, def, visibility);
       const sourceId = `overlay-${def.id}`;
-      const v = vis(visibility[def.id]);
+      const v = vis(visibility[switchOf(def)]);
       for (const suffix of ['fill', 'line', 'circle', 'hit']) {
         const layerId = `${sourceId}-${suffix}`;
         if (safeGetLayer(map, layerId)) {

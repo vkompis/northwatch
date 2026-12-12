@@ -74,15 +74,20 @@ body {
   font-size: 12px;
   color: #94a3b8;
   pointer-events: auto;
-  flex-shrink: 1;
+  /* Takes what the menu leaves and wraps inside it, so it never runs under the buttons */
+  flex: 1 1 0;
   min-width: 0;
   margin-left: auto;
   flex-wrap: wrap;
   justify-content: flex-end;
 }
 
-.chrome-status {
+.chrome-status,
+.chrome-hint {
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .status-dot {
@@ -103,7 +108,6 @@ body {
 
 .chrome-hint {
   color: #cbd5e1;
-  white-space: nowrap;
 }
 
 .chrome-hint.warn {
@@ -122,6 +126,7 @@ body {
     max-width: none;
   }
   .chrome-meta {
+    flex: 0 1 auto;
     margin-left: 0;
   }
   .chrome-hint {
@@ -2315,7 +2320,8 @@ body {
 /* ——— Layer menus along the top of the map (replace the left drawer) ——— */
 .map-menu {
   position: relative;
-  min-width: 0;
+  /* On the top line the buttons keep their width; the status beside them gives way */
+  flex: none;
   pointer-events: auto;
 }
 .map-menu-buttons {
@@ -2418,12 +2424,13 @@ body {
   color: var(--sv-ink);
 }
 /* Not enough width for brand, search, five buttons and the status on one line */
-@media (max-width: 1320px) {
+@media (max-width: 1600px) {
   .chrome-hint {
     display: none;
   }
 }
-@media (max-width: 1180px) {
+/* The buttons get their own line before they leave too little room for the status */
+@media (max-width: 1440px) {
   .app-chrome {
     flex-wrap: wrap;
     row-gap: 6px;
@@ -2614,7 +2621,7 @@ body {
 }
 /* Laptop widths: with a card open the buttons wrap onto a second line instead of
    scrolling out of sight under the card */
-@media (min-width: 720px) and (max-width: 1180px) {
+@media (min-width: 720px) and (max-width: 1440px) {
   .map-menu-buttons {
     flex-wrap: wrap;
     row-gap: 6px;
