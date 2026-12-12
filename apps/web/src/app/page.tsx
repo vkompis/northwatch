@@ -69,6 +69,7 @@ import {
   overlayLineSymbol,
   type MilitaryAircraftData,
   nightLightsDay,
+  VESSEL_DENSITY_YEAR,
 } from '@svalmap/ui';
 import VesselFilterPanel from './VesselFilterPanel';
 import MapMenu, { MENU_ICONS, type MapMenuId, type MapMenuItem } from './MapMenu';
@@ -102,7 +103,15 @@ function copernicusAreaUrl(view: MapView | null): string {
   }
   return `https://browser.dataspace.copernicus.eu/?${params}`;
 }
-import LayerRow, { AreaMarker, DotMarker, LineMarker, NightLightsMarker, PlaneMarker, RingMarker } from './LayerRow';
+import LayerRow, {
+  AreaMarker,
+  DensityMarker,
+  DotMarker,
+  LineMarker,
+  NightLightsMarker,
+  PlaneMarker,
+  RingMarker,
+} from './LayerRow';
 import VesselDossier from './VesselDossier';
 import VesselTimeline from './VesselTimeline';
 
@@ -135,6 +144,8 @@ const DEFAULT_OVERLAYS: OverlayVisibility = {
   'russian-airfields': false,
   'military-aircraft': false,
   'night-lights': false,
+  'vessel-density': false,
+  'vessel-density-military': false,
   navwarnings: false,
   'navwarnings-30d': false,
 };
@@ -855,7 +866,17 @@ export default function HomePage() {
       id: 'activity',
       label: 'Aktivitet',
       icon: MENU_ICONS.activity,
-      badge: activeCount([showIncidents, gfw.aisoff, gfw.loitering, gfw.encounters, gfw.port, gfw.sarUnmatched, gfw.sarMatched]),
+      badge: activeCount([
+        showIncidents,
+        gfw.aisoff,
+        gfw.loitering,
+        gfw.encounters,
+        gfw.port,
+        gfw.sarUnmatched,
+        gfw.sarMatched,
+        overlays['vessel-density'],
+        overlays['vessel-density-military'],
+      ]),
       title: 'Aktivitet',
       content: (
         <>
@@ -954,6 +975,21 @@ export default function HomePage() {
               Fishing Watch-hendelsene gjelder russiske og sanksjonerte fartøy og skyggeflåten.
               Radar dekker de norske sonene.
             </p>
+            <div className="panel-kicker">Vanlig trafikk · EMODnet, snitt for {VESSEL_DENSITY_YEAR}</div>
+            <LayerRow
+              label="Normal skipstrafikk"
+              sub="Timer skip er i området per km² i måneden"
+              marker={<DensityMarker />}
+              checked={overlays['vessel-density']}
+              onChange={(on) => setOverlay('vessel-density', on)}
+            />
+            <LayerRow
+              label="Normal trafikk av militære fartøy"
+              sub="Militære fartøy og myndighetsfartøy med AIS"
+              marker={<DensityMarker />}
+              checked={overlays['vessel-density-military']}
+              onChange={(on) => setOverlay('vessel-density-military', on)}
+            />
         </>
       ),
     },
@@ -2144,6 +2180,8 @@ export default function HomePage() {
               overlays['russian-airfields'] ||
               overlays['military-aircraft'] ||
               overlays['night-lights'] ||
+              overlays['vessel-density'] ||
+              overlays['vessel-density-military'] ||
               selection?.kind === 'vessel') && (
               <>
                 <div className="legend-section">Kartlag</div>
@@ -2231,6 +2269,12 @@ export default function HomePage() {
                     <div className="item">
                       <NightLightsMarker />
                       Nattlys (satellitt)
+                    </div>
+                  )}
+                  {(overlays['vessel-density'] || overlays['vessel-density-military']) && (
+                    <div className="item">
+                      <DensityMarker />
+                      Normal trafikk, lite til mye
                     </div>
                   )}
                   {selection?.kind === 'vessel' && (

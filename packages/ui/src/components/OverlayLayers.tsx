@@ -58,6 +58,9 @@ export type OverlayVisibility = {
   'military-aircraft': boolean;
   /** VIIRS lights at night, North Atlantic and Arctic only (NightLightsLayer) */
   'night-lights': boolean;
+  /** EMODnet's yearly ship traffic density, all ships / military and law enforcement (VesselDensityLayer) */
+  'vessel-density': boolean;
+  'vessel-density-military': boolean;
   /** All currently in-force Kystverket warnings */
   navwarnings: boolean;
   /** In-force warnings issued within the last 30 days */

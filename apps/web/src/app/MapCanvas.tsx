@@ -11,6 +11,7 @@ import {
   MilitaryAircraftLayer,
   type MilitaryAircraftData,
   NightLightsLayer,
+  VesselDensityLayer,
   RussianPortsLayer,
   RUSSIAN_AIRFIELDS,
   type RussianPort,
@@ -133,6 +134,8 @@ export default function MapCanvas({
         theme={theme}
       />
       <NightLightsLayer visible={overlays['night-lights']} />
+      <VesselDensityLayer kind="all" visible={overlays['vessel-density']} />
+      <VesselDensityLayer kind="military" visible={overlays['vessel-density-military']} />
       <GpsInterferenceLayer visible={overlays['gps-interference']} />
       <RussianPortsLayer visible={overlays['russian-ports']} onSelect={onRussianPortSelect} />
       <RussianPortsLayer

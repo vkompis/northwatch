@@ -65,10 +65,14 @@ function addProtocol() {
   });
 }
 
-/** Above the water and the seabed relief, under coastlines, roads and names */
+/** Above the water and the seabed relief, under the traffic density, coastlines, roads and names */
 function beforeId(map: maplibregl.Map): string | undefined {
   const layers = map.getStyle()?.layers || [];
-  return (layers.find((l) => l.id === 'water-line') ?? layers.find((l) => l.type === 'symbol'))?.id;
+  return (
+    layers.find((l) => l.id.startsWith('vessel-density-')) ??
+    layers.find((l) => l.id === 'water-line') ??
+    layers.find((l) => l.type === 'symbol')
+  )?.id;
 }
 
 /**
