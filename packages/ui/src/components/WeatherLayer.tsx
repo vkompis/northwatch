@@ -8,12 +8,16 @@ import {
   compass,
   fieldImage,
   gridBounds,
+  gridKey,
+  loadWeatherAt,
+  nearestWeatherTime,
   sample,
   WAVE_RAMP,
   waveVectors,
   WIND_RAMP,
   windFrom,
   type WeatherData,
+  type WeatherGridSpec,
   type WeatherStep,
 } from '../utils/weather';
 
@@ -35,25 +39,41 @@ const comma = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
 type Field = (lon: number, lat: number) => [number, number] | null;
 
 export type WeatherReadout = { text: string } | null;
+/** A moment on the ship timeline: where the ship was then, and the grid around its track */
+export type WeatherAt = { t: number; lon: number; lat: number; grid: WeatherGridSpec };
+export type WeatherShown = { time: string; fromTimeline: boolean } | null;
+
+/** After the timeline lets go, wait this long before going back to the forecast */
+const TIMELINE_HOLD_MS = 800;
+
+const shortWhen = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', timeZone: 'UTC' })} ${d.toISOString().slice(11, 16)} UTC`;
+};
 
 /**
  * Wind and waves like the weather sites draw them: a colour field (wave height when waves are
  * on, else wind speed) and particles that drift with the wind (or, with only waves on, with the
- * waves), from the grid the API packs (scripts-runner/weather.ts). Fetched per forecast step
- * the first time it is shown. `onReadout` gets the values under the mouse.
+ * waves). The forecast comes from the grid the API packs (scripts-runner/weather.ts), fetched
+ * per step the first time it is shown. While the ship timeline points at a moment (`at`), the
+ * layer shows the weather around the track at that time instead, fetched from ERDDAP in the
+ * browser one request at a time, and the readout gives the weather at the ship. Otherwise
+ * `onReadout` gets the values under the mouse.
  */
 export default function WeatherLayer({
   wind = false,
   waves = false,
   step = 0,
+  at = null,
   onData,
   onReadout,
 }: {
   wind?: boolean;
   waves?: boolean;
   step?: WeatherStep;
-  /** The time the shown forecast is valid for, or null when off or failed */
-  onData?: (validTime: string | null) => void;
+  at?: WeatherAt | null;
+  /** The time the shown weather is valid for, or null when off or failed */
+  onData?: (shown: WeatherShown) => void;
   onReadout?: (r: WeatherReadout) => void;
 }) {
   const map = useMap();
@@ -63,11 +83,18 @@ export default function WeatherLayer({
   const cbRef = useRef({ onData, onReadout });
   cbRef.current = { onData, onReadout };
   const syncRef = useRef<(() => void) | null>(null);
+  const shipRef = useRef<(() => void) | null>(null);
+  /** The timeline moment the layer follows; held a moment after the timeline lets go */
+  const atRef = useRef<WeatherAt | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     const cache = new Map<number, Promise<WeatherData>>();
+    const pastCache = new Map<string, Promise<WeatherData>>();
+    let pastBusy = false;
     let data: WeatherData | null = null;
+    let fromTimeline = false;
+    let overMap = false;
     let waveVec: { x: (number | null)[]; y: (number | null)[] } | null = null;
     let shownKey = '';
     let field: Field | null = null;
@@ -189,9 +216,9 @@ export default function WeatherLayer({
       start();
     };
 
-    const readout = (e: maplibregl.MapMouseEvent) => {
-      if (!data || !field) return;
-      const { lng, lat } = e.lngLat.wrap();
+    /** "Vind 12 m/s fra sørvest · Bølger 3,1 m fra vest, 9 s" at a point, or null */
+    const valuesAt = (lng: number, lat: number): string | null => {
+      if (!data) return null;
       const g = data.grid;
       const parts: string[] = [];
       const st = stateRef.current;
@@ -210,9 +237,26 @@ export default function WeatherLayer({
           parts.push(`Bølger ${comma(hs)} m${from}${per}`);
         }
       }
-      cbRef.current.onReadout?.(parts.length ? { text: parts.join(' · ') } : null);
+      return parts.length ? parts.join(' · ') : null;
     };
-    const clearReadout = () => cbRef.current.onReadout?.(null);
+    /** The weather at the ship at the timeline's moment, when the mouse is not over the map */
+    const shipReadout = () => {
+      if (overMap) return;
+      const a = atRef.current;
+      const text = a && data && fromTimeline && field ? valuesAt(a.lon, a.lat) : null;
+      cbRef.current.onReadout?.(text && data ? { text: `Ved skipet ${shortWhen(data.time)}: ${text}` } : null);
+    };
+    const readout = (e: maplibregl.MapMouseEvent) => {
+      overMap = true;
+      if (!data || !field) return;
+      const { lng, lat } = e.lngLat.wrap();
+      const text = valuesAt(lng, lat);
+      cbRef.current.onReadout?.(text ? { text: fromTimeline ? `${shortWhen(data.time)}: ${text}` : text } : null);
+    };
+    const clearReadout = () => {
+      overMap = false;
+      shipReadout();
+    };
 
     const load = (s: number) => {
       let p = cache.get(s);
@@ -234,7 +278,7 @@ export default function WeatherLayer({
       stop();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       canvas.style.display = 'none';
-      clearReadout();
+      cbRef.current.onReadout?.(null);
       cbRef.current.onData?.(null);
     };
 
@@ -242,29 +286,62 @@ export default function WeatherLayer({
       if (cancelled || !mapStyleReady(map)) return;
       const st = stateRef.current;
       if (!st.wind && !st.waves) return hide();
+      // What should show: the timeline's moment, else the forecast step
+      const wanted = () => {
+        const a = atRef.current;
+        return a ? `past|${nearestWeatherTime(a.t)}|${gridKey(a.grid)}` : `step|${stateRef.current.step}`;
+      };
+      const want = wanted();
+      const a = atRef.current;
       let d: WeatherData;
       try {
-        d = await load(st.step);
+        if (a) {
+          let p = pastCache.get(want);
+          if (!p) {
+            // One past moment at a time; the newest wanted one loads when this is done
+            if (pastBusy) return;
+            pastBusy = true;
+            const loading = loadWeatherAt(nearestWeatherTime(a.t), a.grid);
+            p = loading;
+            pastCache.set(want, loading);
+            if (pastCache.size > 40) pastCache.delete(pastCache.keys().next().value as string);
+            loading
+              .catch(() => pastCache.delete(want))
+              .finally(() => {
+                pastBusy = false;
+                if (!cancelled) void sync();
+              });
+          }
+          d = await p;
+        } else {
+          d = await load(st.step);
+        }
       } catch (e) {
         console.warn('[weather] load failed', e);
-        hide();
+        if (!a) hide();
         return;
       }
       const now = stateRef.current;
-      if (cancelled || !mapStyleReady(map) || now.step !== st.step || (!now.wind && !now.waves)) return;
+      // While the timeline plays, the moment moves on before a load is done: show the newest
+      // loaded moment for the same track anyway (the next one is already on its way)
+      const stillFits =
+        wanted() === want || (!!a && !!atRef.current && gridKey(atRef.current.grid) === gridKey(a.grid));
+      if (cancelled || !mapStyleReady(map) || !stillFits || (!now.wind && !now.waves)) return;
       data = d;
+      fromTimeline = !!a;
       waveVec = waveVectors(d);
       const g = d.grid;
       const colourWaves = now.waves;
-      const key = `${d.time}|${colourWaves ? 'waves' : 'wind'}`;
+      const key = `${d.time}|${gridKey(g)}|${colourWaves ? 'waves' : 'wind'}`;
       if (key !== shownKey) {
+        const width = Math.min(1024, Math.max(256, g.nx * 8));
         const img = colourWaves
-          ? fieldImage(g, (lon, lat) => sample(g, d.hs, lon, lat), WAVE_RAMP)
+          ? fieldImage(g, (lon, lat) => sample(g, d.hs, lon, lat), WAVE_RAMP, width)
           : fieldImage(g, (lon, lat) => {
               const u = sample(g, d.u, lon, lat);
               const v = sample(g, d.v, lon, lat);
               return u == null || v == null ? null : Math.hypot(u, v);
-            }, WIND_RAMP);
+            }, WIND_RAMP, width);
         const c = document.createElement('canvas');
         c.width = img.width;
         c.height = img.height;
@@ -310,10 +387,13 @@ export default function WeatherLayer({
       canvas.style.display = 'block';
       resize();
       start();
-      cbRef.current.onData?.(d.time);
+      cbRef.current.onData?.({ time: d.time, fromTimeline });
+      if (fromTimeline) shipReadout();
+      else if (!overMap) cbRef.current.onReadout?.(null);
     };
 
     syncRef.current = () => void sync();
+    shipRef.current = shipReadout;
     void sync();
     map.once('idle', () => void sync());
     map.on('movestart', onMoveStart);
@@ -325,6 +405,7 @@ export default function WeatherLayer({
     return () => {
       cancelled = true;
       syncRef.current = null;
+      shipRef.current = null;
       stop();
       canvas.remove();
       map.off('movestart', onMoveStart);
@@ -347,6 +428,28 @@ export default function WeatherLayer({
   useEffect(() => {
     syncRef.current?.();
   }, [wind, waves, step]);
+
+  // Follow the timeline: a new three-hour slot or track loads; within one, the ship readout moves
+  const atSlot = at ? `${nearestWeatherTime(at.t)}|${gridKey(at.grid)}` : '';
+  const prevSlot = useRef('');
+  useEffect(() => {
+    if (!at) {
+      if (!atRef.current) return;
+      const timer = setTimeout(() => {
+        atRef.current = null;
+        prevSlot.current = '';
+        syncRef.current?.();
+      }, TIMELINE_HOLD_MS);
+      return () => clearTimeout(timer);
+    }
+    atRef.current = at;
+    if (atSlot !== prevSlot.current) {
+      prevSlot.current = atSlot;
+      syncRef.current?.();
+    } else {
+      shipRef.current?.();
+    }
+  }, [at, atSlot]);
 
   return null;
 }

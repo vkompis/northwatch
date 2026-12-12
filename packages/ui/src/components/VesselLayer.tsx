@@ -85,6 +85,8 @@ export type SpoofReason = { kind: 'values' | 'jumps'; text: string; at: string }
 export type VesselScrub = {
   lon: number;
   lat: number;
+  /** The moment the timeline points at, ms */
+  t?: number;
   label: string;
   /** No fix near this moment — the marker shows the last known position. */
   stale?: boolean;

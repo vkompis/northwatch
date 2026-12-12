@@ -81,6 +81,8 @@ import {
   rampCss,
   type WeatherStep,
   type WeatherReadout,
+  type WeatherShown,
+  trackWeatherGrid,
 } from '@svalmap/ui';
 import VesselFilterPanel from './VesselFilterPanel';
 import MapMenu, { MENU_ICONS, type MapMenuId, type MapMenuItem } from './MapMenu';
@@ -267,7 +269,7 @@ export default function HomePage() {
   const [radiationCount, setRadiationCount] = useState<number | null>(null);
   const [satelliteCount, setSatelliteCount] = useState<number | null>(null);
   const [weatherStep, setWeatherStep] = useState<WeatherStep>(0);
-  const [weatherTime, setWeatherTime] = useState<string | null>(null);
+  const [weatherTime, setWeatherTime] = useState<WeatherShown>(null);
   const [weatherReadout, setWeatherReadout] = useState<WeatherReadout>(null);
   const [watchlist, setWatchlist] = useState<WatchlistState>({ entries: [], notes: {} });
   const [liveVessels, setLiveVessels] = useState<VesselFeatureProps[]>([]);
@@ -695,6 +697,18 @@ export default function HomePage() {
       return hit && hit !== prev.vessel ? { kind: 'vessel', vessel: hit } : prev;
     });
   }, [liveVessels]);
+
+  // Wind and waves follow the timeline: the weather around the ship's track at the moment it points at
+  const trackGrid = useMemo(
+    () => (selVessel && track && track.mmsi === selVessel.mmsi ? trackWeatherGrid(track.points) : null),
+    [selVessel?.mmsi, track]
+  );
+  const weatherOn = overlays.wind || overlays.waves;
+  const weatherAt = useMemo(
+    () =>
+      weatherOn && trackGrid && scrub?.t != null ? { t: scrub.t, lon: scrub.lon, lat: scrub.lat, grid: trackGrid } : null,
+    [weatherOn, trackGrid, scrub]
+  );
 
   // Timeline marker, kept clear of the chrome, the layers panel, the dossier and the timeline
   const mapScrub = useMemo(
@@ -1126,7 +1140,12 @@ export default function HomePage() {
                     {s === 0 ? 'Nå' : `+${s} t`}
                   </button>
                 ))}
-                {weatherTime && <span className="weather-valid">Gjelder {weatherWhen(weatherTime)}</span>}
+                {weatherTime && (
+                  <span className="weather-valid">
+                    {weatherTime.fromTimeline ? 'Følger tidslinjen: ' : 'Gjelder '}
+                    {weatherWhen(weatherTime.time)}
+                  </span>
+                )}
               </div>
             )}
             <a
@@ -1574,6 +1593,7 @@ export default function HomePage() {
           onSatelliteCount={setSatelliteCount}
           weatherStep={weatherStep}
           onWeatherTime={setWeatherTime}
+          weatherAt={weatherAt}
           onWeatherReadout={setWeatherReadout}
           scrub={mapScrub}
           warningPadding={warningPadding}

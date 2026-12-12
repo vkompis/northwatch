@@ -106,7 +106,9 @@ export default function HowToUse() {
         Norge), dybdekurver, soner, iskanten og en lenke til satellittbilder av området du ser på.
         Under <b>Vær</b> finner du vind og bølger fra NOAA, nå eller opptil 48 timer frem. Fargen er
         bølgehøyde når bølger er på, ellers vindstyrke, og de hvite strekene driver med vinden. Holder
-        du musen over kartet, ser du verdiene der nede til høyre.{' '}
+        du musen over kartet, ser du verdiene der nede til høyre. Har du valgt et skip og bruker
+        tidslinjen, viser kartet været rundt sporet slik det var på det tidspunktet, og boksen viser
+        vind og bølger der skipet var.{' '}
         <b>Infrastruktur</b> har tele- og strømkabler, rørledninger, plattformer og havner; lagene
         fra sjøkartet dukker opp når du zoomer inn. Russiske havner er farget etter type: grønn for
         marinebase eller verft, oransje for olje- og gassterminal og grå for handelshavn.

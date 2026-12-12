@@ -132,6 +132,7 @@ export function fieldImage(
   const yS = mercY(s);
   const height = Math.round((width * (yN - yS)) / (((e - w) * Math.PI) / 180));
   const data = new Uint8ClampedArray(new ArrayBuffer(width * height * 4));
+  const fadePx = Math.max(1, Math.round(Math.min(width, height) * 0.06));
   for (let py = 0; py < height; py++) {
     const lat = latOfMercY(yN - ((py + 0.5) / height) * (yN - yS));
     for (let px = 0; px < width; px++) {
@@ -143,7 +144,9 @@ export function fieldImage(
       data[o] = r;
       data[o + 1] = gg;
       data[o + 2] = b;
-      data[o + 3] = 255;
+      // Fade out towards the edges, so the field has no hard border on the map
+      const edge = Math.min(px + 0.5, width - px - 0.5, py + 0.5, height - py - 0.5) / fadePx;
+      data[o + 3] = edge >= 1 ? 255 : Math.round(255 * edge);
     }
   }
   return {
@@ -165,3 +168,156 @@ export const compass = (deg: number) => COMPASS[Math.round((((deg % 360) + 360) 
 
 /** Where the wind blows from, degrees, from its east and north parts */
 export const windFrom = (u: number, v: number) => ((Math.atan2(-u, -v) * 180) / Math.PI + 360) % 360;
+
+/*
+ * Past weather straight from PacIOOS' ERDDAP server (open, CORS for all), for the ship timeline:
+ * GFS wind from December 2022 and WAVEWATCH III waves from 2017, every three hours. The API's
+ * forecast grids (scripts-runner/weather.ts) are packed with the same functions.
+ */
+
+export type ErddapTable = { columnNames: string[]; rows: any[][] };
+
+const ERDDAP = 'https://pae-paha.pacioos.hawaii.edu/erddap/griddap';
+/** WAVEWATCH III's grid stops here; north of it is mostly sea ice */
+export const WAVES_MAX_LAT = 77.5;
+export const WEATHER_SOURCE = 'NOAA GFS og WAVEWATCH III via PacIOOS ERDDAP';
+
+/** The three-hourly time nearest a moment, as ERDDAP takes it: "2026-12-05T12:00:00Z" */
+export function nearestWeatherTime(ms: number): string {
+  const threeH = 3 * 3600e3;
+  return new Date(Math.round(ms / threeH) * threeH).toISOString().replace('.000Z', 'Z');
+}
+
+/** Index in a grid for an ERDDAP longitude (0–360) and latitude, or -1 outside it */
+export function gridCell(g: WeatherGridSpec, lon360: number, lat: number): number {
+  let lon = lon360;
+  while (lon < g.lon0 - 1e-9) lon += 360;
+  while (lon >= g.lon0 + 360 - 1e-9) lon -= 360;
+  const col = Math.round((lon - g.lon0) / g.step);
+  const row = Math.round((lat - g.lat0) / g.step);
+  if (col < 0 || col >= g.nx || row < 0 || row >= g.ny) return -1;
+  return row * g.nx + col;
+}
+
+const tenths = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 10) : null);
+
+/** ERDDAP's wind and wave tables (one or more longitude pieces each) as the grid's arrays */
+export function packErddap(
+  g: WeatherGridSpec,
+  windTables: ErddapTable[],
+  waveTables: ErddapTable[]
+): Pick<WeatherData, 'u' | 'v' | 'hs' | 'dir' | 'per'> {
+  const n = g.nx * g.ny;
+  const empty = () => new Array<number | null>(n).fill(null);
+  const out = { u: empty(), v: empty(), hs: empty(), dir: empty(), per: empty() };
+  for (const t of windTables) {
+    const c = (name: string) => t.columnNames.indexOf(name);
+    const [lat, lon, u, v] = [c('latitude'), c('longitude'), c('ugrd10m'), c('vgrd10m')];
+    for (const r of t.rows) {
+      const i = gridCell(g, r[lon], r[lat]);
+      if (i < 0) continue;
+      out.u[i] = tenths(r[u]);
+      out.v[i] = tenths(r[v]);
+    }
+  }
+  for (const t of waveTables) {
+    const c = (name: string) => t.columnNames.indexOf(name);
+    const [lat, lon, hs, dir, per] = [c('latitude'), c('longitude'), c('Thgt'), c('Tdir'), c('Tper')];
+    for (const r of t.rows) {
+      const i = gridCell(g, r[lon], r[lat]);
+      if (i < 0) continue;
+      out.hs[i] = tenths(r[hs]);
+      out.dir[i] = typeof r[dir] === 'number' && Number.isFinite(r[dir]) ? Math.round(r[dir]) : null;
+      out.per[i] = tenths(r[per]);
+    }
+  }
+  return out;
+}
+
+/** ERDDAP's longitudes run 0–360: a grid across 0° is two requests */
+export function erddapLonPieces(g: WeatherGridSpec): [number, number][] {
+  const west = g.lon0;
+  const east = g.lon0 + (g.nx - 1) * g.step;
+  if (east - west >= 359.5) return [[0, 359.5]];
+  const w = ((west % 360) + 360) % 360;
+  const e = ((east % 360) + 360) % 360;
+  return w <= e
+    ? [[w, e]]
+    : [
+        [w, 359.5],
+        [0, e],
+      ];
+}
+
+export type ErddapRequest = { dataset: 'ncep_global' | 'ww3_global'; query: string };
+
+/** The wind and wave requests for a grid at a time; no wave request north of 77.5° N */
+export function erddapRequests(g: WeatherGridSpec, time: string): ErddapRequest[] {
+  const latN = g.lat0 + (g.ny - 1) * g.step;
+  const out: ErddapRequest[] = [];
+  for (const [a, b] of erddapLonPieces(g)) {
+    const box = `[(${g.lat0}):(${latN})][(${a}):(${b})]`;
+    out.push({ dataset: 'ncep_global', query: `ugrd10m[(${time})]${box},vgrd10m[(${time})]${box}` });
+    const wS = Math.max(g.lat0, -WAVES_MAX_LAT);
+    const wN = Math.min(latN, WAVES_MAX_LAT);
+    if (wN > wS) {
+      const wbox = `[(0.0)][(${wS}):(${wN})][(${a}):(${b})]`;
+      out.push({ dataset: 'ww3_global', query: `Thgt[(${time})]${wbox},Tdir[(${time})]${wbox},Tper[(${time})]${wbox}` });
+    }
+  }
+  return out;
+}
+
+export const erddapUrl = (r: ErddapRequest) =>
+  `${ERDDAP}/${r.dataset}.json?${r.query.replace(/\[/g, '%5B').replace(/\]/g, '%5D')}`;
+
+/**
+ * A 0.5° grid over a ship's track with room around it, at most 70° by 36° (then centred on the
+ * track), so a past moment costs one small request per dataset.
+ */
+export function trackWeatherGrid(points: { lon: number; lat: number }[]): WeatherGridSpec | null {
+  const pts = points.filter((p) => Number.isFinite(p.lon) && Number.isFinite(p.lat));
+  if (!pts.length) return null;
+  let w = Math.min(...pts.map((p) => p.lon)) - 8;
+  let e = Math.max(...pts.map((p) => p.lon)) + 8;
+  let s = Math.min(...pts.map((p) => p.lat)) - 4;
+  let n = Math.max(...pts.map((p) => p.lat)) + 4;
+  if (e - w > 70) {
+    const c = (w + e) / 2;
+    w = c - 35;
+    e = c + 35;
+  }
+  if (n - s > 36) {
+    const c = (s + n) / 2;
+    s = c - 18;
+    n = c + 18;
+  }
+  s = Math.max(s, -85);
+  n = Math.min(n, 85);
+  w = Math.floor(w * 2) / 2;
+  e = Math.ceil(e * 2) / 2;
+  s = Math.floor(s * 2) / 2;
+  n = Math.ceil(n * 2) / 2;
+  return { lon0: w, lat0: s, step: 0.5, nx: Math.round((e - w) / 0.5) + 1, ny: Math.round((n - s) / 0.5) + 1 };
+}
+
+export const gridKey = (g: WeatherGridSpec) => `${g.lon0},${g.lat0},${g.step},${g.nx},${g.ny}`;
+
+/** Wind and waves over a grid at a past (or forecast) time, fetched in the browser */
+export async function loadWeatherAt(time: string, g: WeatherGridSpec, signal?: AbortSignal): Promise<WeatherData> {
+  const get = async (r: ErddapRequest) => {
+    const res = await fetch(erddapUrl(r), { signal });
+    if (!res.ok) throw new Error(`ERDDAP ${r.dataset} ${res.status}`);
+    return (await res.json()).table as ErddapTable;
+  };
+  const reqs = erddapRequests(g, time);
+  const windReqs = reqs.filter((r) => r.dataset === 'ncep_global');
+  const waveReqs = reqs.filter((r) => r.dataset === 'ww3_global');
+  // Wind is needed; waves may fail on their own (outside their grid) without losing the wind
+  const [wind, waves] = await Promise.all([
+    Promise.all(windReqs.map(get)),
+    Promise.allSettled(waveReqs.map(get)),
+  ]);
+  const waveTables = waves.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+  return { time, fetchedAt: new Date().toISOString(), grid: g, ...packErddap(g, wind, waveTables), source: WEATHER_SOURCE };
+}

@@ -18,6 +18,8 @@ import {
   WeatherLayer,
   type WeatherReadout,
   type WeatherStep,
+  type WeatherAt,
+  type WeatherShown,
   RussianPortsLayer,
   RUSSIAN_AIRFIELDS,
   type RussianPort,
@@ -77,7 +79,9 @@ type Props = {
   onRadiationCount?: (n: number) => void;
   onSatelliteCount?: (n: number) => void;
   weatherStep?: WeatherStep;
-  onWeatherTime?: (validTime: string | null) => void;
+  onWeatherTime?: (shown: WeatherShown) => void;
+  /** The ship timeline's moment, to show the weather then */
+  weatherAt?: WeatherAt | null;
   onWeatherReadout?: (r: WeatherReadout) => void;
   scrub?: VesselScrub | null;
   /** Panels over the map, kept clear when fitting to a clicked warning. */
@@ -125,6 +129,7 @@ export default function MapCanvas({
   onSatelliteCount,
   weatherStep = 0,
   onWeatherTime,
+  weatherAt = null,
   onWeatherReadout,
   scrub = null,
   warningPadding,
@@ -154,7 +159,7 @@ export default function MapCanvas({
       <NightLightsLayer visible={overlays['night-lights']} />
       <VesselDensityLayer kind="all" visible={overlays['vessel-density']} />
       <VesselDensityLayer kind="military" visible={overlays['vessel-density-military']} />
-      <WeatherLayer wind={overlays.wind} waves={overlays.waves} step={weatherStep} onData={onWeatherTime} onReadout={onWeatherReadout} />
+      <WeatherLayer wind={overlays.wind} waves={overlays.waves} step={weatherStep} at={weatherAt} onData={onWeatherTime} onReadout={onWeatherReadout} />
       <GpsInterferenceLayer visible={overlays['gps-interference']} />
       <SeismicLayer visible={overlays.seismic && !drawingAoi} onData={onSeismicCount} />
       <RadiationLayer visible={overlays.radiation && !drawingAoi} onData={onRadiationCount} />

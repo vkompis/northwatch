@@ -248,6 +248,7 @@ export default function VesselTimeline({
     onScrubRef.current?.({
       lon: here.lon,
       lat: here.lat,
+      t: scrubT,
       label: here.eventLabel
         ? `${shortUtc(scrubT, multiDay)} · ${here.eventLabel}`
         : here.stale

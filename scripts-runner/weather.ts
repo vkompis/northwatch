@@ -7,13 +7,19 @@
  * WAVEWATCH III's grid stops at 77.5° N; north of that the waves are missing (mostly sea ice).
  */
 
-const ERDDAP = 'https://pae-paha.pacioos.hawaii.edu/erddap/griddap';
+import {
+  erddapRequests,
+  erddapUrl,
+  gridCell,
+  packErddap,
+  WEATHER_SOURCE,
+  type ErddapTable,
+} from '../packages/ui/src/utils/weather';
 
 /** The grid the map gets: south-west corner, step and size; row 0 is the southernmost */
 export const WEATHER_GRID = { lon0: -60, lat0: 50, step: 0.5, nx: 281, ny: 71 } as const;
 /** Hours ahead the map can show */
 export const WEATHER_STEPS = [0, 12, 24, 48] as const;
-const WAVES_MAX_LAT = 77.5;
 
 export type WeatherGrid = {
   /** The forecast time the data is valid for */
@@ -40,86 +46,30 @@ export function forecastTime(nowMs: number, stepHours: number): string {
   return new Date(Math.round(t / threeH) * threeH).toISOString().replace('.000Z', 'Z');
 }
 
-type Table = { columnNames: string[]; rows: any[][] };
-
-const tenths = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 10) : null);
-
 /** Index in the packed grid for an ERDDAP longitude (0–360) and latitude, or -1 outside it */
-export function cellIndex(lon360: number, lat: number): number {
-  const lon = lon360 > 180 ? lon360 - 360 : lon360;
-  const col = Math.round((lon - WEATHER_GRID.lon0) / WEATHER_GRID.step);
-  const row = Math.round((lat - WEATHER_GRID.lat0) / WEATHER_GRID.step);
-  if (col < 0 || col >= WEATHER_GRID.nx || row < 0 || row >= WEATHER_GRID.ny) return -1;
-  return row * WEATHER_GRID.nx + col;
-}
+export const cellIndex = (lon360: number, lat: number) => gridCell(WEATHER_GRID, lon360, lat);
 
 /** Packs ERDDAP's wind and wave tables (several longitude pieces each) into one grid */
-export function packWeather(windTables: Table[], waveTables: Table[], time: string, nowMs = Date.now()): WeatherGrid {
-  const n = WEATHER_GRID.nx * WEATHER_GRID.ny;
-  const empty = () => new Array<number | null>(n).fill(null);
-  const out: WeatherGrid = {
+export function packWeather(windTables: ErddapTable[], waveTables: ErddapTable[], time: string, nowMs = Date.now()): WeatherGrid {
+  return {
     time,
     fetchedAt: new Date(nowMs).toISOString(),
     grid: WEATHER_GRID,
-    u: empty(),
-    v: empty(),
-    hs: empty(),
-    dir: empty(),
-    per: empty(),
-    source: 'NOAA GFS og WAVEWATCH III via PacIOOS ERDDAP',
+    ...packErddap(WEATHER_GRID, windTables, waveTables),
+    source: WEATHER_SOURCE,
   };
-  for (const t of windTables) {
-    const c = (name: string) => t.columnNames.indexOf(name);
-    const [lat, lon, u, v] = [c('latitude'), c('longitude'), c('ugrd10m'), c('vgrd10m')];
-    for (const r of t.rows) {
-      const i = cellIndex(r[lon], r[lat]);
-      if (i < 0) continue;
-      out.u[i] = tenths(r[u]);
-      out.v[i] = tenths(r[v]);
-    }
-  }
-  for (const t of waveTables) {
-    const c = (name: string) => t.columnNames.indexOf(name);
-    const [lat, lon, hs, dir, per] = [c('latitude'), c('longitude'), c('Thgt'), c('Tdir'), c('Tper')];
-    for (const r of t.rows) {
-      const i = cellIndex(r[lon], r[lat]);
-      if (i < 0) continue;
-      out.hs[i] = tenths(r[hs]);
-      out.dir[i] = typeof r[dir] === 'number' && Number.isFinite(r[dir]) ? Math.round(r[dir]) : null;
-      out.per[i] = tenths(r[per]);
-    }
-  }
-  return out;
-}
-
-/** ERDDAP's longitudes run 0–360: the grid's west part is one request, its east part another */
-function lonPieces(): [number, number][] {
-  const west = WEATHER_GRID.lon0;
-  const east = WEATHER_GRID.lon0 + (WEATHER_GRID.nx - 1) * WEATHER_GRID.step;
-  return [
-    [west + 360, 359.5],
-    [0, east],
-  ];
-}
-
-async function erddap(dataset: string, query: string): Promise<Table> {
-  const url = `${ERDDAP}/${dataset}.json?${query.replace(/\[/g, '%5B').replace(/\]/g, '%5D')}`;
-  const r = await fetch(url, { signal: AbortSignal.timeout(90_000) });
-  if (!r.ok) throw new Error(`ERDDAP ${dataset} ${r.status}`);
-  return (await r.json()).table;
 }
 
 async function loadWeather(stepHours: number): Promise<WeatherGrid> {
   const time = forecastTime(Date.now(), stepHours);
-  const latN = WEATHER_GRID.lat0 + (WEATHER_GRID.ny - 1) * WEATHER_GRID.step;
-  const wind: Table[] = [];
-  const waves: Table[] = [];
+  const wind: ErddapTable[] = [];
+  const waves: ErddapTable[] = [];
   // One at a time: a public server
-  for (const [a, b] of lonPieces()) {
-    const box = `[(${WEATHER_GRID.lat0}):(${latN})][(${a}):(${b})]`;
-    wind.push(await erddap('ncep_global', `ugrd10m[(${time})]${box},vgrd10m[(${time})]${box}`));
-    const wbox = `[(0.0)][(${WEATHER_GRID.lat0}):(${WAVES_MAX_LAT})][(${a}):(${b})]`;
-    waves.push(await erddap('ww3_global', `Thgt[(${time})]${wbox},Tdir[(${time})]${wbox},Tper[(${time})]${wbox}`));
+  for (const r of erddapRequests(WEATHER_GRID, time)) {
+    const res = await fetch(erddapUrl(r), { signal: AbortSignal.timeout(90_000) });
+    if (!res.ok) throw new Error(`ERDDAP ${r.dataset} ${res.status}`);
+    const table = (await res.json()).table as ErddapTable;
+    (r.dataset === 'ncep_global' ? wind : waves).push(table);
   }
   return packWeather(wind, waves, time);
 }
