@@ -164,6 +164,9 @@ const DEFAULT_OVERLAYS: OverlayVisibility = {
   anchorages: false,
   fairways: false,
   isps: false,
+  tss: false,
+  'lng-transfer': false,
+  'pilot-boarding': false,
   airports: false,
   'exercise-areas': false,
   'dumping-grounds': false,
@@ -1281,6 +1284,9 @@ export default function HomePage() {
         overlays.anchorages,
         overlays.fairways,
         overlays.isps,
+        overlays.tss,
+        overlays['lng-transfer'],
+        overlays['pilot-boarding'],
         overlays['russian-ports'],
         overlays['russian-airfields'],
         overlays['chart-cables'],
@@ -1383,6 +1389,13 @@ export default function HomePage() {
               onChange={(on) => setOverlay('isps', on)}
             />
             <LayerRow
+              label="LNG-omlasting"
+              sub="Kystverket · skip til skip ved Honningsvåg"
+              marker={<AreaMarker color={overlayLineSymbol('lng-transfer', theme).color} />}
+              checked={overlays['lng-transfer']}
+              onChange={(on) => setOverlay('lng-transfer', on)}
+            />
+            <LayerRow
               label="Ankringsområder"
               sub="Kystverket · også opplag for skip og rigger"
               marker={<AreaMarker color={overlayLineSymbol('anchorages', theme).color} />}
@@ -1395,6 +1408,30 @@ export default function HomePage() {
               marker={<LineMarker symbol={overlayLineSymbol('fairways', theme)} />}
               checked={overlays.fairways}
               onChange={(on) => setOverlay('fairways', on)}
+            />
+            <LayerRow
+              label="Trafikkseparasjon"
+              sub="Kystverket · felt og ruter for store skip langs kysten"
+              marker={<AreaMarker color={overlayLineSymbol('tss', theme).color} />}
+              checked={overlays.tss}
+              onChange={(on) => setOverlay('tss', on)}
+            />
+            <LayerRow
+              label="Losbordingsfelt"
+              sub="Kystverket · der losen går om bord"
+              marker={
+                <DotMarker
+                  symbol={{
+                    color: overlayLineSymbol('pilot-boarding', theme).color,
+                    opacity: 0.85,
+                    stroke: '#ffffff',
+                    strokeWidth: 1.5,
+                    strokeOpacity: 0.8,
+                  }}
+                />
+              }
+              checked={overlays['pilot-boarding']}
+              onChange={(on) => setOverlay('pilot-boarding', on)}
             />
             <LayerRow
               label="Russiske havner"
@@ -2453,6 +2490,117 @@ export default function HomePage() {
                 </>
               );
             }
+            if (a.kind === 'tss' || a.kind === 'tss-route') {
+              const title =
+                a.kind === 'tss-route'
+                  ? // "… mellom trafikkseparasjonssystemene Utenfor Vardø og Utenfor Slettnes" → "Vardø – Slettnes"
+                    (a.name?.match(/mellom (?:trafikkseparasjonssystemene|TSS) (?:utenfor )?(.+?) og (?:TSS )?(?:utenfor )?(.+)$/i) || [])
+                      .slice(1, 3)
+                      .join(' – ') || 'Anbefalt seilingsrute'
+                  : a.part === 'separation'
+                    ? 'Separasjonssone'
+                    : a.part === 'caution'
+                      ? 'Aktsomhetsområde'
+                      : 'Seilingsled';
+              return (
+                <>
+                  <div
+                    className="head"
+                    data-kicker={a.kind === 'tss-route' ? 'Anbefalt seilingsrute' : 'Trafikkseparasjon'}
+                    style={{ ['--kind' as string]: overlayLineSymbol('tss', theme).color } as React.CSSProperties}
+                  >
+                    {title}
+                    {a.system && (
+                      <div className="country" style={{ marginTop: 6 }}>
+                        {a.system}
+                      </div>
+                    )}
+                  </div>
+                  <div className="body">
+                    <p className="panel-note" style={{ marginTop: 0 }}>
+                      {a.kind === 'tss-route'
+                        ? 'En anbefalt rute mellom to trafikkseparasjonssystemer, lagt så langt ut fra land at et skip med motorstans rekker å få hjelp før det driver i land.'
+                        : a.part === 'separation'
+                          ? 'Sonen mellom to felt med trafikk i hver sin retning. Skip skal som hovedregel ikke gå inn i den.'
+                          : a.part === 'caution'
+                            ? 'Et område der trafikk fra flere retninger møtes, og skipene skal vise særlig aktsomhet.'
+                            : 'Et felt i et trafikkseparasjonssystem. Trafikken i feltet går i én retning; motgående trafikk har sitt eget felt på andre siden av separasjonssonen.'}
+                    </p>
+                    <p className="panel-note">
+                      {/Vardø og Røst/i.test(a.system || '')
+                        ? 'Langs kysten fra Vardø til Røst skal alle tankskip, og andre lasteskip på 5 000 bruttotonn eller mer, i internasjonal fart følge systemene og de anbefalte rutene.'
+                        : 'Sjøtrafikkforskriften bestemmer hvilke skip som skal bruke systemet.'}{' '}
+                      Et skip som skulle fulgt dem, men går utenfor, kan være verdt å se nærmere på.
+                    </p>
+                    {a.regulation && (
+                      <div className="row">
+                        <span className="k">Forskrift:</span>
+                        <span className="v">{a.regulation.replace(/Vedlegg/, 'vedlegg')}</span>
+                      </div>
+                    )}
+                    <div className="row muted">Kilde: Kystverket</div>
+                  </div>
+                </>
+              );
+            }
+            if (a.kind === 'lng') {
+              const zone = a.radius != null;
+              return (
+                <>
+                  <div
+                    className="head"
+                    data-kicker="LNG-omlasting"
+                    style={{ ['--kind' as string]: overlayLineSymbol('lng-transfer', theme).color } as React.CSSProperties}
+                  >
+                    {zone ? `Sikkerhetssone ${a.radius} m` : a.name || 'Omlastingsplass'}
+                    <div className="country" style={{ marginTop: 6 }}>
+                      {zone && a.name ? `Rundt ${a.name}, ved Honningsvåg` : 'Ved Honningsvåg'}
+                    </div>
+                  </div>
+                  <div className="body">
+                    <p className="panel-note" style={{ marginTop: 0 }}>
+                      {zone
+                        ? `En av de to sikkerhetssonene, på 540 og 840 meter, rundt plassen der LNG lastes om.`
+                        : 'En av plassene Kystverket har godkjent for omlasting av flytende naturgass (LNG) fra skip til skip.'}{' '}
+                      Plassene ved Honningsvåg har vært brukt til å laste om LNG fra Jamal i Russland. Et
+                      LNG-skip som ligger her, kan være i ferd med å laste om.
+                    </p>
+                    <div className="row muted">Kilde: Kystverket</div>
+                  </div>
+                </>
+              );
+            }
+            if (a.kind === 'pilot') {
+              return (
+                <>
+                  <div
+                    className="head"
+                    data-kicker="Losbordingsfelt"
+                    style={{ ['--kind' as string]: overlayLineSymbol('pilot-boarding', theme).color } as React.CSSProperties}
+                  >
+                    {a.name || 'Losbordingsfelt'}
+                    {a.municipality && (
+                      <div className="country" style={{ marginTop: 6 }}>
+                        {a.municipality}
+                      </div>
+                    )}
+                  </div>
+                  <div className="body">
+                    <p className="panel-note" style={{ marginTop: 0 }}>
+                      Her går losen om bord. Et skip som ligger stille eller går sakte her, venter ofte på los.
+                    </p>
+                    {a.note && (
+                      <div className="row">
+                        <span className="k">Begrensning:</span>
+                        <span className="v">{a.note}</span>
+                      </div>
+                    )}
+                    {a.detail && <p className="panel-note">{a.detail}</p>}
+                    <div className="row muted">Kilde: Kystverket</div>
+                  </div>
+                </>
+              );
+            }
             if (a.kind === 'anchorage' || a.kind === 'layup' || a.kind === 'rig') {
               const kicker =
                 a.kind === 'anchorage' ? 'Ankringsområde' : a.kind === 'layup' ? 'Opplagsområde' : 'Riggområde';
@@ -2936,6 +3084,9 @@ export default function HomePage() {
               overlays.anchorages ||
               overlays.fairways ||
               overlays.isps ||
+              overlays.tss ||
+              overlays['lng-transfer'] ||
+              overlays['pilot-boarding'] ||
               overlays['cables-telegeography'] ||
               overlays.cables ||
               overlays.pipelines ||
@@ -3054,6 +3205,38 @@ export default function HomePage() {
                         }}
                       />
                       ISPS-havneanlegg
+                    </div>
+                  )}
+                  {overlays['lng-transfer'] && (
+                    <div className="item">
+                      <AreaMarker color={overlayLineSymbol('lng-transfer', theme).color} />
+                      LNG-omlasting
+                    </div>
+                  )}
+                  {overlays.tss && (
+                    <>
+                      <div className="item">
+                        <AreaMarker color={overlayLineSymbol('tss', theme).color} />
+                        Trafikkseparasjon
+                      </div>
+                      <div className="item">
+                        <LineMarker symbol={overlayLineSymbol('tss-routes', theme)} />
+                        Anbefalt seilingsrute
+                      </div>
+                    </>
+                  )}
+                  {overlays['pilot-boarding'] && (
+                    <div className="item">
+                      <DotMarker
+                        symbol={{
+                          color: overlayLineSymbol('pilot-boarding', theme).color,
+                          opacity: 0.85,
+                          stroke: '#ffffff',
+                          strokeWidth: 1.5,
+                          strokeOpacity: 0.8,
+                        }}
+                      />
+                      Losbordingsfelt
                     </div>
                   )}
                   {overlays['cables-telegeography'] && (

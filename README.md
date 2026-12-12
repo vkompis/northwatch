@@ -19,8 +19,8 @@ hvert lag.
   sonene og gamle dumpefelt.
 - **Vær og is:** vind og bølger fra NOAA og iskanten fra Copernicus Marine.
 - **Infrastruktur:** sjøkabler (Nkom og TeleGeography), strømkabler (NVE), rørledninger og
-  plattformer (Sokkeldirektoratet), havner, nødhavner, ankringsområder, hovedled og biled og
-  ISPS-havneanlegg (Kystverket), og russiske havner, flyplasser og hærbaser med lenker til nye
+  plattformer (Sokkeldirektoratet), havner, nødhavner, ankringsområder, hovedled og biled,
+  trafikkseparasjon, losbordingsfelt, LNG-omlasting og ISPS-havneanlegg (Kystverket), og russiske havner, flyplasser og hærbaser med lenker til nye
   satellittbilder.
 - **Luft og satellitt:** militærfly fra adsb.lol, nattlys fra NASA, bildesatellitter fra
   CelesTrak, jordskjelv fra EMSC og strålingsmålinger fra STUK.

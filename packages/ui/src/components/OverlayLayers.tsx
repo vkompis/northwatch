@@ -53,6 +53,12 @@ export type OverlayVisibility = {
   fairways: boolean;
   /** Port facilities under the ISPS code for port security (Kystverket) */
   isps: boolean;
+  /** Traffic separation schemes and the recommended routes between them (Kystverket) */
+  tss: boolean;
+  /** The places off Honningsvåg for moving LNG from ship to ship, with their safety zones */
+  'lng-transfer': boolean;
+  /** Where pilots board ships (Kystverket) */
+  'pilot-boarding': boolean;
   /** Norwegian airports, with Avinor's 5 km no-drone zones round them */
   airports: boolean;
   /** Forsvarets skyte- og øvingsfelt i sjø (Forsvarsbygg, the 2021 draft regulation) */
@@ -91,7 +97,7 @@ export type OverlayVisibility = {
 
 type OverlayDef = {
   /** Its map source and layers; the menu switch too, unless `toggle` names another */
-  id: keyof OverlayVisibility | 'pipelines-retired' | 'drone-zones' | 'fairways-secondary';
+  id: keyof OverlayVisibility | 'pipelines-retired' | 'drone-zones' | 'fairways-secondary' | 'tss-routes';
   /** The switch that shows it, when it shares one with another layer */
   toggle?: keyof OverlayVisibility;
   file: string;
@@ -102,7 +108,8 @@ type OverlayDef = {
   line?: boolean;
   circle?: boolean;
   fillColor: string;
-  fillOpacity: number;
+  /** A number, or a MapLibre expression to fill some features more than others */
+  fillOpacity: number | unknown[];
   lineColor: string;
   lineWidth: number;
   lineOpacity?: number;
@@ -110,6 +117,8 @@ type OverlayDef = {
   lineDash?: number[];
   /** Which features to draw (a MapLibre filter) */
   filter?: unknown[];
+  /** Which features to fill, when the file also has lines a fill would close into shapes */
+  fillFilter?: unknown[];
   /** Only drawn from this zoom on */
   minzoom?: number;
 };
@@ -349,6 +358,55 @@ const OVERLAYS: OverlayDef[] = [
     lineWidth: 1,
   },
   {
+    // As on the sea chart: the separation zones filled, the lanes outlined (and faintly filled,
+    // so a click inside one finds it)
+    id: 'tss',
+    file: 'trafikkseparasjon.geojson',
+    fill: true,
+    line: true,
+    fillColor: '#e879f9',
+    fillOpacity: ['case', ['==', ['get', 'kind'], 'separation'], 0.3, 0.04],
+    fillFilter: ['!=', ['get', 'kind'], 'route'],
+    lineColor: '#e879f9',
+    lineWidth: 1,
+    lineOpacity: 0.75,
+    filter: ['!=', ['get', 'kind'], 'route'],
+  },
+  {
+    id: 'tss-routes',
+    toggle: 'tss',
+    file: 'trafikkseparasjon.geojson',
+    line: true,
+    fillColor: '#e879f9',
+    fillOpacity: 0,
+    lineColor: '#e879f9',
+    lineWidth: 1.25,
+    lineOpacity: 0.8,
+    lineDash: [4, 3],
+    filter: ['==', ['get', 'kind'], 'route'],
+  },
+  {
+    id: 'lng-transfer',
+    file: 'lng-omlasting.geojson',
+    fill: true,
+    line: true,
+    circle: true,
+    fillColor: '#fb7185',
+    fillOpacity: 0.1,
+    lineColor: '#fb7185',
+    lineWidth: 1,
+    lineOpacity: 0.8,
+  },
+  {
+    id: 'pilot-boarding',
+    file: 'losbordingsfelt.geojson',
+    circle: true,
+    fillColor: '#86efac',
+    fillOpacity: 0,
+    lineColor: '#86efac',
+    lineWidth: 1,
+  },
+  {
     id: 'airports',
     file: 'airports-norway.geojson',
     circle: true,
@@ -427,6 +485,10 @@ const LIGHT_OVERLAY: Partial<Record<OverlayDef['id'], { line: string; fill?: str
   fairways: { line: '#6d28d9' },
   'fairways-secondary': { line: '#6d28d9' },
   isps: { line: '#b45309', fill: '#b45309' },
+  tss: { line: '#a21caf', fill: '#c026d3' },
+  'tss-routes': { line: '#a21caf' },
+  'lng-transfer': { line: '#be123c', fill: '#e11d48' },
+  'pilot-boarding': { line: '#15803d', fill: '#15803d' },
   'exercise-areas': { line: '#b45309', fill: '#d97706' },
   'dumping-grounds': { line: '#7e22ce', fill: '#9333ea' },
   'drone-zones': { line: '#4338ca', fill: '#6366f1' },
@@ -868,7 +930,18 @@ export type EmergencyHarbourProps = {
  * firing and exercise areas, a dumping ground, or one of Kystverket's anchorages
  */
 export type RestrictedAreaProps = {
-  kind: 'nsm' | 'military' | 'exercise' | 'dumping' | 'anchorage' | 'layup' | 'rig';
+  kind:
+    | 'nsm'
+    | 'military'
+    | 'exercise'
+    | 'dumping'
+    | 'anchorage'
+    | 'layup'
+    | 'rig'
+    | 'tss'
+    | 'tss-route'
+    | 'lng'
+    | 'pilot';
   name: string | null;
   /** What is not allowed there */
   restriction: string | null;
@@ -880,6 +953,18 @@ export type RestrictedAreaProps = {
   info?: string | null;
   /** Anchorages: Kystverket's class, 1 (most used) to 3 */
   level?: number | null;
+  /** Traffic separation: the scheme's name in the regulation */
+  system?: string | null;
+  /** Traffic separation: a lane, the separation zone between lanes, or an area to take care in */
+  part?: 'lane' | 'separation' | 'caution' | null;
+  /** Recommended routes: the appendix of the regulation */
+  regulation?: string | null;
+  /** LNG transfer: the safety zone's radius in metres, or null for the place itself */
+  radius?: number | null;
+  /** Pilot boarding: the municipality, the limits and Kystverket's further note */
+  municipality?: string | null;
+  note?: string | null;
+  detail?: string | null;
 };
 
 /** One of Kystverket's fairways: a main fairway (hovedled) or a secondary one (biled) */
@@ -1012,10 +1097,11 @@ export default function OverlayLayers({
             type: 'fill',
             source: sourceId,
             ...zoom,
+            ...(def.fillFilter ? { filter: def.fillFilter as any } : {}),
             layout: { visibility: vis(visibility[switchOf(def)]) },
             paint: {
               'fill-color': fillColorFor(def, themeRef.current),
-              'fill-opacity': def.fillOpacity,
+              'fill-opacity': def.fillOpacity as any,
             },
           });
         }
@@ -1047,7 +1133,8 @@ export default function OverlayLayers({
             def.id === 'pipelines-old' ||
             def.id === 'pipelines-retired' ||
             def.id === 'fairways' ||
-            def.id === 'fairways-secondary'
+            def.id === 'fairways-secondary' ||
+            def.id === 'tss-routes'
           ) {
             map.addLayer({
               id: `${sourceId}-hit`,
@@ -1072,7 +1159,8 @@ export default function OverlayLayers({
           const isPorts = def.id === 'ports';
           const isHarbours = def.id === 'nodhavner';
           const isAirports = def.id === 'airports';
-          const isIsps = def.id === 'isps';
+          // Small solid dots, like the ISPS facilities
+          const isIsps = def.id === 'isps' || def.id === 'lng-transfer' || def.id === 'pilot-boarding';
           const solid = isHarbours || isAirports || isIsps;
           map.addLayer({
             id: `${sourceId}-circle`,
@@ -1749,7 +1837,48 @@ export default function OverlayLayers({
       const nsm = layer.includes('overlay-nsm');
       const sensors = strProp(p, 'typeforbud');
       const anchorageKind = strProp(p, 'kind');
-      const area: RestrictedAreaProps = layer.includes('overlay-exercise-areas')
+      const tssPart = strProp(p, 'kind');
+      const area: RestrictedAreaProps = layer.includes('overlay-tss-routes')
+        ? {
+            kind: 'tss-route',
+            name: strProp(p, 'name'),
+            restriction: null,
+            regulationUrl: null,
+            ref: null,
+            system: strProp(p, 'system'),
+            regulation: strProp(p, 'regulation'),
+          }
+        : layer.includes('overlay-tss')
+          ? {
+              kind: 'tss',
+              name: null,
+              restriction: null,
+              regulationUrl: null,
+              ref: null,
+              system: strProp(p, 'system'),
+              part: tssPart === 'separation' || tssPart === 'caution' ? tssPart : 'lane',
+            }
+        : layer.includes('overlay-lng-transfer')
+          ? {
+              kind: 'lng',
+              name: strProp(p, 'name'),
+              restriction: null,
+              regulationUrl: null,
+              ref: null,
+              radius: Number(p.radius) || null,
+            }
+        : layer.includes('overlay-pilot-boarding')
+          ? {
+              kind: 'pilot',
+              name: strProp(p, 'name'),
+              restriction: null,
+              regulationUrl: null,
+              ref: null,
+              municipality: strProp(p, 'municipality'),
+              note: strProp(p, 'note'),
+              detail: strProp(p, 'detail'),
+            }
+        : layer.includes('overlay-exercise-areas')
         ? { kind: 'exercise', name: strProp(p, 'name'), restriction: null, regulationUrl: null, ref: null }
         : layer.includes('overlay-anchorages')
           ? {
@@ -1786,7 +1915,10 @@ export default function OverlayLayers({
             regulationUrl: strProp(p, 'forskrift'),
             ref: null,
           };
-      offerClick(e, CLICK_PRIORITY.restrictedArea, () => onAreaRef.current?.(area));
+      // A dot (or a route line) wins over the areas round it
+      const priority =
+        f.geometry?.type === 'Point' ? CLICK_PRIORITY.point : area.kind === 'tss-route' ? CLICK_PRIORITY.fairway : CLICK_PRIORITY.restrictedArea;
+      offerClick(e, priority, () => onAreaRef.current?.(area));
     };
 
     // The airport dot, or anywhere in its no-drone zone; both carry the same fields
@@ -1888,6 +2020,13 @@ export default function OverlayLayers({
         'overlay-exercise-areas-fill',
         'overlay-dumping-grounds-fill',
         'overlay-anchorages-fill',
+        'overlay-tss-fill',
+        'overlay-tss-routes-hit',
+        'overlay-lng-transfer-fill',
+        'overlay-lng-transfer-circle',
+        'overlay-lng-transfer-hit',
+        'overlay-pilot-boarding-circle',
+        'overlay-pilot-boarding-hit',
       ])
         bindLayerClick(lid, areaClick);
       for (const lid of ['overlay-airports-hit', 'overlay-airports-circle', 'overlay-drone-zones-fill'])

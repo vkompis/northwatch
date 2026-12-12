@@ -121,7 +121,10 @@ export default function HowToUse() {
         og skip og rigger ligger i opplag; lagene fra sjøkartet dukker opp når
         du zoomer inn. Kystverkets hovedled og biled, farledene langs kysten, vises også først når
         du zoomer inn, og ISPS-havneanleggene er havnene som tar imot skip i utenriksfart og må
-        sikres etter ISPS-koden. Russiske havner er farget etter type: grønn for
+        sikres etter ISPS-koden. Trafikkseparasjon viser feltene og de anbefalte rutene store skip
+        skal følge langs kysten, losbordingsfeltene er der losen går om bord (et skip som venter der,
+        venter ofte på los), og LNG-omlasting er plassene ved Honningsvåg der LNG lastes om fra
+        skip til skip. Russiske havner er farget etter type: grønn for
         marinebase eller verft, oransje for olje- og gassterminal og grå for handelshavn.
         Russiske militærflyplasser er blå og hærbaser som bygges ut nær Finland og Norge rosa, med
         lenker til de siste satellittbildene.{' '}

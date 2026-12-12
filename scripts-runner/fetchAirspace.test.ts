@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { airportFeatures, droneZoneFeatures, stationNote } from './fetchAirspace';
 import { parseAnchorages, parseDumpingGrounds, parseFiringRanges } from './fetchSeaAreas';
-import { parseFairways, parseIspsFacilities } from './fetchKystverket';
+import {
+  parseFairways,
+  parseIspsFacilities,
+  parseLngTransfer,
+  parsePilotBoarding,
+  parseTrafficSeparation,
+  pilotNote,
+} from './fetchKystverket';
 
 // Avinor: only the 5 km zones, and no contact details
 const square = { type: 'Polygon', coordinates: [[[10, 60], [10.1, 60], [10.1, 60.1], [10, 60]]] };
@@ -166,5 +173,61 @@ assert.deepEqual(isps[0].properties, {
   municipality: 'Øygarden',
   county: 'Vestland',
 });
+
+// Traffic separation: lanes, separation zones and caution areas as polygons, routes as lines
+const sq = (lat: number, lon: number, d = 0.1) =>
+  `<gml:Polygon srsName="EPSG:4326"><gml:exterior><gml:LinearRing><gml:posList srsDimension="2">${lat} ${lon} ${lat + d} ${lon} ${lat + d} ${lon + d} ${lat} ${lon} </gml:posList></gml:LinearRing></gml:exterior></gml:Polygon>`;
+const tss = parseTrafficSeparation(
+  `<gml:featureMember><ms:layer_706 gml:id="layer_706.1"><ms:msGeometry>${sq(64.1, 5.4)}</ms:msGeometry>
+<ms:id>1</ms:id><ms:objekttype>Seilingsled</ms:objekttype><ms:tss_navn>Trafikkseparasjonssystem utenfor Halten</ms:tss_navn></ms:layer_706></gml:featureMember>
+<gml:featureMember><ms:layer_706 gml:id="layer_706.2"><ms:msGeometry>${sq(64.2, 5.5)}</ms:msGeometry>
+<ms:objekttype>Separasjonssone</ms:objekttype><ms:tss_navn>Trafikkseparasjonssystem utenfor Halten</ms:tss_navn></ms:layer_706></gml:featureMember>
+<gml:featureMember><ms:layer_706 gml:id="layer_706.3"><ms:msGeometry>${sq(64.3, 5.6)}</ms:msGeometry>
+<ms:objekttype>Noe annet</ms:objekttype></ms:layer_706></gml:featureMember>`,
+  `<gml:featureMember><ms:layer_702 gml:id="layer_702.1"><ms:msGeometry><gml:LineString srsName="EPSG:4326"><gml:posList srsDimension="2">70.5 30.9 71.2 28.1</gml:posList></gml:LineString></ms:msGeometry>
+<ms:objekttype>Anbefalt seilingsrute</ms:objekttype><ms:tss_navn>Trafikkseparasjonssystemer og seilingsruter utenfor norskekysten mellom Vardø og Røst</ms:tss_navn>
+<ms:omraadenav>Anbefalt seilingsrute mellom trafikkseparasjonssystemene Utenfor Vardø og Utenfor Slettnes</ms:omraadenav><ms:forskrifts>Sjøtrafikkforskriften Vedlegg 6</ms:forskrifts></ms:layer_702></gml:featureMember>`
+);
+assert.deepEqual(
+  tss.map((f) => [f.geometry.type, f.properties.kind]),
+  [['Polygon', 'lane'], ['Polygon', 'separation'], ['LineString', 'route']]
+);
+assert.deepEqual(tss[0].geometry.coordinates[0][0], [5.4, 64.1]);
+assert.equal(tss[2].properties.regulation, 'Sjøtrafikkforskriften Vedlegg 6');
+
+// LNG transfer: the places, and their zones once each, named after the nearest place; the
+// stray copy at 0° N is left out
+const lng = parseLngTransfer(
+  `<gml:featureMember><ms:layer_521><ms:msGeometry><gml:Point srsName="EPSG:4326"><gml:pos>70.960014 25.779974</gml:pos></gml:Point></ms:msGeometry><ms:name>Sarnes 2</ms:name></ms:layer_521></gml:featureMember>`,
+  {
+    540: `<gml:featureMember><ms:layer_522><ms:msGeometry>${sq(70.958, 25.777, 0.004)}</ms:msGeometry><ms:name>Sarnes 2_540</ms:name></ms:layer_522></gml:featureMember>`,
+    840: `<gml:featureMember><ms:layer_523><ms:msGeometry>${sq(70.958, 25.777, 0.004)}</ms:msGeometry><ms:name></ms:name></ms:layer_523></gml:featureMember>
+<gml:featureMember><ms:layer_523><ms:msGeometry>${sq(70.958, 25.777, 0.004)}</ms:msGeometry><ms:name></ms:name></ms:layer_523></gml:featureMember>
+<gml:featureMember><ms:layer_523><ms:msGeometry>${sq(0, 18.5)}</ms:msGeometry><ms:name></ms:name></ms:layer_523></gml:featureMember>`,
+  }
+);
+assert.deepEqual(
+  lng.map((f) => f.properties),
+  [
+    { kind: 'site', name: 'Sarnes 2' },
+    { kind: 'zone', name: 'Sarnes 2', radius: 540 },
+    { kind: 'zone', name: 'Sarnes 2', radius: 840 },
+  ]
+);
+
+// Pilot boarding places, with the register's footnote numbers taken off the limits
+const pilot = parsePilotBoarding(`<gml:featureMember><ms:layer_29><ms:msGeometry><gml:Point srsName="EPSG:4326"><gml:pos>69.788334 30.081629</gml:pos></gml:Point></ms:msGeometry>
+<ms:losbordingsfelt>Kirkenes indre</ms:losbordingsfelt><ms:kommune>Sør-Varanger</ms:kommune>
+<ms:merknad_begrensning>Max LOA 1103, Kun etter avtale1</ms:merknad_begrensning><ms:merknad2></ms:merknad2></ms:layer_29></gml:featureMember>`);
+assert.deepEqual(pilot[0].geometry.coordinates, [30.08163, 69.78833]);
+assert.deepEqual(pilot[0].properties, {
+  name: 'Kirkenes indre',
+  municipality: 'Sør-Varanger',
+  note: 'Største lengde 110 m, kun etter avtale',
+  detail: null,
+});
+assert.equal(pilotNote('Passasjerfartøy&gt;25.000BT og STS-fartøy4'.replace('&gt;', '>')), 'Passasjerfartøy over 25 000 BT og STS-fartøy');
+assert.equal(pilotNote('>20.000BT og ved helikopterbording2'), 'Over 20 000 BT og ved helikopterbording');
+assert.equal(pilotNote(''), null);
 
 console.log('fetchAirspace tests passed');

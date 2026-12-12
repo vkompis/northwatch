@@ -3518,11 +3518,13 @@ app.listen(PORT, () => {
     }
   }
 
-  // Kystverket's fairways and ISPS port facilities (its own WFS) — weekly, and on startup when
+  // Kystverket's fairways, ISPS port facilities, traffic separation, LNG transfer places and
+  // pilot boarding places (its own WFS) — weekly, and on startup when
   // missing, over two weeks old or from an older version
   const refreshKystverket = (reason: string) =>
     fetchKystverketToFile(OVERLAYS_DIR).then((r) => {
-      console.log(`[kystverket] ${reason} ok=${r.ok} fairways=${r.fairways ?? 0} isps=${r.isps ?? 0}${r.error ? ` ${r.error}` : ''}`);
+      const counts = (['fairways', 'isps', 'tss', 'lng', 'pilot'] as const).map((k) => `${k}=${r[k] ?? 0}`).join(' ');
+      console.log(`[kystverket] ${reason} ok=${r.ok} ${counts}${r.error ? ` ${r.error}` : ''}`);
     });
   cron.schedule('10 7 * * 1', () => {
     refreshKystverket('weekly-cron').catch((e) => console.warn('[kystverket] cron failed', e));
