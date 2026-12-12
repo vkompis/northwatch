@@ -1568,6 +1568,7 @@ export default function HomePage() {
               <VesselDossier
                 vessel={selectedVessel}
                 trackSpoofing={track?.mmsi === selectedVessel.mmsi ? track.spoofing : undefined}
+                track={track?.mmsi === selectedVessel.mmsi ? track : null}
                 sanctions={sanctionsInfo}
                 gfwLastSeen={gfwLastSeen}
                 identity={identity}

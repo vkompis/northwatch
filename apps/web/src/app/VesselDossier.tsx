@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import type { SpoofReason, VesselFeatureProps } from '@svalmap/ui';
+import type { SpoofReason, VesselFeatureProps, VesselTrack } from '@svalmap/ui';
+import { openVesselReport } from './vesselReport';
 import {
   BASE_PATH,
   HEADER_COLORS,
@@ -531,6 +532,7 @@ export default function VesselDossier({
   onAreaAlert,
   onExport,
   trackSpoofing,
+  track,
 }: {
   vessel: VesselFeatureProps;
   sanctions: any | null;
@@ -545,6 +547,8 @@ export default function VesselDossier({
   onExport: () => void;
   /** Spoofing evidence in the ship's loaded track */
   trackSpoofing?: SpoofReason[];
+  /** The ship's loaded track, for the report */
+  track?: VesselTrack | null;
 }) {
   const sanctioned = !!v.sanctioned || sanctions?.sanctioned === true;
   const shadow = !!v.shadowfleet || sanctions?.shadowfleet === true;
@@ -735,6 +739,26 @@ export default function VesselDossier({
             Områdevarsel
           </button>
         )}
+        <button
+          type="button"
+          onClick={() =>
+            openVesselReport({
+              vessel: v,
+              sanctions,
+              identity,
+              spoofing,
+              track: track ?? null,
+              note,
+              imageryUrl: copernicusUrl(v),
+            })
+          }
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M7 3h7l5 5v13H7z" />
+            <path d="M14 3v5h5M10 13h6M10 17h6" />
+          </svg>
+          Lag rapport
+        </button>
         <button type="button" onClick={onExport}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
