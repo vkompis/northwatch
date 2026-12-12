@@ -79,6 +79,7 @@ import MapMenu, { MENU_ICONS, type MapMenuId, type MapMenuItem } from './MapMenu
 import type { MapView } from './MapViewReporter';
 import DarkLeads from './DarkLeads';
 import RussianPortCard from './RussianPortCard';
+import type { IdentityState } from './VesselDossier';
 import HowToUse from './HowToUse';
 
 /** Copernicus Browser on Sentinel-2 true colour over the current map view (its own default date: latest). */
@@ -250,6 +251,7 @@ export default function HomePage() {
   const [healthMeta, setHealthMeta] = useState<any>(null);
   const [sanctionsInfo, setSanctionsInfo] = useState<any>(null);
   const [gfwLastSeen, setGfwLastSeen] = useState<any>(null);
+  const [identity, setIdentity] = useState<IdentityState>(undefined);
   const [shareHint, setShareHint] = useState<string | null>(null);
   // Light / dark map; layout.tsx sets data-theme before first paint from the same key
   const [theme, setTheme] = useState<MapTheme>('dark');
@@ -715,6 +717,29 @@ export default function HomePage() {
         if (!cancelled) setSanctionsInfo(j);
       } catch {
         if (!cancelled) setSanctionsInfo(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [dossierMmsi, dossierImo, apiBase]);
+
+  // Names, flags and owners over time, from Global Fishing Watch
+  useEffect(() => {
+    setIdentity(undefined);
+    if (!dossierMmsi) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const url = SNAPSHOT_MODE
+          ? `${apiBase}/api/vessel-identity/${dossierMmsi}`
+          : `${apiBase}/api/vessel-identity?${new URLSearchParams({ mmsi: dossierMmsi, ...(dossierImo ? { imo: dossierImo } : {}) })}`;
+        const r = await fetch(url, { cache: SNAPSHOT_MODE ? 'default' : 'no-store' });
+        // The snapshot has no file for ships it does not track; a live API without a GFW token says 400
+        const j = r.status === 404 || r.status === 400 ? null : r.ok ? await r.json() : { error: String(r.status) };
+        if (!cancelled) setIdentity(j && !j.error && !Array.isArray(j.ais) ? null : j);
+      } catch {
+        if (!cancelled) setIdentity({ error: 'unreachable' });
       }
     })();
     return () => {
@@ -1545,6 +1570,7 @@ export default function HomePage() {
                 trackSpoofing={track?.mmsi === selectedVessel.mmsi ? track.spoofing : undefined}
                 sanctions={sanctionsInfo}
                 gfwLastSeen={gfwLastSeen}
+                identity={identity}
                 note={watchlist.notes[selectedVessel.mmsi] || ''}
                 onNoteChange={(text) =>
                   setWatchlist((s) => setVesselNote(s, selectedVessel.mmsi, text))

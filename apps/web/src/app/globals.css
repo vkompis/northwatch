@@ -2822,3 +2822,55 @@ body:has(.maplibregl-compact-show) .zoom-readout {
   font-weight: 600;
   text-decoration: none;
 }
+
+/* Names and flags over time in the ship dossier */
+.identity-warn {
+  margin: 6px 0;
+}
+.identity-list {
+  list-style: none;
+  margin: 6px 0 4px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.identity-list li {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 8px;
+  align-items: start;
+}
+.identity-flag {
+  margin-top: 3px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.35);
+}
+.identity-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+.identity-name.missing {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--sv-muted);
+}
+.identity-meta {
+  font-size: 11.5px;
+  color: var(--sv-muted);
+}
+.identity-sub {
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sv-muted);
+}
+.identity-more {
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  color: #7dd3fc;
+  font-size: 12px;
+  cursor: pointer;
+}

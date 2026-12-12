@@ -210,6 +210,69 @@ async function writeTracks(base: string, outDir: string, vessels: any[]): Promis
   );
 }
 
+/** A ship's names and flags change seldom: ask GFW again after a week */
+const IDENTITY_MAX_AGE_MS = 7 * 24 * 3600e3;
+/** New questions to GFW per run; the rest wait for the next runs */
+const IDENTITY_FETCHES_PER_RUN = 40;
+/** A ship gone from the map keeps its history this long */
+const IDENTITY_KEEP_MS = 30 * 24 * 3600e3;
+
+/**
+ * Saves each tracked ship's names, flags and owners over time at api/vessel-identity/<mmsi>
+ * (vesselIdentity.ts). The answers wait in data/cache/site-identity (kept by pages.yml), so
+ * GFW is only asked about new ships and those last asked a week ago, a few dozen a run.
+ */
+async function writeIdentities(base: string, outDir: string, vessels: any[]): Promise<void> {
+  const cacheDir = dataCache('site-identity');
+  const out = path.join(outDir, 'api/vessel-identity');
+  ensureDir(cacheDir);
+  ensureDir(out);
+  const now = Date.now();
+  // Flagged ships first, so they get their history in the first runs
+  const ships = vessels
+    .filter(keepsTrack)
+    .sort((a, b) => Number(!!(b.sanctioned || b.shadowfleet)) - Number(!!(a.sanctioned || a.shadowfleet)));
+  let fetched = 0;
+  let failed = 0;
+  let published = 0;
+  let firstError = '';
+  for (const v of ships) {
+    const cached = path.join(cacheDir, `${v.mmsi}.json`);
+    let body: any = null;
+    try {
+      body = JSON.parse(fs.readFileSync(cached, 'utf8'));
+    } catch {
+      /* not asked yet */
+    }
+    const stale = !body || now - Date.parse(body.fetchedAt) > IDENTITY_MAX_AGE_MS;
+    if (stale && fetched + failed < IDENTITY_FETCHES_PER_RUN) {
+      const q = new URLSearchParams({ mmsi: v.mmsi, ...(v.imo ? { imo: v.imo } : {}) });
+      try {
+        const r = await getJson(`${base}/api/vessel-identity?${q}`);
+        if (r.status !== 200) throw new Error(`${r.status} ${r.body?.error || ''}`.trim());
+        body = r.body;
+        fs.writeFileSync(cached, JSON.stringify(body));
+        fetched++;
+      } catch (e: any) {
+        failed++;
+        firstError ||= e?.message || String(e);
+      }
+    }
+    if (body?.ais) {
+      fs.writeFileSync(path.join(out, v.mmsi), JSON.stringify(body));
+      published++;
+    }
+  }
+  for (const name of fs.readdirSync(cacheDir)) {
+    const file = path.join(cacheDir, name);
+    if (now - fs.statSync(file).mtimeMs > IDENTITY_KEEP_MS) fs.rmSync(file, { force: true });
+  }
+  console.log(
+    `[snapshot] identity history for ${published} of ${ships.length} tracked ships, ${fetched} new from GFW` +
+      (failed ? `; ${failed} failed (first: ${firstError})` : '')
+  );
+}
+
 async function main() {
   const [base, outDir] = process.argv.slice(2);
   if (!base || !outDir) throw new Error('usage: writeSiteSnapshot.ts <api base> <out dir>');
@@ -254,6 +317,7 @@ async function main() {
   console.log(`[snapshot] list entries for ${Object.keys(lookups).length} flagged ships`);
 
   await writeTracks(base, outDir, vessels);
+  await writeIdentities(base, outDir, vessels);
 
   fs.cpSync(dataSource('overlays'), path.join(outDir, 'overlays'), { recursive: true });
   console.log('[snapshot] copied overlays');

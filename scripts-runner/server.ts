@@ -31,6 +31,7 @@ import { isRussianResearchVessel, RUSSIAN_RESEARCH_VESSELS } from './russianRese
 import { dataSource } from './paths';
 import { getGpsInterference } from './gpsJam';
 import { getMilitaryAircraft } from './militaryAircraft';
+import { vesselIdentityFrom } from './vesselIdentity';
 import {
   DIGITRAFFIC_REFRESH_MS,
   getDigitrafficStatus,
@@ -2959,6 +2960,51 @@ app.get('/api/gfw/vessel-last-seen', async (req, res) => {
     const detail =
       e?.response?.data?.messages?.[0]?.detail || e?.response?.data?.error || e?.message || String(e);
     console.warn('[gfw/last-seen]', detail);
+    res.status(502).json({ error: detail });
+  }
+});
+
+const GFW_IDENTITY_CACHE = new Map<string, GfwCacheEntry>();
+const GFW_IDENTITY_TTL_MS = 24 * 3600e3;
+
+/** Names, flags and owners over time (vesselIdentity.ts), searched by IMO when there is one */
+async function loadVesselIdentity(mmsi: string, imo: string | null) {
+  const client = gfwClient();
+  const search = async (query: string) => {
+    const params = { 'datasets[0]': 'public-global-vessel-identity:latest', query, limit: 20 };
+    try {
+      return (await client.get('/vessels/search', { params: { ...params, 'includes[0]': 'OWNERSHIP' }, timeout: 60000 }))
+        .data?.entries || [];
+    } catch (e: any) {
+      // Owners are a bonus: without them the names and flags still tell the story
+      if (e?.response?.status >= 500 || !e?.response) throw e;
+      return (await client.get('/vessels/search', { params, timeout: 60000 })).data?.entries || [];
+    }
+  };
+  // The IMO follows the hull through every flag and MMSI; the MMSI only covers one flag
+  let entries: any[] = await search(imo || mmsi);
+  if (imo && !entries.some((e) => (e?.selfReportedInfo || []).some((s: any) => String(s?.ssvid) === mmsi))) {
+    entries = [...entries, ...(await search(mmsi))];
+  }
+  return vesselIdentityFrom(entries, { mmsi, imo });
+}
+
+app.get('/api/vessel-identity', async (req, res) => {
+  try {
+    if (!GFW_API_TOKEN) return res.status(400).json({ error: 'GFW_API_TOKEN not configured' });
+    const mmsi = normalizeMmsi(req.query.mmsi);
+    if (!mmsi) return res.status(400).json({ error: 'mmsi required' });
+    const imo = normalizeImo(req.query.imo);
+    const key = `${mmsi}|${imo || ''}`;
+    const cached = GFW_IDENTITY_CACHE.get(key);
+    if (cached && Date.now() - cached.ts < GFW_IDENTITY_TTL_MS) return res.json(cached.payload);
+    const payload = await loadVesselIdentity(mmsi, imo);
+    GFW_IDENTITY_CACHE.set(key, { ts: Date.now(), payload });
+    res.json(payload);
+  } catch (e: any) {
+    const detail =
+      e?.response?.data?.messages?.[0]?.detail || e?.response?.data?.error || e?.message || String(e);
+    console.warn('[vessel-identity]', detail);
     res.status(502).json({ error: detail });
   }
 });

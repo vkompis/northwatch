@@ -112,6 +112,149 @@ type GfwLastSeen = {
   error?: string;
 };
 
+/** /api/vessel-identity (scripts-runner/vesselIdentity.ts) */
+export type IdentityPeriod = {
+  name: string | null;
+  flag: string | null;
+  mmsi: string | null;
+  imo: string | null;
+  from: string | null;
+  to: string | null;
+};
+export type VesselIdentity = {
+  imo: string | null;
+  ais: IdentityPeriod[];
+  registry: IdentityPeriod[];
+  owners: { name: string | null; flag: string | null; from: string | null; to: string | null }[];
+  warnings: string[];
+  fetchedAt: string;
+};
+/** undefined while loading; null when there is none for this ship */
+export type IdentityState = VesselIdentity | { error: string } | null | undefined;
+
+export function countryName(iso2: string | null): string {
+  if (!iso2) return 'ukjent flagg';
+  try {
+    return new Intl.DisplayNames(['nb'], { type: 'region' }).of(iso2.toUpperCase()) || iso2.toUpperCase();
+  } catch {
+    return iso2.toUpperCase();
+  }
+}
+
+const monthYear = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleDateString('nb-NO', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '?';
+
+/** "mars 2024 – nå", or with an end month when the identity is no longer in use */
+export function periodText(from: string | null, to: string | null): string {
+  const current = to && Date.now() - Date.parse(to) < 30 * 24 * 3600e3;
+  return `${monthYear(from)} – ${current ? 'nå' : monthYear(to)}`;
+}
+
+function FlagIcon({ flag }: { flag: string | null }) {
+  return (
+    <img
+      className="identity-flag"
+      src={`${BASE_PATH}/flag-icons/${flag || 'xx'}.svg`}
+      alt=""
+      width={16}
+      height={11}
+      onError={(e) => {
+        (e.target as HTMLImageElement).style.visibility = 'hidden';
+      }}
+    />
+  );
+}
+
+/** Names and flags the ship has used, newest first, with warnings for flag hopping */
+function IdentitySection({ data }: { data: IdentityState }) {
+  const [all, setAll] = useState(false);
+  const SHOWN = 5;
+  if (data === undefined) {
+    return (
+      <>
+        <h3 className="dossier-h">Navn og flagg over tid</h3>
+        <p className="dossier-note">Henter historikken fra Global Fishing Watch…</p>
+      </>
+    );
+  }
+  if (data === null || 'error' in data) {
+    return (
+      <>
+        <h3 className="dossier-h">Navn og flagg over tid</h3>
+        <p className="dossier-note">
+          {data === null
+            ? SNAPSHOT_MODE
+              ? 'Historikken hentes bare for russiske, sanksjonerte, militære og forskningsskip.'
+              : 'Global Fishing Watch er ikke satt opp.'
+            : 'Fikk ikke kontakt med Global Fishing Watch.'}
+        </p>
+      </>
+    );
+  }
+  const periods = [...data.ais].reverse();
+  const owners = [...data.owners].reverse();
+  return (
+    <>
+      <h3 className="dossier-h">Navn og flagg over tid</h3>
+      {data.warnings.map((w) => (
+        <div key={w} className="listing-warn identity-warn">
+          {w}
+        </div>
+      ))}
+      {periods.length === 0 ? (
+        <p className="dossier-note">Global Fishing Watch kjenner ikke skipet.</p>
+      ) : (
+        <ol className="identity-list">
+          {(all ? periods : periods.slice(0, SHOWN)).map((p) => (
+            <li key={`${p.mmsi}-${p.name}-${p.from}`}>
+              <FlagIcon flag={p.flag} />
+              <div>
+                <div className="identity-name">{p.name}</div>
+                <div className="identity-meta">
+                  {countryName(p.flag)}
+                  {p.mmsi && ` · MMSI ${p.mmsi}`} · {periodText(p.from, p.to)}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {periods.length > SHOWN && (
+        <button type="button" className="identity-more" onClick={() => setAll(!all)}>
+          {all ? 'Vis færre' : `Vis alle ${periods.length}`}
+        </button>
+      )}
+      {owners.length > 0 && (
+        <>
+          <div className="identity-sub">Eiere i skipsregistrene</div>
+          <ol className="identity-list">
+            {owners.slice(0, SHOWN).map((o, i) => (
+              <li key={`${o.name}-${o.from}-${i}`}>
+                <FlagIcon flag={o.flag} />
+                <div>
+                  <div className={o.name ? 'identity-name' : 'identity-name missing'}>
+                    {o.name || 'Privat eier (navn ikke vist)'}
+                  </div>
+                  <div className="identity-meta">
+                    {countryName(o.flag)} · {periodText(o.from, o.to)}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      <p className="dossier-note">
+        Det skipet selv har sendt på AIS{data.registry.length ? ', og skipsregistrene' : ''}, slik{' '}
+        <a href="https://globalfishingwatch.org" {...externalLink}>
+          Global Fishing Watch
+        </a>{' '}
+        kobler dem til skipet{data.imo ? ` (IMO ${data.imo})` : ''}. Flagget på AIS følger MMSI-nummeret.
+      </p>
+    </>
+  );
+}
+
 function span(ms: number): string {
   const h = Math.round(ms / 3600e3);
   if (h < 48) return `${Math.max(h, 1)} t`;
@@ -380,6 +523,7 @@ export default function VesselDossier({
   vessel: v,
   sanctions,
   gfwLastSeen,
+  identity,
   note,
   onNoteChange,
   watched,
@@ -391,6 +535,7 @@ export default function VesselDossier({
   vessel: VesselFeatureProps;
   sanctions: any | null;
   gfwLastSeen: GfwLastSeen | null;
+  identity: IdentityState;
   note: string;
   onNoteChange: (text: string) => void;
   watched: boolean;
@@ -544,6 +689,8 @@ export default function VesselDossier({
       {isRussianResearchVessel(v.mmsi) && !SNAPSHOT_MODE && (
         <GfwLastSeenSection data={gfwLastSeen} aisTime={v.lastSeenOnly ? null : v.timestamp} />
       )}
+
+      <IdentitySection key={v.mmsi} data={identity} />
 
       <h3 className="dossier-h">Lister</h3>
       {SNAPSHOT_MODE && !sanctions ? (

@@ -135,6 +135,13 @@ jobs:
           key: site-tracks-${{ github.run_id }}
           restore-keys: site-tracks-
 
+      # Ships' names, flags and owners over time from GFW, asked again after a week
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/cache/site-identity
+          key: site-identity-${{ github.run_id }}
+          restore-keys: site-identity-
+
       - name: Collect snapshot
         working-directory: scripts-runner
         env:
@@ -167,6 +174,12 @@ jobs:
         with:
           path: data/cache/site-tracks
           key: site-tracks-${{ github.run_id }}
+
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() && hashFiles('data/cache/site-identity/*.json') != '' }}
+        with:
+          path: data/cache/site-identity
+          key: site-identity-${{ github.run_id }}
 
       - name: Build static site
         env:
