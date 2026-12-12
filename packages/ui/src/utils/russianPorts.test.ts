@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { RUSSIAN_AIRFIELDS, RUSSIAN_BASES, RUSSIAN_MILITARY_SITES, RUSSIAN_PORTS, russianPortsGeoJSON } from './russianPorts.ts';
 import { copernicusDayUrl, imageryFilter, zoomForMetresPerPixel } from './latestImagery.ts';
 
-// Every port once, inside European Russia, the Caspian, occupied Ukraine or on Svalbard
+// Every port once, in the north (the Baltic, Black Sea and Caspian are left out) or on Svalbard
 {
   const ids = RUSSIAN_PORTS.map((p) => p.id);
   assert.equal(new Set(ids).size, ids.length);
@@ -10,7 +10,7 @@ import { copernicusDayUrl, imageryFilter, zoomForMetresPerPixel } from './latest
     const inside =
       p.sea === 'Isfjorden, Svalbard'
         ? p.lat > 76 && p.lat < 81 && p.lon > 10 && p.lon < 34
-        : p.lat > 42 && p.lat < 70 && p.lon > 19 && p.lon < 59;
+        : p.lat > 60 && p.lat < 82 && p.lon > 28;
     assert.ok(inside, `${p.name} is outside the area`);
     assert.ok(p.note.endsWith('.'), `${p.name} note`);
     if (p.webcam) assert.match(p.webcam.url, /^https?:\/\//, `${p.name} webcam`);
@@ -21,21 +21,18 @@ import { copernicusDayUrl, imageryFilter, zoomForMetresPerPixel } from './latest
   for (const id of ['zapadnaya-litsa', 'gadzhiyevo', 'vidyayevo', 'olenya-guba', 'severomorsk']) {
     assert.equal(RUSSIAN_PORTS.find((p) => p.id === id)?.kind, 'naval', id);
   }
-  // Crimea and the occupied Azov ports say so
-  assert.ok(RUSSIAN_PORTS.find((p) => p.id === 'sevastopol')?.occupied);
-  assert.ok(!RUSSIAN_PORTS.find((p) => p.id === 'novorossiysk')?.occupied);
   const gj = russianPortsGeoJSON();
   assert.equal(gj.features.length, RUSSIAN_PORTS.length);
   assert.deepEqual(gj.features[0].geometry.coordinates, [RUSSIAN_PORTS[0].lon, RUSSIAN_PORTS[0].lat]);
 }
 
-// Airfields: each once, in the north or the Baltic, with a region and wide satellite links
+// Airfields: each once, in the north, with a region and wide satellite links
 {
   const ids = [...RUSSIAN_PORTS, ...RUSSIAN_AIRFIELDS].map((p) => p.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const a of RUSSIAN_AIRFIELDS) {
     assert.equal(a.kind, 'air', a.name);
-    assert.ok(a.lat > 54 && a.lat < 82 && a.lon > 19 && a.lon < 62, `${a.name} is outside the area`);
+    assert.ok(a.lat > 58 && a.lat < 82 && a.lon > 28, `${a.name} is outside the area`);
     assert.ok(a.region && !a.sea, `${a.name} region`);
     assert.ok(a.note.endsWith('.'), `${a.name} note`);
     assert.equal(a.zoom, 12, a.name);
@@ -82,8 +79,8 @@ import { copernicusDayUrl, imageryFilter, zoomForMetresPerPixel } from './latest
 // Port close-ups: about 300 m on the scale bar, so the zoom rises towards the south
 {
   assert.equal(zoomForMetresPerPixel(69.07), 14); // Severomorsk
-  assert.equal(zoomForMetresPerPixel(59.68), 14); // Ust-Luga
-  assert.equal(zoomForMetresPerPixel(44.6), 15); // Sevastopol
+  assert.equal(zoomForMetresPerPixel(59.68), 14);
+  assert.equal(zoomForMetresPerPixel(44.6), 15);
   const mpp = (lat: number) => (156543.03 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoomForMetresPerPixel(lat);
   for (const p of RUSSIAN_PORTS) assert.ok(mpp(p.lat) > 2.5 && mpp(p.lat) < 5.6, p.name);
 }

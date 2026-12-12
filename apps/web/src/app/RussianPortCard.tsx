@@ -122,11 +122,6 @@ export default function RussianPortCard({ port }: { port: RussianPort }) {
         <div className="country" style={{ marginTop: 6 }}>
           {RUSSIAN_PORT_KIND_LABEL[port.kind]} · {port.sea ?? port.region}
         </div>
-        {port.occupied && (
-          <div className="country" style={{ marginTop: 6 }}>
-            I Ukraina, okkupert av Russland
-          </div>
-        )}
       </div>
       <div className="body">
         <div className="row">{port.note}</div>
