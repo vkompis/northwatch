@@ -47,6 +47,7 @@ export type {
   RigFeatureProps,
   PipelineFeatureProps,
   RestrictedAreaProps,
+  EmergencyHarbourProps,
 } from './components/OverlayLayers';
 export { default as GfwLayers } from './components/GfwLayers';
 export {

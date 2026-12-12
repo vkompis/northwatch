@@ -46,6 +46,8 @@ export type OverlayVisibility = {
   nsm: boolean;
   skytefelt: boolean;
   ports: boolean;
+  /** Kystverket's emergency harbours for ships in distress */
+  nodhavner: boolean;
   airports: boolean;
   'ice-edge': boolean;
   /** GPSJam.org areas where aircraft had poor GPS the last full day (GpsInterferenceLayer) */
@@ -220,6 +222,15 @@ const OVERLAYS: OverlayDef[] = [
     lineColor: '#94a3b8',
     lineWidth: 1,
   },
+  {
+    id: 'nodhavner',
+    file: 'nodhavner.geojson',
+    circle: true,
+    fillColor: '#2dd4bf',
+    fillOpacity: 0,
+    lineColor: '#2dd4bf',
+    lineWidth: 1,
+  },
 ];
 
 const PETROLEUM_POINTS_FILE = 'petroleum.geojson';
@@ -284,6 +295,7 @@ const LIGHT_OVERLAY: Partial<Record<keyof OverlayVisibility, { line: string; fil
   nsm: { line: '#dc2626', fill: '#ef4444' },
   skytefelt: { line: '#a16207', fill: '#ca8a04' },
   ports: { line: '#475569', fill: '#475569' },
+  nodhavner: { line: '#0f766e', fill: '#0f766e' },
 };
 const lineColorFor = (def: OverlayDef, theme: MapTheme): any =>
   theme === 'light'
@@ -600,6 +612,22 @@ const PORT_STROKE_WIDTH: any = [
   11,
   1.85,
 ];
+/** Emergency harbours: those for the largest ships (category 1) a size up */
+const harbourSize = (big: number, other: number) => ['match', ['get', 'category'], 1, big, other];
+const HARBOUR_RADIUS: any = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  3,
+  harbourSize(2.25, 1.5),
+  6,
+  harbourSize(4, 3),
+  9,
+  harbourSize(6, 4.75),
+  12,
+  harbourSize(7.5, 6),
+];
+
 const PORT_HIT_RADIUS: any = [
   'interpolate',
   ['linear'],
@@ -683,6 +711,19 @@ export type PipelineFeatureProps = {
   source: 'sodir' | 'geonorge';
 };
 
+/** One of Kystverket's emergency harbours (nødhavn) */
+export type EmergencyHarbourProps = {
+  name: string;
+  /** 1 the largest ships, 2 the usual traffic, 3 up to 120 m */
+  category: number | null;
+  county: string | null;
+  municipality: string | null;
+  /** The inter-municipal committee against acute pollution (IUA) that covers it */
+  iua: string | null;
+  charts: string | null;
+  factSheetUrl: string | null;
+};
+
 /** An NSM sensor restriction or a military restricted area at sea */
 export type RestrictedAreaProps = {
   kind: 'nsm' | 'military';
@@ -701,6 +742,7 @@ type Props = {
   onRigSelect?: (rig: RigFeatureProps) => void;
   onPipelineSelect?: (pipeline: PipelineFeatureProps) => void;
   onAreaSelect?: (area: RestrictedAreaProps) => void;
+  onHarbourSelect?: (harbour: EmergencyHarbourProps) => void;
   /** Light or dark basemap: the seabed relief is drawn in matching colours */
   theme?: MapTheme;
 };
@@ -733,6 +775,7 @@ export default function OverlayLayers({
   onRigSelect,
   onPipelineSelect,
   onAreaSelect,
+  onHarbourSelect,
   theme = 'dark',
 }: Props) {
   const map = useMap();
@@ -748,6 +791,8 @@ export default function OverlayLayers({
   onPipelineRef.current = onPipelineSelect;
   const onAreaRef = useRef(onAreaSelect);
   onAreaRef.current = onAreaSelect;
+  const onHarbourRef = useRef(onHarbourSelect);
+  onHarbourRef.current = onHarbourSelect;
   const visibilityRef = useRef(visibility);
   visibilityRef.current = visibility;
 
@@ -818,6 +863,7 @@ export default function OverlayLayers({
         }
         if (def.circle) {
           const isPorts = def.id === 'ports';
+          const isHarbours = def.id === 'nodhavner';
           map.addLayer({
             id: `${sourceId}-circle`,
             type: 'circle',
@@ -825,15 +871,15 @@ export default function OverlayLayers({
             filter: ['==', ['geometry-type'], 'Point'],
             layout: { visibility: vis(visibility[def.id]) },
             paint: {
-              'circle-radius': isPorts ? PORT_CIRCLE_RADIUS : 4,
+              'circle-radius': isPorts ? PORT_CIRCLE_RADIUS : isHarbours ? HARBOUR_RADIUS : 4,
               'circle-color': lineColorFor(def, themeRef.current),
-              'circle-stroke-width': isPorts ? PORT_STROKE_WIDTH : 1,
+              'circle-stroke-width': isPorts || isHarbours ? PORT_STROKE_WIDTH : 1,
               'circle-stroke-color': '#fff',
-              'circle-opacity': 0.5,
-              'circle-stroke-opacity': 0.5,
+              'circle-opacity': isHarbours ? 0.85 : 0.5,
+              'circle-stroke-opacity': isHarbours ? 0.8 : 0.5,
             },
           });
-          if (isPorts) {
+          if (isPorts || isHarbours) {
             map.addLayer({
               id: `${sourceId}-hit`,
               type: 'circle',
@@ -1460,6 +1506,23 @@ export default function OverlayLayers({
       offerClick(e, old ? CLICK_PRIORITY.oldPipeline : CLICK_PRIORITY.pipeline, () => pipelineSelect(ev));
     };
 
+    const harbourClick = (e: any) => {
+      const f = e.features?.[0];
+      if (!f || !onHarbourRef.current) return;
+      const p = (f.properties || {}) as Record<string, unknown>;
+      const category = numProp(p, 'category');
+      const harbour: EmergencyHarbourProps = {
+        name: strProp(p, 'name') || 'Nødhavn',
+        category: category != null && [1, 2, 3].includes(category) ? category : null,
+        county: strProp(p, 'county'),
+        municipality: strProp(p, 'municipality'),
+        iua: strProp(p, 'iua'),
+        charts: strProp(p, 'charts'),
+        factSheetUrl: strProp(p, 'factSheetUrl'),
+      };
+      offerClick(e, CLICK_PRIORITY.point, () => onHarbourRef.current?.(harbour));
+    };
+
     const areaClick = (e: any) => {
       const f = e.features?.[0];
       if (!f || !onAreaRef.current) return;
@@ -1526,6 +1589,7 @@ export default function OverlayLayers({
       for (const lid of rigLayers) bindLayerClick(lid, rigClick);
       for (const lid of pipelineLayers) bindLayerClick(lid, pipelineClick);
       for (const lid of ['overlay-nsm-fill', 'overlay-skytefelt-fill']) bindLayerClick(lid, areaClick);
+      for (const lid of ['overlay-nodhavner-hit', 'overlay-nodhavner-circle']) bindLayerClick(lid, harbourClick);
     };
 
     start();

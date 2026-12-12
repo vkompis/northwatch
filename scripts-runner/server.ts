@@ -57,6 +57,7 @@ import {
 } from './fetchSodirFacilities';
 import { fetchSodirPipelinesToFile } from './fetchSodirPipelines';
 import { fetchNvePowerCablesToFile, readPowerCablesMeta } from './fetchNvePowerCables';
+import { fetchNodhavnerToFile, readNodhavnerMeta } from './fetchNodhavner';
 import { currentInfraDwell, INFRA_WATCH_RULES, resetInfraWatch, updateInfraWatch } from './infraWatch';
 import {
   MAX_KN as DARK_MAX_KN,
@@ -3461,6 +3462,21 @@ app.listen(PORT, () => {
     const fetchedAt = Date.parse(readPowerCablesMeta(OVERLAYS_DIR)?.fetchedAt || '');
     if (!Number.isFinite(fetchedAt) || Date.now() - fetchedAt > 14 * 24 * 3600e3) {
       refreshPowerCables('startup').catch((e) => console.warn('[power-cables/nve] startup failed', e));
+    }
+  }
+
+  // Kystverket's emergency harbours — weekly, and on startup when missing or over two weeks old
+  const refreshNodhavner = (reason: string) =>
+    fetchNodhavnerToFile(OVERLAYS_DIR).then((r) => {
+      console.log(`[nodhavner] ${reason} ok=${r.ok} count=${r.featureCount ?? 0}${r.error ? ` ${r.error}` : ''}`);
+    });
+  cron.schedule('55 6 * * 1', () => {
+    refreshNodhavner('weekly-cron').catch((e) => console.warn('[nodhavner] cron failed', e));
+  });
+  {
+    const fetchedAt = Date.parse(readNodhavnerMeta(OVERLAYS_DIR)?.fetchedAt || '');
+    if (!Number.isFinite(fetchedAt) || Date.now() - fetchedAt > 14 * 24 * 3600e3) {
+      refreshNodhavner('startup').catch((e) => console.warn('[nodhavner] startup failed', e));
     }
   }
 

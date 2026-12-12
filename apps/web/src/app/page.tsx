@@ -13,6 +13,7 @@ import type {
   RigFeatureProps,
   PipelineFeatureProps,
   RestrictedAreaProps,
+  EmergencyHarbourProps,
   NavWarningProps,
   AreaAlertRule,
   VesselFilterFlags,
@@ -155,6 +156,7 @@ const DEFAULT_OVERLAYS: OverlayVisibility = {
   nsm: false,
   skytefelt: false,
   ports: false,
+  nodhavner: false,
   airports: false,
   'ice-edge': false,
   'gps-interference': false,
@@ -202,6 +204,7 @@ type DetailSelection =
   | { kind: 'rig'; rig: RigFeatureProps }
   | { kind: 'pipeline'; pipeline: PipelineFeatureProps }
   | { kind: 'area'; area: RestrictedAreaProps }
+  | { kind: 'harbour'; harbour: EmergencyHarbourProps }
   | { kind: 'navwarning'; warning: NavWarningProps }
   | { kind: 'ruport'; port: RussianPort };
 
@@ -552,6 +555,11 @@ export default function HomePage() {
   };
   const openArea = (area: RestrictedAreaProps) => {
     setSelection({ kind: 'area', area });
+    setDetailDrawerOpen(true);
+    setAlertsExpanded(false);
+  };
+  const openHarbour = (harbour: EmergencyHarbourProps) => {
+    setSelection({ kind: 'harbour', harbour });
     setDetailDrawerOpen(true);
     setAlertsExpanded(false);
   };
@@ -1227,6 +1235,7 @@ export default function HomePage() {
         overlays['power-cables'],
         overlays.petroleum,
         overlays.ports,
+        overlays.nodhavner,
         overlays['russian-ports'],
         overlays['russian-airfields'],
         overlays['chart-cables'],
@@ -1293,6 +1302,23 @@ export default function HomePage() {
               }
               checked={overlays.ports}
               onChange={(on) => setOverlay('ports', on)}
+            />
+            <LayerRow
+              label="Nødhavner"
+              sub="Kystverket · hvor skip i nød kan tas inn"
+              marker={
+                <DotMarker
+                  symbol={{
+                    color: overlayLineSymbol('nodhavner', theme).color,
+                    opacity: 0.85,
+                    stroke: '#ffffff',
+                    strokeWidth: 1.5,
+                    strokeOpacity: 0.8,
+                  }}
+                />
+              }
+              checked={overlays.nodhavner}
+              onChange={(on) => setOverlay('nodhavner', on)}
             />
             <LayerRow
               label="Russiske havner"
@@ -1650,6 +1676,7 @@ export default function HomePage() {
           onRigSelect={drawingAoi ? undefined : openRig}
           onPipelineSelect={drawingAoi ? undefined : openPipeline}
           onAreaSelect={drawingAoi ? undefined : openArea}
+          onHarbourSelect={drawingAoi ? undefined : openHarbour}
           onRussianPortSelect={drawingAoi ? undefined : openRussianPort}
           onNavWarningSelect={drawingAoi ? undefined : openNavWarning}
           onDeselect={closeDetail}
@@ -2200,6 +2227,63 @@ export default function HomePage() {
               </>
             );
           })()}
+          {selection?.kind === 'harbour' && (() => {
+            const h = selection.harbour;
+            const category =
+              h.category === 1
+                ? 'Kategori 1 · for de største skipene, som tankskip og store bulkskip'
+                : h.category === 2
+                  ? 'Kategori 2 · for vanlig trafikk i området, opptil 200 m'
+                  : h.category === 3
+                    ? 'Kategori 3 · for skip opptil 120 m'
+                    : null;
+            return (
+              <>
+                <div
+                  className="head"
+                  data-kicker="Nødhavn"
+                  style={{ ['--kind' as string]: overlayLineSymbol('nodhavner', theme).color } as React.CSSProperties}
+                >
+                  {h.name}
+                  <div className="country" style={{ marginTop: 6 }}>
+                    {[h.municipality, h.county].filter(Boolean).join(', ') || 'Kystverket'}
+                  </div>
+                </div>
+                <div className="body">
+                  <p className="panel-note" style={{ marginTop: 0 }}>
+                    Et sted Kystverket har vurdert på forhånd for å ta inn et skip i nød, slik at
+                    akutt forurensning unngås eller begrenses.
+                  </p>
+                  {category && (
+                    <div className="row">
+                      <span className="k">Egnet for:</span>
+                      <span className="v">{category}</span>
+                    </div>
+                  )}
+                  {h.iua && (
+                    <div className="row">
+                      <span className="k">IUA:</span>
+                      <span className="v">{h.iua}</span>
+                    </div>
+                  )}
+                  {h.charts && (
+                    <div className="row">
+                      <span className="k">Sjøkart:</span>
+                      <span className="v">{h.charts}</span>
+                    </div>
+                  )}
+                  {h.factSheetUrl && (
+                    <div className="row">
+                      <a className="panel-link" href={h.factSheetUrl} target="_blank" rel="noreferrer">
+                        Kystverkets faktaark (PDF) ↗
+                      </a>
+                    </div>
+                  )}
+                  <div className="row muted">Kilde: Kystverket via Geonorge</div>
+                </div>
+              </>
+            );
+          })()}
           {selection?.kind === 'area' && (() => {
             const a = selection.area;
             const nsm = a.kind === 'nsm';
@@ -2432,6 +2516,7 @@ export default function HomePage() {
               overlays.nsm ||
               overlays.skytefelt ||
               overlays['gps-interference'] ||
+              overlays.nodhavner ||
               overlays['cables-telegeography'] ||
               overlays.cables ||
               overlays.pipelines ||
@@ -2486,6 +2571,20 @@ export default function HomePage() {
                     <div className="item">
                       <AreaMarker color="#c026d3" />
                       GPS-forstyrrelser
+                    </div>
+                  )}
+                  {overlays.nodhavner && (
+                    <div className="item">
+                      <DotMarker
+                        symbol={{
+                          color: overlayLineSymbol('nodhavner', theme).color,
+                          opacity: 0.85,
+                          stroke: '#ffffff',
+                          strokeWidth: 1.5,
+                          strokeOpacity: 0.8,
+                        }}
+                      />
+                      Nødhavn
                     </div>
                   )}
                   {overlays['cables-telegeography'] && (
