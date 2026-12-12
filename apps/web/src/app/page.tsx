@@ -73,6 +73,8 @@ import {
   SEISMIC_SYMBOLS,
   RADIATION_SYMBOLS,
   SEISMIC_DAYS,
+  SAT_FAMILY,
+  SATELLITE_TRACK_MINUTES,
 } from '@svalmap/ui';
 import VesselFilterPanel from './VesselFilterPanel';
 import MapMenu, { MENU_ICONS, type MapMenuId, type MapMenuItem } from './MapMenu';
@@ -113,6 +115,7 @@ import LayerRow, {
   DotMarker,
   LineMarker,
   NightLightsMarker,
+  SatelliteMarker,
   PlaneMarker,
   RingMarker,
 } from './LayerRow';
@@ -152,6 +155,7 @@ const DEFAULT_OVERLAYS: OverlayVisibility = {
   'vessel-density-military': false,
   seismic: false,
   radiation: false,
+  satellites: false,
   navwarnings: false,
   'navwarnings-30d': false,
 };
@@ -245,6 +249,7 @@ export default function HomePage() {
   const [aircraftData, setAircraftData] = useState<MilitaryAircraftData | null>(null);
   const [seismicCount, setSeismicCount] = useState<number | null>(null);
   const [radiationCount, setRadiationCount] = useState<number | null>(null);
+  const [satelliteCount, setSatelliteCount] = useState<number | null>(null);
   const [watchlist, setWatchlist] = useState<WatchlistState>({ entries: [], notes: {} });
   const [liveVessels, setLiveVessels] = useState<VesselFeatureProps[]>([]);
   const [showIncidents, setShowIncidents] = useState(false);
@@ -1223,7 +1228,7 @@ export default function HomePage() {
       id: 'sky',
       label: 'Luft og satellitt',
       icon: MENU_ICONS.sky,
-      badge: activeCount([overlays['military-aircraft'], overlays['night-lights'], overlays.seismic, overlays.radiation]),
+      badge: activeCount([overlays['military-aircraft'], overlays['night-lights'], overlays.satellites, overlays.seismic, overlays.radiation]),
       title: 'Fly, satellitt og målinger',
       content: (
         <>
@@ -1245,6 +1250,14 @@ export default function HomePage() {
             marker={<NightLightsMarker />}
             checked={overlays['night-lights']}
             onChange={(on) => setOverlay('night-lights', on)}
+          />
+          <LayerRow
+            label="Bildesatellitter"
+            sub={`Sentinel-1, Sentinel-2 og Landsat · neste ${SATELLITE_TRACK_MINUTES} min · klikk i kartet for neste passering`}
+            marker={<SatelliteMarker color={SAT_FAMILY['sentinel-1'].color} />}
+            count={overlays.satellites ? satelliteCount : null}
+            checked={overlays.satellites}
+            onChange={(on) => setOverlay('satellites', on)}
           />
           <div className="panel-kicker">Målinger</div>
           <LayerRow
@@ -1512,6 +1525,7 @@ export default function HomePage() {
           onMilitaryAircraftData={setAircraftData}
           onSeismicCount={setSeismicCount}
           onRadiationCount={setRadiationCount}
+          onSatelliteCount={setSatelliteCount}
           scrub={mapScrub}
           warningPadding={warningPadding}
           theme={theme}
@@ -2237,6 +2251,7 @@ export default function HomePage() {
               overlays['vessel-density-military'] ||
               overlays.seismic ||
               overlays.radiation ||
+              overlays.satellites ||
               selection?.kind === 'vessel') && (
               <>
                 <div className="legend-section">Kartlag</div>
@@ -2332,6 +2347,13 @@ export default function HomePage() {
                       Normal trafikk, lite til mye
                     </div>
                   )}
+                  {overlays.satellites &&
+                    (['sentinel-1', 'sentinel-2', 'landsat'] as const).map((f) => (
+                      <div className="item" key={f}>
+                        <SatelliteMarker color={SAT_FAMILY[f].color} />
+                        {SAT_FAMILY[f].label} ({SAT_FAMILY[f].kind === 'radar' ? 'radar' : 'optisk'})
+                      </div>
+                    ))}
                   {overlays.seismic && (
                     <>
                       <div className="item">

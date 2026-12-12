@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SpoofReason, VesselFeatureProps, VesselTrack } from '@svalmap/ui';
 import { openVesselReport } from './vesselReport';
 import {
@@ -9,7 +9,11 @@ import {
   SNAPSHOT_MODE,
   formatLatLonDm,
   isRussianResearchVessel,
+  loadImagingSatellites,
   navStatusLabel,
+  nextPasses,
+  SAT_FAMILY,
+  type SatellitePass,
   shipTypeLabel,
 } from '@svalmap/ui';
 import { MasterMarker, SANCTION_EDGE, SHADOW_EDGE, SpoofMarker, TriangleMarker, WarningMarker } from './LayerRow';
@@ -251,6 +255,61 @@ function IdentitySection({ data }: { data: IdentityState }) {
           Global Fishing Watch
         </a>{' '}
         kobler dem til skipet{data.imo ? ` (IMO ${data.imo})` : ''}. Flagget på AIS følger MMSI-nummeret.
+      </p>
+    </>
+  );
+}
+
+function passWhen(iso: string): string {
+  const d = new Date(iso);
+  const dayPart = d.toLocaleDateString('nb-NO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const h = (d.getTime() - Date.now()) / 3600e3;
+  return `${dayPart} ${d.toISOString().slice(11, 16)} UTC · om ${h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : `${Math.round(h)} t`}`;
+}
+
+/** The next times a free imaging satellite passes over where the ship is now */
+function SatellitePassesSection({ lon, lat }: { lon: number; lat: number }) {
+  const [passes, setPasses] = useState<SatellitePass[] | null | 'error'>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setPasses(null);
+    loadImagingSatellites()
+      .then((sats) => {
+        if (!cancelled) setPasses(nextPasses(sats, lon, lat, new Date(), 48));
+      })
+      .catch(() => {
+        if (!cancelled) setPasses('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [lon, lat]);
+  return (
+    <>
+      <h3 className="dossier-h">Neste mulige satellittbilder</h3>
+      {passes === null ? (
+        <p className="dossier-note">Regner ut banene…</p>
+      ) : passes === 'error' ? (
+        <p className="dossier-note">Fikk ikke hentet satellittbanene fra CelesTrak.</p>
+      ) : passes.length === 0 ? (
+        <p className="dossier-note">Ingen passeringer de neste 48 timene.</p>
+      ) : (
+        <ul className="sat-passes">
+          {passes.slice(0, 3).map((p) => (
+            <li key={`${p.name}-${p.time}`}>
+              <span className="sat-swatch" style={{ background: SAT_FAMILY[p.family].color }} />
+              <span>
+                <b>{p.name}</b> · {SAT_FAMILY[p.family].kind === 'radar' ? 'radar' : 'optisk'}
+                <br />
+                <span className="sat-when">{passWhen(p.time)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="dossier-note">
+        Over der skipet er nå. En passering betyr ikke at det blir tatt bilde; Sentinel-1 ser gjennom skyer, de
+        optiske bare i dagslys.
       </p>
     </>
   );
@@ -695,6 +754,10 @@ export default function VesselDossier({
       )}
 
       <IdentitySection key={v.mmsi} data={identity} />
+
+      {hasPos && !v.lastSeenOnly && (
+        <SatellitePassesSection lon={Number((v.lon as number).toFixed(2))} lat={Number((v.lat as number).toFixed(2))} />
+      )}
 
       <h3 className="dossier-h">Lister</h3>
       {SNAPSHOT_MODE && !sanctions ? (

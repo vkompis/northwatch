@@ -153,6 +153,17 @@ export function NightLightsMarker() {
   );
 }
 
+/** A satellite's imaged strip with its dashed ground track and the satellite on it */
+export function SatelliteMarker({ color }: { color: string }) {
+  return (
+    <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true">
+      <rect x="0.5" y="2.5" width="13" height="7" fill={color} fillOpacity="0.18" stroke={color} strokeOpacity="0.5" strokeWidth="0.8" />
+      <path d="M0.5 6h13" stroke={color} strokeWidth="1.3" strokeDasharray="2 1.6" />
+      <circle cx="7" cy="6" r="2.4" fill={color} stroke="#0f172a" strokeWidth="1" />
+    </svg>
+  );
+}
+
 /** A faint area with a solid outline, like the warning and interference areas on the map */
 export function AreaMarker({ color, symbol }: { color?: string; symbol?: AreaSymbol }) {
   const s: AreaSymbol = symbol ?? { fill: color ?? '#94a3b8', fillOpacity: 0.25, line: color ?? '#94a3b8' };

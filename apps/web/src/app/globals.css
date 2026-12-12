@@ -2874,3 +2874,35 @@ body:has(.maplibregl-compact-show) .zoom-readout {
   font-size: 12px;
   cursor: pointer;
 }
+
+/* Imaging satellites: swatch, pass list */
+.sat-swatch {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 50%;
+  border: 1.5px solid #0f172a;
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.4);
+}
+.ssh-head .sat-swatch {
+  margin: 4px 2px 0 0;
+}
+.sat-passes {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+}
+.sat-passes li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.sat-when {
+  font-size: 11.5px;
+  color: var(--sv-muted, #94a3b8);
+}

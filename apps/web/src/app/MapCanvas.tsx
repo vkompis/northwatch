@@ -14,6 +14,7 @@ import {
   VesselDensityLayer,
   SeismicLayer,
   RadiationLayer,
+  SatelliteLayer,
   RussianPortsLayer,
   RUSSIAN_AIRFIELDS,
   type RussianPort,
@@ -71,6 +72,7 @@ type Props = {
   onMilitaryAircraftData?: (data: MilitaryAircraftData) => void;
   onSeismicCount?: (n: number) => void;
   onRadiationCount?: (n: number) => void;
+  onSatelliteCount?: (n: number) => void;
   scrub?: VesselScrub | null;
   /** Panels over the map, kept clear when fitting to a clicked warning. */
   warningPadding?: { top: number; right: number; bottom: number; left: number };
@@ -114,6 +116,7 @@ export default function MapCanvas({
   onMilitaryAircraftData,
   onSeismicCount,
   onRadiationCount,
+  onSatelliteCount,
   scrub = null,
   warningPadding,
   theme = 'dark',
@@ -145,6 +148,7 @@ export default function MapCanvas({
       <GpsInterferenceLayer visible={overlays['gps-interference']} />
       <SeismicLayer visible={overlays.seismic && !drawingAoi} onData={onSeismicCount} />
       <RadiationLayer visible={overlays.radiation && !drawingAoi} onData={onRadiationCount} />
+      <SatelliteLayer visible={overlays.satellites && !drawingAoi} onData={onSatelliteCount} />
       <RussianPortsLayer visible={overlays['russian-ports']} onSelect={onRussianPortSelect} />
       <RussianPortsLayer
         sourceId="russian-airfields"
