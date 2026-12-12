@@ -48,6 +48,7 @@ export type OverlayVisibility = {
   ports: boolean;
   /** Kystverket's emergency harbours for ships in distress */
   nodhavner: boolean;
+  anchorages: boolean;
   /** Norwegian airports, with Avinor's 5 km no-drone zones round them */
   airports: boolean;
   /** Forsvarets skyte- og øvingsfelt i sjø (Forsvarsbygg, the 2021 draft regulation) */
@@ -250,6 +251,17 @@ const OVERLAYS: OverlayDef[] = [
     lineDash: [3, 2],
   },
   {
+    // Where ships anchor, and where ships and rigs are laid up
+    id: 'anchorages',
+    file: 'ankringsomrader.geojson',
+    fill: true,
+    line: true,
+    fillColor: '#0ea5e9',
+    fillOpacity: 0.12,
+    lineColor: '#38bdf8',
+    lineWidth: 1.25,
+  },
+  {
     id: 'dumping-grounds',
     file: 'dumpefelt.geojson',
     fill: true,
@@ -366,6 +378,7 @@ const LIGHT_OVERLAY: Partial<Record<OverlayDef['id'], { line: string; fill?: str
   skytefelt: { line: '#a16207', fill: '#ca8a04' },
   ports: { line: '#475569', fill: '#475569' },
   nodhavner: { line: '#0f766e', fill: '#0f766e' },
+  anchorages: { line: '#0369a1', fill: '#0284c7' },
   'exercise-areas': { line: '#b45309', fill: '#d97706' },
   'dumping-grounds': { line: '#7e22ce', fill: '#9333ea' },
   'drone-zones': { line: '#4338ca', fill: '#6366f1' },
@@ -803,11 +816,11 @@ export type EmergencyHarbourProps = {
 };
 
 /**
- * An area at sea with rules or hazards: an NSM sensor restriction, a military restricted area,
- * one of Forsvaret's firing and exercise areas, or a dumping ground
+ * An area at sea: an NSM sensor restriction, a military restricted area, one of Forsvaret's
+ * firing and exercise areas, a dumping ground, or one of Kystverket's anchorages
  */
 export type RestrictedAreaProps = {
-  kind: 'nsm' | 'military' | 'exercise' | 'dumping';
+  kind: 'nsm' | 'military' | 'exercise' | 'dumping' | 'anchorage' | 'layup' | 'rig';
   name: string | null;
   /** What is not allowed there */
   restriction: string | null;
@@ -817,6 +830,8 @@ export type RestrictedAreaProps = {
   dumped?: string | null;
   /** Dumping grounds: the sea chart's own note */
   info?: string | null;
+  /** Anchorages: Kystverket's class, 1 (most used) to 3 */
+  level?: number | null;
 };
 
 /** A Norwegian airport, with Avinor's no-drone zone when it has one */
@@ -1645,8 +1660,18 @@ export default function OverlayLayers({
       const layer = String(f.layer?.id || '');
       const nsm = layer.includes('overlay-nsm');
       const sensors = strProp(p, 'typeforbud');
+      const anchorageKind = strProp(p, 'kind');
       const area: RestrictedAreaProps = layer.includes('overlay-exercise-areas')
         ? { kind: 'exercise', name: strProp(p, 'name'), restriction: null, regulationUrl: null, ref: null }
+        : layer.includes('overlay-anchorages')
+          ? {
+              kind: anchorageKind === 'layup' || anchorageKind === 'rig' ? anchorageKind : 'anchorage',
+              name: strProp(p, 'name'),
+              restriction: null,
+              regulationUrl: null,
+              ref: null,
+              level: Number(p.level) || null,
+            }
         : layer.includes('overlay-dumping-grounds')
           ? {
               kind: 'dumping',
@@ -1744,6 +1769,7 @@ export default function OverlayLayers({
         'overlay-skytefelt-fill',
         'overlay-exercise-areas-fill',
         'overlay-dumping-grounds-fill',
+        'overlay-anchorages-fill',
       ])
         bindLayerClick(lid, areaClick);
       for (const lid of ['overlay-airports-hit', 'overlay-airports-circle', 'overlay-drone-zones-fill'])

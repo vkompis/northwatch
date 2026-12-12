@@ -114,7 +114,8 @@ export default function HowToUse() {
         tidslinjen, viser kartet været rundt sporet slik det var på det tidspunktet, og boksen viser
         vind og bølger der skipet var.{' '}
         <b>Infrastruktur</b> har tele- og strømkabler, rørledninger, plattformer og havner, og
-        Kystverkets nødhavner, der et skip i nød kan tas inn; lagene fra sjøkartet dukker opp når
+        Kystverkets nødhavner, der et skip i nød kan tas inn, og ankringsområdene, der skip ankrer
+        og skip og rigger ligger i opplag; lagene fra sjøkartet dukker opp når
         du zoomer inn. Russiske havner er farget etter type: grønn for
         marinebase eller verft, oransje for olje- og gassterminal og grå for handelshavn.
         Russiske militærflyplasser er blå og hærbaser som bygges ut nær Finland og Norge rosa, med

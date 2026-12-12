@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { airportFeatures, droneZoneFeatures, stationNote } from './fetchAirspace';
-import { parseDumpingGrounds, parseFiringRanges } from './fetchSeaAreas';
+import { parseAnchorages, parseDumpingGrounds, parseFiringRanges } from './fetchSeaAreas';
 
 // Avinor: only the 5 km zones, and no contact details
 const square = { type: 'Polygon', coordinates: [[[10, 60], [10.1, 60], [10.1, 60.1], [10, 60]]] };
@@ -105,5 +105,23 @@ assert.equal(dumping.length, 1);
 assert.equal(dumping[0].geometry.type, 'MultiPolygon');
 assert.equal(dumping[0].properties.kind, 'ammunisjon');
 assert.equal(dumping[0].properties.info, 'Dumpefelt for ammunisjon & sprengstoff');
+
+// Kystverket's anchorages: three kinds, each with its own field names
+const ring = '<gml:Surface><gml:patches><gml:PolygonPatch><gml:exterior><gml:LinearRing><gml:posList>60 5 60 5.1 60.1 5.1 60 5</gml:posList></gml:LinearRing></gml:exterior></gml:PolygonPatch></gml:patches></gml:Surface>';
+const anchorages = parseAnchorages(`<gml:featureMember><app:AnkringsområdeForSjøtransport gml:id="a">
+<app:område>${ring}</app:område><app:ankringNavn>Ytre Børøyfjorden</app:ankringNavn><app:ankringId>4024</app:ankringId><app:ankerKlassifisering>3</app:ankerKlassifisering>
+</app:AnkringsområdeForSjøtransport></gml:featureMember>
+<gml:featureMember><app:Ankringsområdegrense gml:id="b"><app:grense><gml:LineString><gml:posList>60 5 60 5.1</gml:posList></gml:LineString></app:grense></app:Ankringsområdegrense></gml:featureMember>
+<gml:featureMember><app:RiggområdeISjø gml:id="c"><app:område>${ring}</app:område><app:riggNavn>Åmøyfjorden</app:riggNavn><app:riggId>7</app:riggId><app:riggKlassifisering>1</app:riggKlassifisering></app:RiggområdeISjø></gml:featureMember>
+<gml:featureMember><app:OpplagsområdeForSjøtransport gml:id="d"><app:område>${ring}</app:område><app:opplagNavn>Steinsøy</app:opplagNavn><app:opplagId>9</app:opplagId><app:opplagKlassifisering>x</app:opplagKlassifisering></app:OpplagsområdeForSjøtransport></gml:featureMember>`);
+assert.deepEqual(
+  anchorages.map((f) => f.properties),
+  [
+    { id: '4024', kind: 'anchorage', name: 'Ytre Børøyfjorden', level: 3 },
+    { id: '9', kind: 'layup', name: 'Steinsøy', level: null },
+    { id: '7', kind: 'rig', name: 'Åmøyfjorden', level: 1 },
+  ]
+);
+assert.deepEqual(anchorages[0].geometry.coordinates[0][0], [5, 60]);
 
 console.log('fetchAirspace tests passed');

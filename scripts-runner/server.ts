@@ -59,7 +59,7 @@ import { fetchSodirPipelinesToFile } from './fetchSodirPipelines';
 import { fetchNvePowerCablesToFile, readPowerCablesMeta } from './fetchNvePowerCables';
 import { fetchNodhavnerToFile, readNodhavnerMeta } from './fetchNodhavner';
 import { AIRSPACE_DATA_VERSION, fetchAirspaceToFile, readAirspaceMeta } from './fetchAirspace';
-import { fetchSeaAreasToFile, readSeaAreasMeta } from './fetchSeaAreas';
+import { SEA_AREAS_DATA_VERSION, fetchSeaAreasToFile, readSeaAreasMeta } from './fetchSeaAreas';
 import { currentInfraDwell, INFRA_WATCH_RULES, resetInfraWatch, updateInfraWatch } from './infraWatch';
 import {
   MAX_KN as DARK_MAX_KN,
@@ -3482,15 +3482,15 @@ app.listen(PORT, () => {
     }
   }
 
-  // Airports with Avinor's drone zones, and the military firing ranges and dumping grounds at
-  // sea (Geonorge) — weekly, and on startup when missing or over two weeks old
+  // Airports with Avinor's drone zones, and the military firing ranges, dumping grounds and
+  // anchorages at sea (Geonorge) — weekly, and on startup when missing or over two weeks old
   const refreshAirspace = (reason: string) =>
     fetchAirspaceToFile(OVERLAYS_DIR).then((r) => {
       console.log(`[airspace] ${reason} ok=${r.ok} zones=${r.zones ?? 0} airports=${r.airports ?? 0}${r.error ? ` ${r.error}` : ''}`);
     });
   const refreshSeaAreas = (reason: string) =>
     fetchSeaAreasToFile(OVERLAYS_DIR).then((r) => {
-      console.log(`[sea-areas] ${reason} ok=${r.ok} firing=${r.firing ?? 0} dumping=${r.dumping ?? 0}${r.error ? ` ${r.error}` : ''}`);
+      console.log(`[sea-areas] ${reason} ok=${r.ok} firing=${r.firing ?? 0} dumping=${r.dumping ?? 0} anchorage=${r.anchorage ?? 0}${r.error ? ` ${r.error}` : ''}`);
     });
   cron.schedule('5 7 * * 1', () => {
     refreshAirspace('weekly-cron').catch((e) => console.warn('[airspace] cron failed', e));
@@ -3505,7 +3505,8 @@ app.listen(PORT, () => {
     if (stale(airspaceMeta) || airspaceMeta?.version !== AIRSPACE_DATA_VERSION) {
       refreshAirspace('startup').catch((e) => console.warn('[airspace] startup failed', e));
     }
-    if (stale(readSeaAreasMeta(OVERLAYS_DIR))) {
+    const seaAreasMeta = readSeaAreasMeta(OVERLAYS_DIR);
+    if (stale(seaAreasMeta) || seaAreasMeta?.version !== SEA_AREAS_DATA_VERSION) {
       refreshSeaAreas('startup').catch((e) => console.warn('[sea-areas] startup failed', e));
     }
   }

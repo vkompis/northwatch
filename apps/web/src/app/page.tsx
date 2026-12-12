@@ -158,6 +158,7 @@ const DEFAULT_OVERLAYS: OverlayVisibility = {
   skytefelt: false,
   ports: false,
   nodhavner: false,
+  anchorages: false,
   airports: false,
   'exercise-areas': false,
   'dumping-grounds': false,
@@ -1260,6 +1261,7 @@ export default function HomePage() {
         overlays.petroleum,
         overlays.ports,
         overlays.nodhavner,
+        overlays.anchorages,
         overlays['russian-ports'],
         overlays['russian-airfields'],
         overlays['chart-cables'],
@@ -1343,6 +1345,13 @@ export default function HomePage() {
               }
               checked={overlays.nodhavner}
               onChange={(on) => setOverlay('nodhavner', on)}
+            />
+            <LayerRow
+              label="Ankringsområder"
+              sub="Kystverket · også opplag for skip og rigger"
+              marker={<AreaMarker color={overlayLineSymbol('anchorages', theme).color} />}
+              checked={overlays.anchorages}
+              onChange={(on) => setOverlay('anchorages', on)}
             />
             <LayerRow
               label="Russiske havner"
@@ -2353,7 +2362,65 @@ export default function HomePage() {
                       Grensene er fra Forsvarets forslag til ny forskrift om skyte- og øvingsfelt i sjø
                       (høring 13. september 2021), og kan avvike fra det som gjelder.
                     </p>
+                    <p className="panel-note">
+                      Innenfor én nautisk mil fra grunnlinjen bestemmer kommunen arealbruken. Der ber
+                      Forsvarsbygg kommunene legge feltet inn som hensynssone i arealplanen (plan- og
+                      bygningsloven § 11-8 a), så det ikke bygges faste anlegg. Lenger ute skal feltene
+                      sikres med en forskrift etter sikkerhetsloven.
+                    </p>
                     <div className="row muted">Kilde: Forsvarsbygg via Geonorge</div>
+                  </div>
+                </>
+              );
+            }
+            if (a.kind === 'anchorage' || a.kind === 'layup' || a.kind === 'rig') {
+              const kicker =
+                a.kind === 'anchorage' ? 'Ankringsområde' : a.kind === 'layup' ? 'Opplagsområde' : 'Riggområde';
+              // Kystverket's own description of each class, 1 being the most used
+              const about =
+                a.kind === 'anchorage'
+                  ? [
+                      'Mye brukt ved anløp til nasjonalt viktige havner og store industri- og cruisehavner.',
+                      'Jevnlig brukt ved anløp til regionale havner og andre viktige trafikk-, industri- og fiskerihavner.',
+                      'Strategisk viktig langs hoved- og bileden, og ved anløp til lokale havner.',
+                    ]
+                  : a.kind === 'layup'
+                    ? [
+                        'Mye brukt til opplag når det trengs, og gjerne godt tilrettelagt for det.',
+                        'Brukt til opplag flere ganger, og i hvert fall delvis tilrettelagt for det.',
+                        'Bare brukt til opplag noen få ganger.',
+                      ]
+                    : [
+                        'Mye brukt, og gjerne godt tilrettelagt med landstrøm, vann og pullerter.',
+                        'En del brukt, og kan være tilrettelagt med landstrøm, vann og pullerter.',
+                        'Lite brukt.',
+                      ];
+              return (
+                <>
+                  <div
+                    className="head"
+                    data-kicker={kicker}
+                    style={{ ['--kind' as string]: overlayLineSymbol('anchorages', theme).color } as React.CSSProperties}
+                  >
+                    {a.name || kicker}
+                    <div className="country" style={{ marginTop: 6 }}>
+                      Kystverket
+                    </div>
+                  </div>
+                  <div className="body">
+                    <p className="panel-note" style={{ marginTop: 0 }}>
+                      {a.kind === 'anchorage'
+                        ? 'Et område der skip kan ankre, for eksempel mens de venter på kai, los eller bedre vær.'
+                        : a.kind === 'layup'
+                          ? 'Et område der skip kan ligge i opplag over lengre tid.'
+                          : 'Et område der borerigger og andre flyttbare innretninger kan ankre eller ligge i opplag over lengre tid.'}
+                    </p>
+                    {a.level != null && about[a.level - 1] && (
+                      <p className="panel-note">
+                        Kystverkets klasse {a.level} av 3: {about[a.level - 1]}
+                      </p>
+                    )}
+                    <div className="row muted">Kilde: Kystverket via Geonorge</div>
                   </div>
                 </>
               );
@@ -2700,6 +2767,7 @@ export default function HomePage() {
               overlays['dumping-grounds'] ||
               overlays['gps-interference'] ||
               overlays.nodhavner ||
+              overlays.anchorages ||
               overlays['cables-telegeography'] ||
               overlays.cables ||
               overlays.pipelines ||
@@ -2786,6 +2854,12 @@ export default function HomePage() {
                         }}
                       />
                       Nødhavn
+                    </div>
+                  )}
+                  {overlays.anchorages && (
+                    <div className="item">
+                      <AreaMarker color={overlayLineSymbol('anchorages', theme).color} />
+                      Ankringsområde
                     </div>
                   )}
                   {overlays['cables-telegeography'] && (
