@@ -277,6 +277,34 @@ async function writeIdentities(base: string, outDir: string, vessels: any[]): Pr
   );
 }
 
+/** Where this site is published, to fall back on its last copy: SITE_URL, else GitHub Pages' address */
+function publishedSnapshot(): string | null {
+  const site = process.env.SITE_URL;
+  if (site) return `${site.replace(/\/$/, '')}/snapshot`;
+  const [owner, repo] = (process.env.GITHUB_REPOSITORY || '').split('/');
+  return owner && repo ? `https://${owner.toLowerCase()}.github.io/${repo}/snapshot` : null;
+}
+
+/** A published forecast older than this is not kept when a new one cannot be had */
+const WEATHER_KEEP_MS = 12 * 3600e3;
+
+/**
+ * When the weather server is down for a moment the build would publish an error, and the map
+ * would have no wind or waves until the next run. Keep the forecast the site already has instead.
+ */
+async function lastPublishedWeather(endpoint: string): Promise<any | null> {
+  const site = publishedSnapshot();
+  if (!site) return null;
+  try {
+    const { status, body } = await getJson(`${site}${endpoint}`);
+    const valid = Date.parse(body?.time);
+    if (status !== 200 || !Array.isArray(body?.u) || !(Date.now() - valid < WEATHER_KEEP_MS)) return null;
+    return body;
+  } catch {
+    return null;
+  }
+}
+
 async function main() {
   const [base, outDir] = process.argv.slice(2);
   if (!base || !outDir) throw new Error('usage: writeSiteSnapshot.ts <api base> <out dir>');
@@ -290,7 +318,14 @@ async function main() {
 
   let vessels: any[] = [];
   for (const endpoint of ENDPOINTS) {
-    const { status, body } = await capture(`${base}${endpoint}`);
+    let { status, body } = await capture(`${base}${endpoint}`);
+    if (endpoint.startsWith('/api/weather/') && !(status === 200 && Array.isArray(body?.u))) {
+      const kept = await lastPublishedWeather(endpoint);
+      if (kept) {
+        console.log(`[snapshot] ${endpoint} -> ${status} ${body?.error || ''}; keeping the published forecast for ${kept.time}`);
+        ({ status, body } = { status: 200, body: kept });
+      }
+    }
     const file = path.join(outDir, endpoint.split('?')[0]);
     ensureDir(path.dirname(file));
     fs.writeFileSync(file, JSON.stringify(body));

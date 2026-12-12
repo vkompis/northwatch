@@ -60,15 +60,38 @@ export function packWeather(windTables: ErddapTable[], waveTables: ErddapTable[]
   };
 }
 
+/** Pauses before asking ERDDAP again after a network error or a server error */
+const RETRY_WAITS_MS = [5_000, 20_000];
+
+/** One ERDDAP table; tries again when the server or the connection fails for a moment */
+async function fetchTable(url: string, dataset: string): Promise<ErddapTable> {
+  for (let attempt = 0; ; attempt++) {
+    let res: Response | null = null;
+    let error: Error;
+    try {
+      res = await fetch(url, { signal: AbortSignal.timeout(90_000) });
+    } catch (e: any) {
+      error = e instanceof Error ? e : new Error(String(e));
+    }
+    if (res) {
+      if (res.ok) return (await res.json()).table as ErddapTable;
+      error = new Error(`ERDDAP ${dataset} ${res.status}`);
+      // A bad request will not get better
+      if (res.status < 500 && res.status !== 429) throw error;
+    }
+    if (attempt >= RETRY_WAITS_MS.length) throw error!;
+    console.warn(`[weather] ${dataset}: ${error!.message}, trying again`);
+    await new Promise((r) => setTimeout(r, RETRY_WAITS_MS[attempt]));
+  }
+}
+
 async function loadWeather(stepHours: number): Promise<WeatherGrid> {
   const time = forecastTime(Date.now(), stepHours);
   const wind: ErddapTable[] = [];
   const waves: ErddapTable[] = [];
   // One at a time: a public server
   for (const r of erddapRequests(WEATHER_GRID, time)) {
-    const res = await fetch(erddapUrl(r), { signal: AbortSignal.timeout(90_000) });
-    if (!res.ok) throw new Error(`ERDDAP ${r.dataset} ${res.status}`);
-    const table = (await res.json()).table as ErddapTable;
+    const table = await fetchTable(erddapUrl(r), r.dataset);
     (r.dataset === 'ncep_global' ? wind : waves).push(table);
   }
   return packWeather(wind, waves, time);
