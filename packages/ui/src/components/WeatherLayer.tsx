@@ -436,7 +436,9 @@ export default function WeatherLayer({
     const load = (s: number) => {
       let p = cache.get(s);
       if (!p) {
-        p = fetch(`${apiBase}/api/weather/${s}`).then(async (r) => {
+        // Asks the server each time (an unchanged file costs a 304), so a failed answer the
+        // browser kept, or the last run's forecast, is not shown after a new one is out
+        p = fetch(`${apiBase}/api/weather/${s}`, { cache: 'no-cache' }).then(async (r) => {
           const j = await r.json();
           if (!r.ok || !Array.isArray(j?.u)) throw new Error(j?.error || `weather ${r.status}`);
           return j as WeatherData;
