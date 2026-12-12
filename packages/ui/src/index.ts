@@ -35,6 +35,8 @@ export {
   type AreaSymbol,
   AIRCRAFT_SYMBOL,
   AIRCRAFT_PATH,
+  SEISMIC_SYMBOLS,
+  RADIATION_SYMBOLS,
 } from './utils/mapSymbols';
 export { default as BasemapTheme } from './components/BasemapTheme';
 export type { MapTheme } from './utils/kartverketRelief';
@@ -50,6 +52,10 @@ export { default as GpsInterferenceLayer } from './components/GpsInterferenceLay
 export { default as MilitaryAircraftLayer, type MilitaryAircraftData } from './components/MilitaryAircraftLayer';
 export { default as NightLightsLayer } from './components/NightLightsLayer';
 export { default as VesselDensityLayer, VESSEL_DENSITY_YEAR } from './components/VesselDensityLayer';
+export { default as SeismicLayer } from './components/SeismicLayer';
+export { default as RadiationLayer } from './components/RadiationLayer';
+export { SEISMIC_DAYS } from './utils/seismic';
+export { RADIATION_ALARM } from './utils/radiation';
 export { nightLightsDay, NIGHT_LIGHT_BOUNDS } from './utils/nightLights';
 export { default as RussianPortsLayer } from './components/RussianPortsLayer';
 export {

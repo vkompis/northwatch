@@ -93,3 +93,17 @@ export const AIRCRAFT_SYMBOL = { color: '#7dd3fc', russian: '#f87171', halo: '#0
 /** The plane, nose up, in a 32 × 32 box; the map and the key draw the same path */
 export const AIRCRAFT_PATH =
   'M16 2C17.4 2 18 3.6 18 5L18 12L30 18.5L30 21L18 17.6L18 25L22 28L22 30.2L16 28.6L10 30.2L10 28L14 25L14 17.6L2 21L2 18.5L14 12L14 5C14 3.6 14.6 2 16 2Z';
+
+/** Seismic events from EMSC, sized by magnitude: a rose ring for earthquakes, white with a red edge for explosions */
+export const SEISMIC_SYMBOLS: Record<'earthquake' | 'explosion' | 'other', DotSymbol> = {
+  earthquake: { color: '#fb7185', opacity: 0.45, stroke: '#e11d48', strokeWidth: 1.5 },
+  explosion: { color: '#fef2f2', opacity: 0.95, stroke: '#dc2626', strokeWidth: 2.5 },
+  other: { color: '#fcd34d', opacity: 0.6, stroke: '#b45309', strokeWidth: 1.5 },
+};
+
+/** Radiation stations by dose rate: normal background, over STUK's alarm level, over 1 µSv/h */
+export const RADIATION_SYMBOLS: Record<'normal' | 'raised' | 'high', DotSymbol> = {
+  normal: { color: '#34d399', opacity: 0.9, stroke: '#064e3b', strokeWidth: 1 },
+  raised: { color: '#facc15', opacity: 0.95, stroke: '#713f12', strokeWidth: 1.5 },
+  high: { color: '#ef4444', opacity: 1, stroke: '#ffffff', strokeWidth: 2 },
+};

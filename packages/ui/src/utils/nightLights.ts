@@ -1,19 +1,13 @@
 /**
  * Night lights from NASA GIBS (NightLightsLayer), cut to the North Atlantic and the Arctic Ocean.
  */
+import { NORTH_AREA_BOUNDS } from './northArea';
+
 const GIBS_LAYER = 'VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance';
 export const TILE = 256;
 
-/**
- * Only the North Atlantic (as far as the ships are watched, from 54° N) and the Arctic Ocean
- * all the way round, as [west, south, east, north]. Tiles are cut to these boxes, and tiles
- * outside them are never fetched.
- */
-export const NIGHT_LIGHT_BOUNDS: [number, number, number, number][] = [
-  [-80, 54, 45, 85.0511],
-  [45, 66, 180, 85.0511],
-  [-180, 66, -80, 85.0511],
-];
+/** The night lights are drawn only inside the shared northern boxes (northArea.ts) */
+export const NIGHT_LIGHT_BOUNDS = NORTH_AREA_BOUNDS;
 
 /** Yesterday in UTC: NASA builds each day's picture from the passes that day, so today's is still filling in */
 export function nightLightsDay(now = new Date()): string {
