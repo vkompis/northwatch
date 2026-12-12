@@ -122,6 +122,19 @@ export function PlaneMarker({ russian = false }: { russian?: boolean }) {
   );
 }
 
+/** A patch of night sky with a few lights, for the night-lights picture */
+export function NightLightsMarker() {
+  return (
+    <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true">
+      <rect x="0.5" y="0.5" width="13" height="11" rx="1.5" fill="#050505" stroke="#475569" strokeWidth="1" />
+      <circle cx="4" cy="4" r="1.1" fill="#fde68a" />
+      <circle cx="9.5" cy="3.2" r="0.7" fill="#fef3c7" />
+      <circle cx="7" cy="7.5" r="1.4" fill="#fbbf24" />
+      <circle cx="11" cy="8.6" r="0.7" fill="#fde68a" />
+    </svg>
+  );
+}
+
 /** A faint area with a solid outline, like the warning and interference areas on the map */
 export function AreaMarker({ color, symbol }: { color?: string; symbol?: AreaSymbol }) {
   const s: AreaSymbol = symbol ?? { fill: color ?? '#94a3b8', fillOpacity: 0.25, line: color ?? '#94a3b8' };

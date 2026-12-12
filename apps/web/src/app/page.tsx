@@ -68,6 +68,7 @@ import {
   BATHYMETRY_LINE,
   overlayLineSymbol,
   type MilitaryAircraftData,
+  nightLightsDay,
 } from '@svalmap/ui';
 import VesselFilterPanel from './VesselFilterPanel';
 import MapMenu, { MENU_ICONS, type MapMenuId, type MapMenuItem } from './MapMenu';
@@ -101,7 +102,7 @@ function copernicusAreaUrl(view: MapView | null): string {
   }
   return `https://browser.dataspace.copernicus.eu/?${params}`;
 }
-import LayerRow, { AreaMarker, DotMarker, LineMarker, PlaneMarker, RingMarker } from './LayerRow';
+import LayerRow, { AreaMarker, DotMarker, LineMarker, NightLightsMarker, PlaneMarker, RingMarker } from './LayerRow';
 import VesselDossier from './VesselDossier';
 import VesselTimeline from './VesselTimeline';
 
@@ -133,6 +134,7 @@ const DEFAULT_OVERLAYS: OverlayVisibility = {
   'russian-ports': false,
   'russian-airfields': false,
   'military-aircraft': false,
+  'night-lights': false,
   navwarnings: false,
   'navwarnings-30d': false,
 };
@@ -167,6 +169,11 @@ type DetailSelection =
   | { kind: 'pipeline'; pipeline: PipelineFeatureProps }
   | { kind: 'navwarning'; warning: NavWarningProps }
   | { kind: 'ruport'; port: RussianPort };
+
+/** "11. des." for a UTC day such as 2026-12-11 */
+function dayMonth(day: string) {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
 
 /** Maritime convention: show warning times in UTC. */
 function formatUtc(iso: string | null | undefined) {
@@ -1148,7 +1155,7 @@ export default function HomePage() {
       id: 'sky',
       label: 'Luft og satellitt',
       icon: MENU_ICONS.sky,
-      badge: activeCount([overlays['military-aircraft']]),
+      badge: activeCount([overlays['military-aircraft'], overlays['night-lights']]),
       title: 'Fly, satellitt og målinger',
       content: (
         <>
@@ -1163,6 +1170,13 @@ export default function HomePage() {
             count={overlays['military-aircraft'] && aircraftData ? aircraftData.count : null}
             checked={overlays['military-aircraft']}
             onChange={(on) => setOverlay('military-aircraft', on)}
+          />
+          <LayerRow
+            label="Nattlys fra satellitt"
+            sub={`NASA VIIRS · ${dayMonth(nightLightsDay())} · bare Nordatlanteren og Polhavet`}
+            marker={<NightLightsMarker />}
+            checked={overlays['night-lights']}
+            onChange={(on) => setOverlay('night-lights', on)}
           />
         </>
       ),
@@ -2129,6 +2143,7 @@ export default function HomePage() {
               overlays['russian-ports'] ||
               overlays['russian-airfields'] ||
               overlays['military-aircraft'] ||
+              overlays['night-lights'] ||
               selection?.kind === 'vessel') && (
               <>
                 <div className="legend-section">Kartlag</div>
@@ -2211,6 +2226,12 @@ export default function HomePage() {
                         Russisk militærfly
                       </div>
                     </>
+                  )}
+                  {overlays['night-lights'] && (
+                    <div className="item">
+                      <NightLightsMarker />
+                      Nattlys (satellitt)
+                    </div>
                   )}
                   {selection?.kind === 'vessel' && (
                     <div className="item">

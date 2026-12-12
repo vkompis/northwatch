@@ -56,6 +56,8 @@ export type OverlayVisibility = {
   'russian-airfields': boolean;
   /** Military aircraft broadcasting ADS-B now, from adsb.lol (MilitaryAircraftLayer) */
   'military-aircraft': boolean;
+  /** VIIRS lights at night, North Atlantic and Arctic only (NightLightsLayer) */
+  'night-lights': boolean;
   /** All currently in-force Kystverket warnings */
   navwarnings: boolean;
   /** In-force warnings issued within the last 30 days */
