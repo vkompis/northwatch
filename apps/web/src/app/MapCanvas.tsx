@@ -10,6 +10,7 @@ import {
   GpsInterferenceLayer,
   MilitaryAircraftLayer,
   type MilitaryAircraftData,
+  NightLightsLayer,
   RussianPortsLayer,
   RUSSIAN_AIRFIELDS,
   type RussianPort,
@@ -131,6 +132,7 @@ export default function MapCanvas({
         onPipelineSelect={onPipelineSelect}
         theme={theme}
       />
+      <NightLightsLayer visible={overlays['night-lights']} />
       <GpsInterferenceLayer visible={overlays['gps-interference']} />
       <RussianPortsLayer visible={overlays['russian-ports']} onSelect={onRussianPortSelect} />
       <RussianPortsLayer
