@@ -106,10 +106,10 @@ export default function HowToUse() {
         <b>Hav og havbunn</b> har havbunnsrelieff (Kartverkets modell med 50–5 m oppløsning nær
         Norge), dybdekurver, soner, gamle dumpefelt (mest ammunisjon) og en lenke til
         satellittbilder av området du ser på.{' '}
-        <b>Vær</b> har vind og bølger fra NOAA, nå eller opptil 48 timer frem, og iskanten. Fargen er
-        bølgehøyde når bølger er på, ellers vindstyrke. De hvite strekene driver med vinden: jo
-        sterkere den blåser, desto raskere, lengre og lysere er de. Med bare bølger på viser små buer
-        bølgekammene og hvilken vei bølgene går. Holder du musen over kartet, ser du verdiene der nede
+        <b>Vær</b> har vind og bølger fra NOAA, nå eller opptil 48 timer frem, og iskanten. Vind og
+        bølger vises én om gangen. Med vind er fargen vindstyrke, og de hvite strekene driver med
+        vinden: jo sterkere den blåser, desto raskere, lengre og lysere er de. Med bølger er fargen
+        bølgehøyde, og små buer viser bølgekammene og hvilken vei bølgene går. Holder du musen over kartet, ser du verdiene der nede
         til høyre. Har du valgt et skip og bruker
         tidslinjen, viser kartet været rundt sporet slik det var på det tidspunktet, og boksen viser
         vind og bølger der skipet var.{' '}

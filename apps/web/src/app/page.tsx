@@ -373,6 +373,8 @@ export default function HomePage() {
               typeof p.overlays['seabed-relief'] === 'boolean'
                 ? p.overlays['seabed-relief']
                 : Boolean(p.overlays.bathymetry),
+            // Wind and waves were once allowed together; keep the wind
+            waves: Boolean(p.overlays.waves) && !p.overlays.wind,
             // Always start with nav warnings off (enable in session as needed)
             navwarnings: false,
             'navwarnings-30d': false,
@@ -504,7 +506,13 @@ export default function HomePage() {
   }, [apiBase]);
 
   const setOverlay = (key: keyof OverlayVisibility, on: boolean) => {
-    setOverlays((prev) => ({ ...prev, [key]: on }));
+    setOverlays((prev) => ({
+      ...prev,
+      [key]: on,
+      // Wind and waves colour the same sea, so one at a time
+      ...(on && key === 'wind' ? { waves: false } : {}),
+      ...(on && key === 'waves' ? { wind: false } : {}),
+    }));
   };
   const setGfwFlag = (
     key: Exclude<keyof GfwVisibility, 'sarMatchedFlags'>,

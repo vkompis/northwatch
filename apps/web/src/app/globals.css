@@ -55,6 +55,10 @@ body {
   color: #e2e8f0;
   min-height: 44px;
   transition: left 0.25s ease, padding-left 0.25s ease;
+  /* The rules below follow the bar's own width, which shrinks when a card opens beside it */
+  container: chrome / inline-size;
+  flex-wrap: wrap;
+  row-gap: 6px;
 }
 
 .app-chrome .brand {
@@ -2423,21 +2427,23 @@ body {
   background: var(--sv-hair);
   color: var(--sv-ink);
 }
-/* Not enough width for brand, search, five buttons and the status on one line */
-@media (max-width: 1600px) {
+/*
+ * Brand, search and the eight buttons take about 1 300 px. These follow the bar's width, not
+ * the window's, so a card opening on the right moves the buttons down instead of squeezing
+ * the status into a column under them. The hint goes first, then the buttons get their own
+ * line before they leave the status and its buttons less than one line.
+ */
+@container chrome (max-width: 1980px) {
   .chrome-hint {
     display: none;
   }
 }
-/* The buttons get their own line before they leave too little room for the status */
-@media (max-width: 1440px) {
-  .app-chrome {
-    flex-wrap: wrap;
-    row-gap: 6px;
-  }
+@container chrome (max-width: 1760px) {
   .map-menu {
     order: 4;
     flex: 1 1 100%;
+    /* Without this the row is as wide as all its buttons and widens the page on phones */
+    min-width: 0;
   }
   .map-menu-buttons {
     overflow-x: auto;
@@ -2449,6 +2455,8 @@ body {
   .map-menu-panel {
     max-height: calc(100vh - 120px);
   }
+}
+@media (max-width: 1440px) {
   #detail-drawer {
     top: calc(84px + env(safe-area-inset-top));
   }
@@ -2619,13 +2627,15 @@ body {
     max-width: calc(100% - min(380px, 85vw) - 24px);
   }
 }
-/* Laptop widths: with a card open the buttons wrap onto a second line instead of
-   scrolling out of sight under the card */
-@media (min-width: 720px) and (max-width: 1440px) {
-  .map-menu-buttons {
-    flex-wrap: wrap;
-    row-gap: 6px;
-    overflow-x: visible;
+/* Beyond phones, buttons on their own line wrap onto another line instead of scrolling out
+   of sight, under a card or off the edge */
+@media (min-width: 720px) {
+  @container chrome (max-width: 1760px) {
+    .map-menu-buttons {
+      flex-wrap: wrap;
+      row-gap: 6px;
+      overflow-x: visible;
+    }
   }
 }
 
