@@ -15,6 +15,8 @@ export const CLICK_PRIORITY = {
   cable: 50,
   pipeline: 40,
   oldPipeline: 30,
+  /** Kystverket's fairways */
+  fairway: 25,
   /** Anywhere inside a warning's area */
   warningArea: 20,
   /** Anywhere inside an NSM or military restricted area */

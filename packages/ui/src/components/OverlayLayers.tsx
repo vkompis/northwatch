@@ -49,6 +49,10 @@ export type OverlayVisibility = {
   /** Kystverket's emergency harbours for ships in distress */
   nodhavner: boolean;
   anchorages: boolean;
+  /** Kystverket's main and secondary fairways (hovedled og biled), from coastal zoom */
+  fairways: boolean;
+  /** Port facilities under the ISPS code for port security (Kystverket) */
+  isps: boolean;
   /** Norwegian airports, with Avinor's 5 km no-drone zones round them */
   airports: boolean;
   /** Forsvarets skyte- og øvingsfelt i sjø (Forsvarsbygg, the 2021 draft regulation) */
@@ -87,7 +91,7 @@ export type OverlayVisibility = {
 
 type OverlayDef = {
   /** Its map source and layers; the menu switch too, unless `toggle` names another */
-  id: keyof OverlayVisibility | 'pipelines-retired' | 'drone-zones';
+  id: keyof OverlayVisibility | 'pipelines-retired' | 'drone-zones' | 'fairways-secondary';
   /** The switch that shows it, when it shares one with another layer */
   toggle?: keyof OverlayVisibility;
   file: string;
@@ -106,6 +110,8 @@ type OverlayDef = {
   lineDash?: number[];
   /** Which features to draw (a MapLibre filter) */
   filter?: unknown[];
+  /** Only drawn from this zoom on */
+  minzoom?: number;
 };
 
 /** The menu switch that shows a layer */
@@ -113,6 +119,9 @@ const switchOf = (def: OverlayDef): keyof OverlayVisibility => def.toggle ?? (de
 
 /** Sodir phases for pipelines no longer carrying anything */
 const PIPELINE_OUT_OF_USE = ['DECOMMISSIONED', 'ABANDONED IN PLACE', 'REMOVED', 'NOT IN USE'];
+
+/** Fairways show from here: about the scale of a coastal chart */
+export const FAIRWAY_MINZOOM = 9;
 
 const OVERLAYS: OverlayDef[] = [
   {
@@ -272,6 +281,33 @@ const OVERLAYS: OverlayDef[] = [
     lineWidth: 1.25,
   },
   {
+    // Thin and only from coastal zoom: over a thousand lines would fill the national view
+    id: 'fairways',
+    file: 'hovedled-biled.geojson',
+    line: true,
+    fillColor: '#a78bfa',
+    fillOpacity: 0,
+    lineColor: '#a78bfa',
+    lineWidth: 1.25,
+    lineOpacity: 0.8,
+    filter: ['==', ['get', 'kind'], 'hovedled'],
+    minzoom: FAIRWAY_MINZOOM,
+  },
+  {
+    id: 'fairways-secondary',
+    toggle: 'fairways',
+    file: 'hovedled-biled.geojson',
+    line: true,
+    fillColor: '#a78bfa',
+    fillOpacity: 0,
+    lineColor: '#a78bfa',
+    lineWidth: 1,
+    lineOpacity: 0.7,
+    lineDash: [3, 2],
+    filter: ['!=', ['get', 'kind'], 'hovedled'],
+    minzoom: FAIRWAY_MINZOOM,
+  },
+  {
     id: 'drone-zones',
     toggle: 'airports',
     file: 'drone-zones.geojson',
@@ -301,6 +337,15 @@ const OVERLAYS: OverlayDef[] = [
     fillColor: '#2dd4bf',
     fillOpacity: 0,
     lineColor: '#2dd4bf',
+    lineWidth: 1,
+  },
+  {
+    id: 'isps',
+    file: 'isps-havneanlegg.geojson',
+    circle: true,
+    fillColor: '#fbbf24',
+    fillOpacity: 0,
+    lineColor: '#fbbf24',
     lineWidth: 1,
   },
   {
@@ -379,6 +424,9 @@ const LIGHT_OVERLAY: Partial<Record<OverlayDef['id'], { line: string; fill?: str
   ports: { line: '#475569', fill: '#475569' },
   nodhavner: { line: '#0f766e', fill: '#0f766e' },
   anchorages: { line: '#0369a1', fill: '#0284c7' },
+  fairways: { line: '#6d28d9' },
+  'fairways-secondary': { line: '#6d28d9' },
+  isps: { line: '#b45309', fill: '#b45309' },
   'exercise-areas': { line: '#b45309', fill: '#d97706' },
   'dumping-grounds': { line: '#7e22ce', fill: '#9333ea' },
   'drone-zones': { line: '#4338ca', fill: '#6366f1' },
@@ -394,7 +442,7 @@ const fillColorFor = (def: OverlayDef, theme: MapTheme) =>
   (theme === 'light' && LIGHT_OVERLAY[def.id]?.fill) || def.fillColor;
 
 /** How an overlay's lines (or, for ports, dots) are drawn, for the map key and the menus */
-export function overlayLineSymbol(id: keyof OverlayVisibility, theme: MapTheme): LineSymbol {
+export function overlayLineSymbol(id: OverlayDef['id'], theme: MapTheme): LineSymbol {
   const def = OVERLAYS.find((d) => d.id === id);
   if (!def) return { color: '#94a3b8', width: 1.5, opacity: 0.9 };
   return {
@@ -716,7 +764,7 @@ const HARBOUR_RADIUS: any = [
   harbourSize(7.5, 6),
 ];
 
-/** Airports: small, as the zone round each shows them once zoomed in */
+/** Airports and ISPS port facilities: small, as there are many along the coast */
 const AIRPORT_RADIUS: any = ['interpolate', ['linear'], ['zoom'], 3, 2, 7, 3.5, 10, 5];
 
 const PORT_HIT_RADIUS: any = [
@@ -834,6 +882,28 @@ export type RestrictedAreaProps = {
   level?: number | null;
 };
 
+/** One of Kystverket's fairways: a main fairway (hovedled) or a secondary one (biled) */
+export type FairwayProps = {
+  name: string | null;
+  kind: 'hovedled' | 'biled';
+  /** Kystverket's number for the fairway */
+  number: number | null;
+};
+
+/** A port facility under the ISPS code for port security; no companies or contact details */
+export type PortFacilityProps = {
+  name: string;
+  /** The facility's number in IMO's register (GISIS), e.g. NOAHM-0001 */
+  id: string | null;
+  port: string | null;
+  /** What it handles, e.g. "olje, bulk, stykkgods, container" */
+  functions: string | null;
+  owner: 'offentlig' | 'privat' | null;
+  status: string | null;
+  municipality: string | null;
+  county: string | null;
+};
+
 /** A Norwegian airport, with Avinor's no-drone zone when it has one */
 export type AirportProps = {
   name: string;
@@ -861,6 +931,8 @@ type Props = {
   onAreaSelect?: (area: RestrictedAreaProps) => void;
   onHarbourSelect?: (harbour: EmergencyHarbourProps) => void;
   onAirportSelect?: (airport: AirportProps) => void;
+  onFairwaySelect?: (fairway: FairwayProps) => void;
+  onPortFacilitySelect?: (facility: PortFacilityProps) => void;
   /** Light or dark basemap: the seabed relief is drawn in matching colours */
   theme?: MapTheme;
 };
@@ -895,6 +967,8 @@ export default function OverlayLayers({
   onAreaSelect,
   onHarbourSelect,
   onAirportSelect,
+  onFairwaySelect,
+  onPortFacilitySelect,
   theme = 'dark',
 }: Props) {
   const map = useMap();
@@ -914,6 +988,10 @@ export default function OverlayLayers({
   onHarbourRef.current = onHarbourSelect;
   const onAirportRef = useRef(onAirportSelect);
   onAirportRef.current = onAirportSelect;
+  const onFairwayRef = useRef(onFairwaySelect);
+  onFairwayRef.current = onFairwaySelect;
+  const onPortFacilityRef = useRef(onPortFacilitySelect);
+  onPortFacilityRef.current = onPortFacilitySelect;
   const visibilityRef = useRef(visibility);
   visibilityRef.current = visibility;
 
@@ -927,11 +1005,13 @@ export default function OverlayLayers({
       if (!map.getSource(sourceId)) {
         map.addSource(sourceId, { type: 'geojson', data: EMPTY_GEOJSON });
 
+        const zoom = def.minzoom != null ? { minzoom: def.minzoom } : {};
         if (def.fill) {
           map.addLayer({
             id: `${sourceId}-fill`,
             type: 'fill',
             source: sourceId,
+            ...zoom,
             layout: { visibility: vis(visibility[switchOf(def)]) },
             paint: {
               'fill-color': fillColorFor(def, themeRef.current),
@@ -950,6 +1030,7 @@ export default function OverlayLayers({
             id: `${sourceId}-line`,
             type: 'line',
             source: sourceId,
+            ...zoom,
             ...(def.filter ? { filter: def.filter as any } : {}),
             layout: {
               visibility: vis(visibility[switchOf(def)]),
@@ -964,12 +1045,15 @@ export default function OverlayLayers({
             def.id === 'power-cables' ||
             def.id === 'pipelines' ||
             def.id === 'pipelines-old' ||
-            def.id === 'pipelines-retired'
+            def.id === 'pipelines-retired' ||
+            def.id === 'fairways' ||
+            def.id === 'fairways-secondary'
           ) {
             map.addLayer({
               id: `${sourceId}-hit`,
               type: 'line',
               source: sourceId,
+              ...zoom,
               ...(def.filter ? { filter: def.filter as any } : {}),
               layout: {
                 visibility: vis(visibility[switchOf(def)]),
@@ -988,10 +1072,13 @@ export default function OverlayLayers({
           const isPorts = def.id === 'ports';
           const isHarbours = def.id === 'nodhavner';
           const isAirports = def.id === 'airports';
+          const isIsps = def.id === 'isps';
+          const solid = isHarbours || isAirports || isIsps;
           map.addLayer({
             id: `${sourceId}-circle`,
             type: 'circle',
             source: sourceId,
+            ...zoom,
             filter: ['==', ['geometry-type'], 'Point'],
             layout: { visibility: vis(visibility[switchOf(def)]) },
             paint: {
@@ -999,21 +1086,22 @@ export default function OverlayLayers({
                 ? PORT_CIRCLE_RADIUS
                 : isHarbours
                   ? HARBOUR_RADIUS
-                  : isAirports
+                  : isAirports || isIsps
                     ? AIRPORT_RADIUS
                     : 4,
               'circle-color': lineColorFor(def, themeRef.current),
-              'circle-stroke-width': isPorts || isHarbours || isAirports ? PORT_STROKE_WIDTH : 1,
+              'circle-stroke-width': isPorts || solid ? PORT_STROKE_WIDTH : 1,
               'circle-stroke-color': '#fff',
-              'circle-opacity': isHarbours || isAirports ? 0.85 : 0.5,
-              'circle-stroke-opacity': isHarbours || isAirports ? 0.8 : 0.5,
+              'circle-opacity': solid ? 0.85 : 0.5,
+              'circle-stroke-opacity': solid ? 0.8 : 0.5,
             },
           });
-          if (isPorts || isHarbours || isAirports) {
+          if (isPorts || solid) {
             map.addLayer({
               id: `${sourceId}-hit`,
               type: 'circle',
               source: sourceId,
+              ...zoom,
               filter: ['==', ['geometry-type'], 'Point'],
               layout: { visibility: vis(visibility[switchOf(def)]) },
               paint: {
@@ -1723,6 +1811,36 @@ export default function OverlayLayers({
       );
     };
 
+    const fairwayClick = (e: any) => {
+      const f = e.features?.[0];
+      if (!f || !onFairwayRef.current) return;
+      const p = (f.properties || {}) as Record<string, unknown>;
+      const fairway: FairwayProps = {
+        name: strProp(p, 'name'),
+        kind: p.kind === 'hovedled' ? 'hovedled' : 'biled',
+        number: numProp(p, 'number'),
+      };
+      offerClick(e, CLICK_PRIORITY.fairway, () => onFairwayRef.current?.(fairway));
+    };
+
+    const portFacilityClick = (e: any) => {
+      const f = e.features?.[0];
+      if (!f || !onPortFacilityRef.current) return;
+      const p = (f.properties || {}) as Record<string, unknown>;
+      const owner = strProp(p, 'owner');
+      const facility: PortFacilityProps = {
+        name: strProp(p, 'name') || 'Havneanlegg',
+        id: strProp(p, 'id'),
+        port: strProp(p, 'port'),
+        functions: strProp(p, 'functions'),
+        owner: owner === 'offentlig' || owner === 'privat' ? owner : null,
+        status: strProp(p, 'status'),
+        municipality: strProp(p, 'municipality'),
+        county: strProp(p, 'county'),
+      };
+      offerClick(e, CLICK_PRIORITY.point, () => onPortFacilityRef.current?.(facility));
+    };
+
     const cableLayers = [
       'overlay-cables-hit',
       'overlay-cables-telegeography-hit',
@@ -1775,6 +1893,8 @@ export default function OverlayLayers({
       for (const lid of ['overlay-airports-hit', 'overlay-airports-circle', 'overlay-drone-zones-fill'])
         bindLayerClick(lid, airportClick);
       for (const lid of ['overlay-nodhavner-hit', 'overlay-nodhavner-circle']) bindLayerClick(lid, harbourClick);
+      for (const lid of ['overlay-fairways-hit', 'overlay-fairways-secondary-hit']) bindLayerClick(lid, fairwayClick);
+      for (const lid of ['overlay-isps-hit', 'overlay-isps-circle']) bindLayerClick(lid, portFacilityClick);
     };
 
     start();

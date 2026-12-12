@@ -60,6 +60,7 @@ import { fetchNvePowerCablesToFile, readPowerCablesMeta } from './fetchNvePowerC
 import { fetchNodhavnerToFile, readNodhavnerMeta } from './fetchNodhavner';
 import { AIRSPACE_DATA_VERSION, fetchAirspaceToFile, readAirspaceMeta } from './fetchAirspace';
 import { SEA_AREAS_DATA_VERSION, fetchSeaAreasToFile, readSeaAreasMeta } from './fetchSeaAreas';
+import { KYSTVERKET_DATA_VERSION, fetchKystverketToFile, readKystverketMeta } from './fetchKystverket';
 import { currentInfraDwell, INFRA_WATCH_RULES, resetInfraWatch, updateInfraWatch } from './infraWatch';
 import {
   MAX_KN as DARK_MAX_KN,
@@ -3514,6 +3515,23 @@ app.listen(PORT, () => {
     const seaAreasMeta = readSeaAreasMeta(OVERLAYS_DIR);
     if (stale(seaAreasMeta) || seaAreasMeta?.version !== SEA_AREAS_DATA_VERSION) {
       refreshSeaAreas('startup').catch((e) => console.warn('[sea-areas] startup failed', e));
+    }
+  }
+
+  // Kystverket's fairways and ISPS port facilities (its own WFS) — weekly, and on startup when
+  // missing, over two weeks old or from an older version
+  const refreshKystverket = (reason: string) =>
+    fetchKystverketToFile(OVERLAYS_DIR).then((r) => {
+      console.log(`[kystverket] ${reason} ok=${r.ok} fairways=${r.fairways ?? 0} isps=${r.isps ?? 0}${r.error ? ` ${r.error}` : ''}`);
+    });
+  cron.schedule('10 7 * * 1', () => {
+    refreshKystverket('weekly-cron').catch((e) => console.warn('[kystverket] cron failed', e));
+  });
+  {
+    const meta = readKystverketMeta(OVERLAYS_DIR);
+    const fetchedAt = Date.parse(meta?.fetchedAt || '');
+    if (!Number.isFinite(fetchedAt) || Date.now() - fetchedAt > 14 * 24 * 3600e3 || meta?.version !== KYSTVERKET_DATA_VERSION) {
+      refreshKystverket('startup').catch((e) => console.warn('[kystverket] startup failed', e));
     }
   }
 

@@ -39,6 +39,8 @@ import {
   type RestrictedAreaProps,
   type EmergencyHarbourProps,
   type AirportProps,
+  type FairwayProps,
+  type PortFacilityProps,
   type NavWarningProps,
   type AlertPolygon,
   type VesselFilterFlags,
@@ -73,6 +75,8 @@ type Props = {
   onAreaSelect?: (area: RestrictedAreaProps) => void;
   onHarbourSelect?: (harbour: EmergencyHarbourProps) => void;
   onAirportSelect?: (airport: AirportProps) => void;
+  onFairwaySelect?: (fairway: FairwayProps) => void;
+  onPortFacilitySelect?: (facility: PortFacilityProps) => void;
   onRussianPortSelect?: (port: RussianPort) => void;
   onNavWarningSelect?: (warning: NavWarningProps) => void;
   onDeselect?: () => void;
@@ -125,6 +129,8 @@ export default function MapCanvas({
   onAreaSelect,
   onHarbourSelect,
   onAirportSelect,
+  onFairwaySelect,
+  onPortFacilitySelect,
   onRussianPortSelect,
   onNavWarningSelect,
   onDeselect,
@@ -166,6 +172,8 @@ export default function MapCanvas({
         onAreaSelect={onAreaSelect}
         onHarbourSelect={onHarbourSelect}
         onAirportSelect={onAirportSelect}
+        onFairwaySelect={onFairwaySelect}
+        onPortFacilitySelect={onPortFacilitySelect}
         theme={theme}
       />
       <NightLightsLayer visible={overlays['night-lights']} />

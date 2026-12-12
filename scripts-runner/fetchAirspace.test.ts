@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { airportFeatures, droneZoneFeatures, stationNote } from './fetchAirspace';
 import { parseAnchorages, parseDumpingGrounds, parseFiringRanges } from './fetchSeaAreas';
+import { parseFairways, parseIspsFacilities } from './fetchKystverket';
 
 // Avinor: only the 5 km zones, and no contact details
 const square = { type: 'Polygon', coordinates: [[[10, 60], [10.1, 60], [10.1, 60.1], [10, 60]]] };
@@ -123,5 +124,47 @@ assert.deepEqual(
   ]
 );
 assert.deepEqual(anchorages[0].geometry.coordinates[0][0], [5, 60]);
+
+// Kystverket's fairways (WFS, MapServer GML 3.1.1): lines, in "lat lon"
+const fairways = parseFairways(`<gml:featureMember><ms:layer_552 gml:id="layer_552.1">
+<gml:boundedBy><gml:Envelope srsName="EPSG:4326"><gml:lowerCorner>63.27 8.15</gml:lowerCorner><gml:upperCorner>63.42 8.71</gml:upperCorner></gml:Envelope></gml:boundedBy>
+<ms:msGeometry><gml:LineString srsName="EPSG:4326"><gml:posList srsDimension="2">63.274369 8.158609 63.274369 8.158609 63.280255 8.233983 </gml:posList></gml:LineString></ms:msGeometry>
+<ms:navn>Torsetsundet - Dromnessundet</ms:navn><ms:farledtype>Biled</ms:farledtype><ms:farlednummer>2495</ms:farlednummer>
+</ms:layer_552></gml:featureMember>
+<gml:featureMember><ms:layer_552 gml:id="layer_552.2"><ms:msGeometry><gml:LineString srsName="EPSG:4326"><gml:posList srsDimension="2">60 5 60.1 5.1</gml:posList></gml:LineString></ms:msGeometry>
+<ms:navn>Fedje - Mongstad</ms:navn><ms:farledtype>Hovedled</ms:farledtype><ms:farlednummer></ms:farlednummer></ms:layer_552></gml:featureMember>
+<gml:featureMember><ms:layer_552 gml:id="layer_552.3"><ms:navn>Ingen geometri</ms:navn></ms:layer_552></gml:featureMember>`);
+assert.deepEqual(
+  fairways.map((f) => f.properties),
+  [
+    { name: 'Torsetsundet - Dromnessundet', kind: 'biled', number: 2495 },
+    { name: 'Fedje - Mongstad', kind: 'hovedled', number: null },
+  ]
+);
+// The repeated point is dropped
+assert.deepEqual(fairways[0].geometry, { type: 'LineString', coordinates: [[8.15861, 63.27437], [8.23398, 63.28026]] });
+
+// ISPS port facilities: no companies and no contact details, and the register's words tidied
+const isps = parseIspsFacilities(`<gml:featureMember><ms:layer_420 gml:id="layer_420.2">
+<ms:msGeometry><gml:Point srsName="EPSG:4326"><gml:pos>60.411902 5.012398</gml:pos></gml:Point></ms:msGeometry>
+<ms:portfacilityno>NOAGO-0001</ms:portfacilityno><ms:locationnamenor>Cruise &amp; Waiting terminal</ms:locationnamenor><ms:harbour>Ågotnes</ms:harbour>
+<ms:ownertypenor>Privat</ms:ownertypenor><ms:pfsaapprovalperiodvalidto>13.02.2028</ms:pfsaapprovalperiodvalidto>
+<ms:ownercompanyname>KS Coast Center Base</ms:ownercompanyname><ms:operatorcompanyname>CCB AS</ms:operatorcompanyname>
+<ms:portfacilitystatusnor>Godkjent</ms:portfacilitystatusnor><ms:functionsnor>Gass, Kjemikalie, Offshore forskyning, Annet offshore, Gass</ms:functionsnor>
+<ms:hascruisefunction>Nei</ms:hascruisefunction><ms:councilname>Øygarden</ms:councilname><ms:countyname>Vestland</ms:countyname>
+</ms:layer_420></gml:featureMember>
+<gml:featureMember><ms:layer_420 gml:id="layer_420.3"><ms:locationnamenor>Uten posisjon</ms:locationnamenor></ms:layer_420></gml:featureMember>`);
+assert.equal(isps.length, 1);
+assert.deepEqual(isps[0].geometry.coordinates, [5.0124, 60.4119]);
+assert.deepEqual(isps[0].properties, {
+  id: 'NOAGO-0001',
+  name: 'Cruise & Waiting terminal',
+  port: 'Ågotnes',
+  functions: 'gass, kjemikalier, offshore forsyning, annen offshore',
+  owner: 'privat',
+  status: 'Godkjent',
+  municipality: 'Øygarden',
+  county: 'Vestland',
+});
 
 console.log('fetchAirspace tests passed');

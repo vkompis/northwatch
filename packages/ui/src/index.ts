@@ -21,7 +21,7 @@ export {
   RESEARCH_COLOR,
 } from './utils/vesselCategory';
 export type { VesselCategory, FlagCountry } from './utils/vesselCategory';
-export { default as OverlayLayers, overlayLineSymbol } from './components/OverlayLayers';
+export { default as OverlayLayers, overlayLineSymbol, FAIRWAY_MINZOOM } from './components/OverlayLayers';
 export {
   GFW_SYMBOLS,
   PETROLEUM_SYMBOL,
@@ -49,6 +49,8 @@ export type {
   RestrictedAreaProps,
   EmergencyHarbourProps,
   AirportProps,
+  FairwayProps,
+  PortFacilityProps,
 } from './components/OverlayLayers';
 export { default as GfwLayers } from './components/GfwLayers';
 export {

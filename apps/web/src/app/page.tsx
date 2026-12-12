@@ -15,6 +15,8 @@ import type {
   RestrictedAreaProps,
   EmergencyHarbourProps,
   AirportProps,
+  FairwayProps,
+  PortFacilityProps,
   NavWarningProps,
   AreaAlertRule,
   VesselFilterFlags,
@@ -71,6 +73,7 @@ import {
   TRACK_SYMBOL,
   BATHYMETRY_LINE,
   overlayLineSymbol,
+  FAIRWAY_MINZOOM,
   type MilitaryAircraftData,
   nightLightsDay,
   VESSEL_DENSITY_YEAR,
@@ -159,6 +162,8 @@ const DEFAULT_OVERLAYS: OverlayVisibility = {
   ports: false,
   nodhavner: false,
   anchorages: false,
+  fairways: false,
+  isps: false,
   airports: false,
   'exercise-areas': false,
   'dumping-grounds': false,
@@ -210,6 +215,8 @@ type DetailSelection =
   | { kind: 'area'; area: RestrictedAreaProps }
   | { kind: 'harbour'; harbour: EmergencyHarbourProps }
   | { kind: 'airport'; airport: AirportProps }
+  | { kind: 'fairway'; fairway: FairwayProps }
+  | { kind: 'portfacility'; facility: PortFacilityProps }
   | { kind: 'navwarning'; warning: NavWarningProps }
   | { kind: 'ruport'; port: RussianPort };
 
@@ -577,6 +584,16 @@ export default function HomePage() {
   };
   const openAirport = (airport: AirportProps) => {
     setSelection({ kind: 'airport', airport });
+    setDetailDrawerOpen(true);
+    setAlertsExpanded(false);
+  };
+  const openFairway = (fairway: FairwayProps) => {
+    setSelection({ kind: 'fairway', fairway });
+    setDetailDrawerOpen(true);
+    setAlertsExpanded(false);
+  };
+  const openPortFacility = (facility: PortFacilityProps) => {
+    setSelection({ kind: 'portfacility', facility });
     setDetailDrawerOpen(true);
     setAlertsExpanded(false);
   };
@@ -1262,6 +1279,8 @@ export default function HomePage() {
         overlays.ports,
         overlays.nodhavner,
         overlays.anchorages,
+        overlays.fairways,
+        overlays.isps,
         overlays['russian-ports'],
         overlays['russian-airfields'],
         overlays['chart-cables'],
@@ -1347,11 +1366,35 @@ export default function HomePage() {
               onChange={(on) => setOverlay('nodhavner', on)}
             />
             <LayerRow
+              label="ISPS-havneanlegg"
+              sub="Kystverket · havneanlegg for skip i utenriksfart"
+              marker={
+                <DotMarker
+                  symbol={{
+                    color: overlayLineSymbol('isps', theme).color,
+                    opacity: 0.85,
+                    stroke: '#ffffff',
+                    strokeWidth: 1.5,
+                    strokeOpacity: 0.8,
+                  }}
+                />
+              }
+              checked={overlays.isps}
+              onChange={(on) => setOverlay('isps', on)}
+            />
+            <LayerRow
               label="Ankringsområder"
               sub="Kystverket · også opplag for skip og rigger"
               marker={<AreaMarker color={overlayLineSymbol('anchorages', theme).color} />}
               checked={overlays.anchorages}
               onChange={(on) => setOverlay('anchorages', on)}
+            />
+            <LayerRow
+              label="Hovedled og biled"
+              sub={`Kystverket · farledene langs kysten, fra zoom ${FAIRWAY_MINZOOM}`}
+              marker={<LineMarker symbol={overlayLineSymbol('fairways', theme)} />}
+              checked={overlays.fairways}
+              onChange={(on) => setOverlay('fairways', on)}
             />
             <LayerRow
               label="Russiske havner"
@@ -1731,6 +1774,8 @@ export default function HomePage() {
           onAreaSelect={drawingAoi ? undefined : openArea}
           onHarbourSelect={drawingAoi ? undefined : openHarbour}
           onAirportSelect={drawingAoi ? undefined : openAirport}
+          onFairwaySelect={drawingAoi ? undefined : openFairway}
+          onPortFacilitySelect={drawingAoi ? undefined : openPortFacility}
           onRussianPortSelect={drawingAoi ? undefined : openRussianPort}
           onNavWarningSelect={drawingAoi ? undefined : openNavWarning}
           onDeselect={closeDetail}
@@ -2608,6 +2653,92 @@ export default function HomePage() {
               </>
             );
           })()}
+          {selection?.kind === 'fairway' && (() => {
+            const f = selection.fairway;
+            const kicker = f.kind === 'hovedled' ? 'Hovedled' : 'Biled';
+            return (
+              <>
+                <div
+                  className="head"
+                  data-kicker={kicker}
+                  style={{ ['--kind' as string]: overlayLineSymbol('fairways', theme).color } as React.CSSProperties}
+                >
+                  {f.name || kicker}
+                  <div className="country" style={{ marginTop: 6 }}>
+                    {f.number != null ? `Farled nr. ${f.number} · Kystverket` : 'Kystverket'}
+                  </div>
+                </div>
+                <div className="body">
+                  <p className="panel-note" style={{ marginTop: 0 }}>
+                    {f.kind === 'hovedled'
+                      ? 'Hovedleden er stamnettet for skipstrafikken langs kysten, og går inn til de største havnene.'
+                      : 'En biled knytter mindre havner og steder langs kysten til hovedleden.'}{' '}
+                    Begge er fastsatt i farledsforskriften. Streken viser hvor leden går; selve
+                    farledsarealet er bredere.
+                  </p>
+                  <div className="row muted">Kilde: Kystverket</div>
+                </div>
+              </>
+            );
+          })()}
+          {selection?.kind === 'portfacility' && (() => {
+            const p = selection.facility;
+            const place = [p.port, p.municipality && p.municipality !== p.port ? p.municipality : null]
+              .filter(Boolean)
+              .join(', ');
+            const functions = p.functions ? p.functions.charAt(0).toUpperCase() + p.functions.slice(1) : null;
+            return (
+              <>
+                <div
+                  className="head"
+                  data-kicker="ISPS-havneanlegg"
+                  style={{ ['--kind' as string]: overlayLineSymbol('isps', theme).color } as React.CSSProperties}
+                >
+                  {p.name}
+                  <div className="country" style={{ marginTop: 6 }}>
+                    {place || p.county || 'Kystverket'}
+                  </div>
+                </div>
+                <div className="body">
+                  <p className="panel-note" style={{ marginTop: 0 }}>
+                    Et havneanlegg som tar imot skip i utenriksfart, og derfor må følge ISPS-koden for
+                    sikring mot terror og andre ytre trusler. Kystverket fører tilsyn.
+                  </p>
+                  {p.port && (
+                    <div className="row">
+                      <span className="k">Havn:</span>
+                      <span className="v">{p.port}</span>
+                    </div>
+                  )}
+                  {functions && (
+                    <div className="row">
+                      <span className="k">Brukes til:</span>
+                      <span className="v">{functions}</span>
+                    </div>
+                  )}
+                  {p.owner && (
+                    <div className="row">
+                      <span className="k">Eier:</span>
+                      <span className="v">{p.owner === 'offentlig' ? 'Offentlig' : 'Privat'}</span>
+                    </div>
+                  )}
+                  {p.status && p.status !== 'Godkjent' && (
+                    <div className="row">
+                      <span className="k">Status:</span>
+                      <span className="v">{p.status}</span>
+                    </div>
+                  )}
+                  {p.id && (
+                    <div className="row">
+                      <span className="k">IMO-anleggsnr.:</span>
+                      <span className="v">{p.id}</span>
+                    </div>
+                  )}
+                  <div className="row muted">Kilde: Kystverket</div>
+                </div>
+              </>
+            );
+          })()}
           {selection?.kind === 'navwarning' && (() => {
             const w = selection.warning;
             return (
@@ -2803,6 +2934,8 @@ export default function HomePage() {
               overlays['gps-interference'] ||
               overlays.nodhavner ||
               overlays.anchorages ||
+              overlays.fairways ||
+              overlays.isps ||
               overlays['cables-telegeography'] ||
               overlays.cables ||
               overlays.pipelines ||
@@ -2895,6 +3028,32 @@ export default function HomePage() {
                     <div className="item">
                       <AreaMarker color={overlayLineSymbol('anchorages', theme).color} />
                       Ankringsområde
+                    </div>
+                  )}
+                  {overlays.fairways && (
+                    <>
+                      <div className="item">
+                        <LineMarker symbol={overlayLineSymbol('fairways', theme)} />
+                        Hovedled
+                      </div>
+                      <div className="item">
+                        <LineMarker symbol={overlayLineSymbol('fairways-secondary', theme)} />
+                        Biled
+                      </div>
+                    </>
+                  )}
+                  {overlays.isps && (
+                    <div className="item">
+                      <DotMarker
+                        symbol={{
+                          color: overlayLineSymbol('isps', theme).color,
+                          opacity: 0.85,
+                          stroke: '#ffffff',
+                          strokeWidth: 1.5,
+                          strokeOpacity: 0.8,
+                        }}
+                      />
+                      ISPS-havneanlegg
                     </div>
                   )}
                   {overlays['cables-telegeography'] && (

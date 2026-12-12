@@ -119,7 +119,9 @@ export default function HowToUse() {
         går; Sjøkabler fra Nkom viser de norske traseene mer nøyaktig. Her er også
         Kystverkets nødhavner, der et skip i nød kan tas inn, og ankringsområdene, der skip ankrer
         og skip og rigger ligger i opplag; lagene fra sjøkartet dukker opp når
-        du zoomer inn. Russiske havner er farget etter type: grønn for
+        du zoomer inn. Kystverkets hovedled og biled, farledene langs kysten, vises også først når
+        du zoomer inn, og ISPS-havneanleggene er havnene som tar imot skip i utenriksfart og må
+        sikres etter ISPS-koden. Russiske havner er farget etter type: grønn for
         marinebase eller verft, oransje for olje- og gassterminal og grå for handelshavn.
         Russiske militærflyplasser er blå og hærbaser som bygges ut nær Finland og Norge rosa, med
         lenker til de siste satellittbildene.{' '}
