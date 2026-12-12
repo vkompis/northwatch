@@ -9,6 +9,8 @@ import {
   packErddap,
   rampColor,
   sample,
+  sampleWeighted,
+  coastFade,
   trackWeatherGrid,
   WIND_RAMP,
   waveVectors,
@@ -26,6 +28,12 @@ assert.equal(sample(g, values, 1, 61), 4);
 assert.equal(sample(g, values, 1.5, 60), 2);
 assert.equal(sample(g, values, 2, 60), null);
 assert.equal(sample(g, values, -0.1, 60), null);
+// The weight falls towards the missing (land) corner, and the colour fades with it
+assert.deepEqual(sampleWeighted(g, values, 1, 60), { value: 2, weight: 1 });
+assert.equal(sampleWeighted(g, values, 1.5, 60)?.weight, 0.5);
+assert.equal(coastFade(1), 1);
+assert.equal(coastFade(0.2), 0);
+assert.ok(coastFade(0.5) > 0.2 && coastFade(0.5) < 0.6);
 assert.equal(sample(g, values, 1, 61.5), null);
 
 assert.deepEqual(rampColor(WIND_RAMP, -3), WIND_RAMP[0][1]);

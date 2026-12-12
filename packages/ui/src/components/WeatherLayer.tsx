@@ -12,6 +12,8 @@ import {
   loadWeatherAt,
   nearestWeatherTime,
   sample,
+  sampleWeighted,
+  coastFade,
   WAVE_RAMP,
   waveVectors,
   WIND_RAMP,
@@ -36,7 +38,24 @@ const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) /
 const latOfMercY = (y: number) => (360 / Math.PI) * Math.atan(Math.exp(y)) - 90;
 const comma = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
 
-type Field = (lon: number, lat: number) => [number, number] | null;
+/** East and north parts of the motion at a point (for waves also the height, m), or null */
+type Field = (lon: number, lat: number) => [number, number, number?] | null;
+
+/*
+ * Two kinds of particles. Wind: short streaks with a fading tail, moving with the wind, so
+ * strong wind gives fast, long and bright streaks and calm gives faint, almost still ones.
+ * Waves: small curved crests across the way the waves go, drifting slowly (faster with a
+ * longer period), a little longer in high seas, fading in and out without a tail.
+ */
+const WIND = { pxPerMs: 0.075, fade: 0.94, life: [50, 110], perPx: 220, max: 5000 } as const;
+const WAVES = { pxPerS: 0.013, life: [90, 220], perPx: 650, max: 2600 } as const;
+/** Streak brightness by wind speed, m/s */
+const WIND_BANDS: [number, string][] = [
+  [4, 'rgba(255,255,255,0.32)'],
+  [9, 'rgba(255,255,255,0.58)'],
+  [Infinity, 'rgba(255,255,255,0.88)'],
+];
+const CREST_ALPHA = ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0.5)', 'rgba(255,255,255,0.8)'];
 
 export type WeatherReadout = { text: string } | null;
 /** A moment on the ship timeline: where the ship was then, and the grid around its track */
@@ -98,7 +117,7 @@ export default function WeatherLayer({
     let waveVec: { x: (number | null)[]; y: (number | null)[] } | null = null;
     let shownKey = '';
     let field: Field | null = null;
-    let speedScale = 0.12;
+    let mode: 'wind' | 'waves' = 'wind';
 
     // Particles on a canvas over the map
     const canvas = document.createElement('canvas');
@@ -112,7 +131,7 @@ export default function WeatherLayer({
     let xs = new Float32Array(0);
     let ys = new Float32Array(0);
     let ages = new Uint16Array(0);
-    const MAX_AGE = 90;
+    let lives = new Uint16Array(0);
     let frame = 0;
     let moving = false;
     // Screen → lon/lat for an unrotated map, cheaper than unproject for thousands of points a frame
@@ -127,10 +146,12 @@ export default function WeatherLayer({
       canvas.height = Math.round(H * dpr);
       canvas.style.width = `${W}px`;
       canvas.style.height = `${H}px`;
-      const n = Math.min(4500, Math.round((W * H) / 260));
+      const kind = mode === 'wind' ? WIND : WAVES;
+      const n = Math.min(kind.max, Math.round((W * H) / kind.perPx));
       xs = new Float32Array(n);
       ys = new Float32Array(n);
       ages = new Uint16Array(n);
+      lives = new Uint16Array(n);
       for (let i = 0; i < n; i++) spawn(i, true);
       const b = map.getBounds();
       view = {
@@ -142,9 +163,11 @@ export default function WeatherLayer({
       };
     };
     const spawn = (i: number, anyAge = false) => {
+      const [lo, hi] = (mode === 'wind' ? WIND : WAVES).life;
       xs[i] = Math.random() * W;
       ys[i] = Math.random() * H;
-      ages[i] = anyAge ? Math.floor(Math.random() * MAX_AGE) : 0;
+      lives[i] = lo + Math.floor(Math.random() * (hi - lo));
+      ages[i] = anyAge ? Math.floor(Math.random() * lives[i]) : 0;
     };
     const lonLat = (x: number, y: number): [number, number] => {
       let lon: number;
@@ -161,40 +184,85 @@ export default function WeatherLayer({
       return [lon, lat];
     };
 
-    const tick = () => {
-      frame = 0;
-      if (cancelled || !field || moving) return;
+    const windFrame = (f: Field) => {
       ctx.globalCompositeOperation = 'destination-in';
-      ctx.fillStyle = 'rgba(0,0,0,0.92)';
+      ctx.fillStyle = `rgba(0,0,0,${WIND.fade})`;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.globalCompositeOperation = 'source-over';
-      ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-      ctx.lineWidth = 1.1 * dpr;
-      ctx.beginPath();
-      const k = speedScale;
+      ctx.lineWidth = 1.2 * dpr;
+      ctx.lineCap = 'round';
+      const paths = WIND_BANDS.map(() => new Path2D());
       for (let i = 0; i < xs.length; i++) {
-        if (ages[i]++ > MAX_AGE) {
+        if (ages[i]++ > lives[i]) {
           spawn(i);
           continue;
         }
         const [lon, lat] = lonLat(xs[i], ys[i]);
-        const v = field(lon, lat);
+        const v = f(lon, lat);
         if (!v) {
           spawn(i);
           continue;
         }
-        const nx = xs[i] + v[0] * k;
-        const ny = ys[i] - v[1] * k;
+        const nx = xs[i] + v[0] * WIND.pxPerMs;
+        const ny = ys[i] - v[1] * WIND.pxPerMs;
         if (nx < 0 || ny < 0 || nx > W || ny > H) {
           spawn(i);
           continue;
         }
-        ctx.moveTo(xs[i] * dpr, ys[i] * dpr);
-        ctx.lineTo(nx * dpr, ny * dpr);
+        const speed = Math.hypot(v[0], v[1]);
+        const band = WIND_BANDS.findIndex(([max]) => speed < max);
+        paths[band].moveTo(xs[i] * dpr, ys[i] * dpr);
+        paths[band].lineTo(nx * dpr, ny * dpr);
         xs[i] = nx;
         ys[i] = ny;
       }
-      ctx.stroke();
+      paths.forEach((p, b) => {
+        ctx.strokeStyle = WIND_BANDS[b][1];
+        ctx.stroke(p);
+      });
+    };
+
+    const waveFrame = (f: Field) => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.lineWidth = 1.3 * dpr;
+      ctx.lineCap = 'round';
+      const paths = CREST_ALPHA.map(() => new Path2D());
+      for (let i = 0; i < xs.length; i++) {
+        if (ages[i]++ > lives[i]) {
+          spawn(i);
+          continue;
+        }
+        const [lon, lat] = lonLat(xs[i], ys[i]);
+        const v = f(lon, lat);
+        const period = v ? Math.hypot(v[0], v[1]) : 0;
+        if (!v || period < 0.5) {
+          spawn(i);
+          continue;
+        }
+        // Screen direction the waves go, and the crest across it
+        const dx = v[0] / period;
+        const dy = -v[1] / period;
+        xs[i] += dx * period * WAVES.pxPerS;
+        ys[i] += dy * period * WAVES.pxPerS;
+        const half = (3 + Math.min(v[2] ?? 1, 10) * 0.45) * dpr;
+        const cx = xs[i] * dpr;
+        const cy = ys[i] * dpr;
+        const fade = Math.sin((Math.PI * ages[i]) / lives[i]);
+        const p = paths[fade < 0.35 ? 0 : fade < 0.7 ? 1 : 2];
+        p.moveTo(cx + dy * half, cy - dx * half);
+        p.quadraticCurveTo(cx + dx * half * 0.55, cy + dy * half * 0.55, cx - dy * half, cy + dx * half);
+      }
+      paths.forEach((p, b) => {
+        ctx.strokeStyle = CREST_ALPHA[b];
+        ctx.stroke(p);
+      });
+    };
+
+    const tick = () => {
+      frame = 0;
+      if (cancelled || !field || moving) return;
+      if (mode === 'wind') windFrame(field);
+      else waveFrame(field);
       frame = requestAnimationFrame(tick);
     };
     const start = () => {
@@ -336,7 +404,15 @@ export default function WeatherLayer({
       if (key !== shownKey) {
         const width = Math.min(1024, Math.max(256, g.nx * 8));
         const img = colourWaves
-          ? fieldImage(g, (lon, lat) => sample(g, d.hs, lon, lat), WAVE_RAMP, width)
+          ? fieldImage(
+              g,
+              (lon, lat) => {
+                const r = sampleWeighted(g, d.hs, lon, lat);
+                return r ? [r.value, coastFade(r.weight)] : null;
+              },
+              WAVE_RAMP,
+              width
+            )
           : fieldImage(g, (lon, lat) => {
               const u = sample(g, d.u, lon, lat);
               const v = sample(g, d.v, lon, lat);
@@ -366,8 +442,12 @@ export default function WeatherLayer({
       // Particles: with the wind when it is on, else with the waves
       const [w, s, e, n] = gridBounds(g);
       const inside = (lon: number, lat: number) => lon >= w && lon <= e && lat >= s && lat <= n;
+      const nextMode = now.wind ? 'wind' : 'waves';
+      if (nextMode !== mode) {
+        mode = nextMode;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
       if (now.wind) {
-        speedScale = 0.11;
         field = (lon, lat) => {
           if (!inside(lon, lat)) return null;
           const u = sample(g, d.u, lon, lat);
@@ -376,12 +456,11 @@ export default function WeatherLayer({
         };
       } else {
         const vec = waveVec!;
-        speedScale = 0.09;
         field = (lon, lat) => {
           if (!inside(lon, lat)) return null;
           const x = sample(g, vec.x, lon, lat);
           const y = sample(g, vec.y, lon, lat);
-          return x == null || y == null ? null : [x, y];
+          return x == null || y == null ? null : [x, y, sample(g, d.hs, lon, lat) ?? 1];
         };
       }
       canvas.style.display = 'block';

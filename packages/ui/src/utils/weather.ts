@@ -70,6 +70,20 @@ export function gridBounds(g: WeatherGridSpec): [number, number, number, number]
  * four corners are missing. Next to land, the corners that have a value share the weight.
  */
 export function sample(g: WeatherGridSpec, values: ArrayLike<number | null>, lon: number, lat: number): number | null {
+  return sampleWeighted(g, values, lon, lat)?.value ?? null;
+}
+
+/**
+ * As sample(), with how much of the bilinear weight had a value (1 at sea, falling towards 0
+ * where the corners are land), so the colour can fade out along the coast instead of stopping
+ * in 0.5° steps.
+ */
+export function sampleWeighted(
+  g: WeatherGridSpec,
+  values: ArrayLike<number | null>,
+  lon: number,
+  lat: number
+): { value: number; weight: number } | null {
   const fx = (lon - g.lon0) / g.step;
   const fy = (lat - g.lat0) / g.step;
   if (fx < 0 || fy < 0 || fx > g.nx - 1 || fy > g.ny - 1) return null;
@@ -91,7 +105,7 @@ export function sample(g: WeatherGridSpec, values: ArrayLike<number | null>, lon
     sum += v * w;
     weight += w;
   }
-  return weight > 1e-6 ? sum / weight / 10 : null;
+  return weight > 1e-6 ? { value: sum / weight / 10, weight } : null;
 }
 
 /** Waves as a vector field: towards where they go, length the peak period (s) */
@@ -123,7 +137,8 @@ const latOfMercY = (y: number) => (360 / Math.PI) * Math.atan(Math.exp(y)) - 90;
  */
 export function fieldImage(
   g: WeatherGridSpec,
-  value: (lon: number, lat: number) => number | null,
+  /** The value at a point, or [value, opacity 0–1] */
+  value: (lon: number, lat: number) => number | [number, number] | null,
   ramp: [number, [number, number, number]][],
   width = 1024
 ): { width: number; height: number; data: Uint8ClampedArray<ArrayBuffer>; coordinates: [number, number][] } {
@@ -137,8 +152,10 @@ export function fieldImage(
     const lat = latOfMercY(yN - ((py + 0.5) / height) * (yN - yS));
     for (let px = 0; px < width; px++) {
       const lon = w + ((px + 0.5) / width) * (e - w);
-      const v = value(lon, lat);
-      if (v == null) continue;
+      const got = value(lon, lat);
+      if (got == null) continue;
+      const [v, alpha] = typeof got === 'number' ? [got, 1] : got;
+      if (alpha <= 0) continue;
       const [r, gg, b] = rampColor(ramp, v);
       const o = (py * width + px) * 4;
       data[o] = r;
@@ -146,7 +163,7 @@ export function fieldImage(
       data[o + 2] = b;
       // Fade out towards the edges, so the field has no hard border on the map
       const edge = Math.min(px + 0.5, width - px - 0.5, py + 0.5, height - py - 0.5) / fadePx;
-      data[o + 3] = edge >= 1 ? 255 : Math.round(255 * edge);
+      data[o + 3] = Math.round(255 * alpha * Math.min(1, edge));
     }
   }
   return {
@@ -160,6 +177,12 @@ export function fieldImage(
       [w, s],
     ],
   };
+}
+
+/** Opacity along the coast from sampleWeighted's weight: none below a quarter, full from 0.8 */
+export function coastFade(weight: number): number {
+  const t = Math.min(1, Math.max(0, (weight - 0.25) / 0.55));
+  return t * t * (3 - 2 * t);
 }
 
 const COMPASS = ['nord', 'nordøst', 'øst', 'sørøst', 'sør', 'sørvest', 'vest', 'nordvest'];
