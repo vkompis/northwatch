@@ -27,13 +27,6 @@ hvert lag.
   flyplasser med Avinors droneforbud, navigasjonsvarsler fra Kystverket og GPS-forstyrrelser fra
   GPSJam.
 
-## Hva det koster
-
-Ingenting. Alle kildene er gratis, og siden ligger på GitHub Pages, som er gratis for åpne repoer.
-AISStream, BarentsWatch, Global Fishing Watch og Copernicus Marine krever en gratis konto eller
-nøkkel. Flere av kildene, som Global Fishing Watch, OpenSanctions og TeleGeography, tillater bare
-ikke-kommersiell bruk, og det er det dette er.
-
 ## Oppbygning
 
 - `apps/web`: kartet (Next.js og MapLibre)
