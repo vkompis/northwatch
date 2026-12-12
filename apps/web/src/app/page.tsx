@@ -1280,7 +1280,7 @@ export default function HomePage() {
             />
             <LayerRow
               label="Navngitte kabler"
-              sub="TeleGeography"
+              sub="TeleGeography · forenklet trasé"
               marker={<LineMarker symbol={overlayLineSymbol('cables-telegeography', theme)} />}
               checked={overlays['cables-telegeography']}
               onChange={(on) => setOverlay('cables-telegeography', on)}
@@ -2097,9 +2097,16 @@ export default function HomePage() {
                     </div>
                   )}
                   {c.kind === 'telegeography' && (
-                    <div className="row muted">
-                      © TeleGeography Submarine Cable Map (CC BY-NC-SA)
-                    </div>
+                    <>
+                      <p className="panel-note">
+                        Traseen er forenklet og viser ikke nøyaktig hvor kabelen ligger; den kan være
+                        flere kilometer unna. I norske farvann viser Sjøkabler (Nkom) traseene mer
+                        nøyaktig.
+                      </p>
+                      <div className="row muted">
+                        © TeleGeography Submarine Cable Map (CC BY-NC-SA)
+                      </div>
+                    </>
                   )}
                 </div>
               </>
@@ -2865,7 +2872,7 @@ export default function HomePage() {
                   {overlays['cables-telegeography'] && (
                     <div className="item">
                       <LineMarker symbol={overlayLineSymbol('cables-telegeography', theme)} />
-                      Navngitte kabler
+                      Navngitte kabler (forenklet)
                     </div>
                   )}
                   {overlays.cables && (

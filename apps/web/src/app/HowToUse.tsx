@@ -113,7 +113,9 @@ export default function HowToUse() {
         til høyre. Har du valgt et skip og bruker
         tidslinjen, viser kartet været rundt sporet slik det var på det tidspunktet, og boksen viser
         vind og bølger der skipet var.{' '}
-        <b>Infrastruktur</b> har tele- og strømkabler, rørledninger, plattformer og havner, og
+        <b>Infrastruktur</b> har tele- og strømkabler, rørledninger, plattformer og havner. De
+        navngitte kablene fra TeleGeography er tegnet forenklet og ligger ikke der kabelen faktisk
+        går; Sjøkabler fra Nkom viser de norske traseene mer nøyaktig. Her er også
         Kystverkets nødhavner, der et skip i nød kan tas inn, og ankringsområdene, der skip ankrer
         og skip og rigger ligger i opplag; lagene fra sjøkartet dukker opp når
         du zoomer inn. Russiske havner er farget etter type: grønn for
