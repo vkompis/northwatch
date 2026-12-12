@@ -70,6 +70,9 @@ import {
   type MilitaryAircraftData,
   nightLightsDay,
   VESSEL_DENSITY_YEAR,
+  SEISMIC_SYMBOLS,
+  RADIATION_SYMBOLS,
+  SEISMIC_DAYS,
 } from '@svalmap/ui';
 import VesselFilterPanel from './VesselFilterPanel';
 import MapMenu, { MENU_ICONS, type MapMenuId, type MapMenuItem } from './MapMenu';
@@ -146,6 +149,8 @@ const DEFAULT_OVERLAYS: OverlayVisibility = {
   'night-lights': false,
   'vessel-density': false,
   'vessel-density-military': false,
+  seismic: false,
+  radiation: false,
   navwarnings: false,
   'navwarnings-30d': false,
 };
@@ -237,6 +242,8 @@ export default function HomePage() {
   const [scrub, setScrub] = useState<VesselScrub | null>(null);
   const [navData, setNavData] = useState<{ onMap: number; notices: NavWarningProps[] } | null>(null);
   const [aircraftData, setAircraftData] = useState<MilitaryAircraftData | null>(null);
+  const [seismicCount, setSeismicCount] = useState<number | null>(null);
+  const [radiationCount, setRadiationCount] = useState<number | null>(null);
   const [watchlist, setWatchlist] = useState<WatchlistState>({ entries: [], notes: {} });
   const [liveVessels, setLiveVessels] = useState<VesselFeatureProps[]>([]);
   const [showIncidents, setShowIncidents] = useState(false);
@@ -1191,7 +1198,7 @@ export default function HomePage() {
       id: 'sky',
       label: 'Luft og satellitt',
       icon: MENU_ICONS.sky,
-      badge: activeCount([overlays['military-aircraft'], overlays['night-lights']]),
+      badge: activeCount([overlays['military-aircraft'], overlays['night-lights'], overlays.seismic, overlays.radiation]),
       title: 'Fly, satellitt og målinger',
       content: (
         <>
@@ -1213,6 +1220,23 @@ export default function HomePage() {
             marker={<NightLightsMarker />}
             checked={overlays['night-lights']}
             onChange={(on) => setOverlay('night-lights', on)}
+          />
+          <div className="panel-kicker">Målinger</div>
+          <LayerRow
+            label="Jordskjelv og eksplosjoner"
+            sub={`EMSC · siste ${SEISMIC_DAYS} dager, Nordatlanteren og Polhavet`}
+            marker={<DotMarker symbol={SEISMIC_SYMBOLS.earthquake} />}
+            count={overlays.seismic ? seismicCount : null}
+            checked={overlays.seismic}
+            onChange={(on) => setOverlay('seismic', on)}
+          />
+          <LayerRow
+            label="Strålingsmålinger"
+            sub="STUK · Finland, også nær Kola, hvert 10. minutt"
+            marker={<DotMarker symbol={RADIATION_SYMBOLS.normal} />}
+            count={overlays.radiation ? radiationCount : null}
+            checked={overlays.radiation}
+            onChange={(on) => setOverlay('radiation', on)}
           />
         </>
       ),
@@ -1461,6 +1485,8 @@ export default function HomePage() {
           onTrack={setTrack}
           onNavWarningsData={setNavData}
           onMilitaryAircraftData={setAircraftData}
+          onSeismicCount={setSeismicCount}
+          onRadiationCount={setRadiationCount}
           scrub={mapScrub}
           warningPadding={warningPadding}
           theme={theme}
@@ -2182,6 +2208,8 @@ export default function HomePage() {
               overlays['night-lights'] ||
               overlays['vessel-density'] ||
               overlays['vessel-density-military'] ||
+              overlays.seismic ||
+              overlays.radiation ||
               selection?.kind === 'vessel') && (
               <>
                 <div className="legend-section">Kartlag</div>
@@ -2276,6 +2304,30 @@ export default function HomePage() {
                       <DensityMarker />
                       Normal trafikk, lite til mye
                     </div>
+                  )}
+                  {overlays.seismic && (
+                    <>
+                      <div className="item">
+                        <DotMarker symbol={SEISMIC_SYMBOLS.earthquake} />
+                        Jordskjelv
+                      </div>
+                      <div className="item">
+                        <DotMarker symbol={SEISMIC_SYMBOLS.explosion} />
+                        Eksplosjon
+                      </div>
+                    </>
+                  )}
+                  {overlays.radiation && (
+                    <>
+                      <div className="item">
+                        <DotMarker symbol={RADIATION_SYMBOLS.normal} />
+                        Stråling normal
+                      </div>
+                      <div className="item">
+                        <DotMarker symbol={RADIATION_SYMBOLS.raised} />
+                        Stråling forhøyet
+                      </div>
+                    </>
                   )}
                   {selection?.kind === 'vessel' && (
                     <div className="item">

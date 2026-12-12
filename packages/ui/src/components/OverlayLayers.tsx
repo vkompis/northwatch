@@ -61,6 +61,10 @@ export type OverlayVisibility = {
   /** EMODnet's yearly ship traffic density, all ships / military and law enforcement (VesselDensityLayer) */
   'vessel-density': boolean;
   'vessel-density-military': boolean;
+  /** EMSC earthquakes and explosions, last 30 days, North Atlantic and Arctic (SeismicLayer) */
+  seismic: boolean;
+  /** STUK's gamma dose rate stations in Finland (RadiationLayer) */
+  radiation: boolean;
   /** All currently in-force Kystverket warnings */
   navwarnings: boolean;
   /** In-force warnings issued within the last 30 days */

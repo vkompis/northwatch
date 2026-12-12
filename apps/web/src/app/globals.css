@@ -2794,3 +2794,31 @@ body:has(.maplibregl-compact-show) .zoom-readout {
 .air-hover .air-link:hover {
   text-decoration: underline;
 }
+
+/* Earthquake and radiation cards: the ship card with the layer's dot as marker */
+.feed-hover .feed-swatch {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.feed-hover .feed-note {
+  margin-top: 6px;
+  color: #94a3b8;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.feed-pinned .svalmap-ship-hover {
+  pointer-events: auto;
+}
+.feed-pinned .maplibregl-popup-close-button {
+  color: #cbd5e1;
+  font-size: 16px;
+  right: 4px;
+  top: 2px;
+}
+.feed-hover .air-link {
+  display: block;
+  margin-top: 6px;
+  color: #7dd3fc;
+  font-weight: 600;
+  text-decoration: none;
+}
