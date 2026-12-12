@@ -5,7 +5,9 @@
  * whether or not anyone has the map open.
  *
  * NVE distribution-grid cables (short fjord crossings, thousands of them) are left out:
- * every ferry and fishing boat in a harbour would trip them.
+ * every ferry and fishing boat in a harbour would trip them. So are TeleGeography's cables:
+ * their routes are generalised and can be kilometres off, far more than the 500 m buffer.
+ * Telecom cables come from Nkom's charted routes only.
  */
 import fs from 'fs';
 import path from 'path';
@@ -69,10 +71,6 @@ function buildGrid(overlaysDir: string): Map<string, Segment[]> {
     {
       file: 'cables-all.geojson',
       infra: (p) => ({ kind: 'telecom cable', name: p.name || p.kabeltype || 'Sjøkabel' }),
-    },
-    {
-      file: 'cables-telegeography-norway.geojson',
-      infra: (p) => ({ kind: 'telecom cable', name: p.name || 'Sjøkabel' }),
     },
     {
       file: 'pipelines.geojson',
