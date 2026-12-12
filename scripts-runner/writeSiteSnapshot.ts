@@ -30,6 +30,10 @@ const ENDPOINTS = [
   '/api/incidents/live',
   '/api/petroleum/moveable',
   '/api/military-aircraft',
+  '/api/weather/0',
+  '/api/weather/12',
+  '/api/weather/24',
+  '/api/weather/48',
 ];
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

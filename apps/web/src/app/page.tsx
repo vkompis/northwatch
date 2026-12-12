@@ -75,6 +75,12 @@ import {
   SEISMIC_DAYS,
   SAT_FAMILY,
   SATELLITE_TRACK_MINUTES,
+  WEATHER_STEPS,
+  WIND_RAMP,
+  WAVE_RAMP,
+  rampCss,
+  type WeatherStep,
+  type WeatherReadout,
 } from '@svalmap/ui';
 import VesselFilterPanel from './VesselFilterPanel';
 import MapMenu, { MENU_ICONS, type MapMenuId, type MapMenuItem } from './MapMenu';
@@ -116,6 +122,7 @@ import LayerRow, {
   LineMarker,
   NightLightsMarker,
   SatelliteMarker,
+  RampMarker,
   PlaneMarker,
   RingMarker,
 } from './LayerRow';
@@ -156,6 +163,8 @@ const DEFAULT_OVERLAYS: OverlayVisibility = {
   seismic: false,
   radiation: false,
   satellites: false,
+  wind: false,
+  waves: false,
   navwarnings: false,
   'navwarnings-30d': false,
 };
@@ -194,6 +203,13 @@ type DetailSelection =
 /** "11. des." for a UTC day such as 2026-12-11 */
 function dayMonth(day: string) {
   return new Date(`${day}T00:00:00Z`).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
+/** "lør. 13. des. 18:00 UTC" for a forecast time */
+function weatherWhen(iso: string) {
+  const d = new Date(iso);
+  const day = d.toLocaleDateString('nb-NO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return `${day} ${d.toISOString().slice(11, 16)} UTC`;
 }
 
 /** Maritime convention: show warning times in UTC. */
@@ -250,6 +266,9 @@ export default function HomePage() {
   const [seismicCount, setSeismicCount] = useState<number | null>(null);
   const [radiationCount, setRadiationCount] = useState<number | null>(null);
   const [satelliteCount, setSatelliteCount] = useState<number | null>(null);
+  const [weatherStep, setWeatherStep] = useState<WeatherStep>(0);
+  const [weatherTime, setWeatherTime] = useState<string | null>(null);
+  const [weatherReadout, setWeatherReadout] = useState<WeatherReadout>(null);
   const [watchlist, setWatchlist] = useState<WatchlistState>({ entries: [], notes: {} });
   const [liveVessels, setLiveVessels] = useState<VesselFeatureProps[]>([]);
   const [showIncidents, setShowIncidents] = useState(false);
@@ -1041,6 +1060,8 @@ export default function HomePage() {
         overlays['eez-norway'],
         overlays['eez-janmayen'],
         overlays['ice-edge'],
+        overlays.wind,
+        overlays.waves,
       ]),
       title: 'Hav og havbunn',
       content: (
@@ -1083,6 +1104,31 @@ export default function HomePage() {
               checked={overlays['ice-edge']}
               onChange={(on) => setOverlay('ice-edge', on)}
             />
+            <div className="panel-kicker">Vær</div>
+            <LayerRow
+              label="Vind"
+              sub="NOAA GFS · farge og strømlinjer"
+              marker={<RampMarker ramp={WIND_RAMP} />}
+              checked={overlays.wind}
+              onChange={(on) => setOverlay('wind', on)}
+            />
+            <LayerRow
+              label="Bølger"
+              sub="NOAA WAVEWATCH III · høyde og retning, til 77,5° N"
+              marker={<RampMarker ramp={WAVE_RAMP} />}
+              checked={overlays.waves}
+              onChange={(on) => setOverlay('waves', on)}
+            />
+            {(overlays.wind || overlays.waves) && (
+              <div className="weather-steps" role="group" aria-label="Tidspunkt for værvarselet">
+                {WEATHER_STEPS.map((s) => (
+                  <button key={s} type="button" aria-pressed={weatherStep === s} onClick={() => setWeatherStep(s)}>
+                    {s === 0 ? 'Nå' : `+${s} t`}
+                  </button>
+                ))}
+                {weatherTime && <span className="weather-valid">Gjelder {weatherWhen(weatherTime)}</span>}
+              </div>
+            )}
             <a
               className="panel-link"
               href={copernicusAreaUrl(mapView)}
@@ -1526,6 +1572,9 @@ export default function HomePage() {
           onSeismicCount={setSeismicCount}
           onRadiationCount={setRadiationCount}
           onSatelliteCount={setSatelliteCount}
+          weatherStep={weatherStep}
+          onWeatherTime={setWeatherTime}
+          onWeatherReadout={setWeatherReadout}
           scrub={mapScrub}
           warningPadding={warningPadding}
           theme={theme}
@@ -2170,6 +2219,12 @@ export default function HomePage() {
         </div>
       </div>
 
+      {weatherReadout && (overlays.wind || overlays.waves) && (
+        <div className="weather-readout" aria-live="off">
+          {weatherReadout.text}
+        </div>
+      )}
+
       <div id="legend" className={legendOpen ? 'open' : 'collapsed'}>
         <button
           type="button"
@@ -2252,6 +2307,8 @@ export default function HomePage() {
               overlays.seismic ||
               overlays.radiation ||
               overlays.satellites ||
+              overlays.wind ||
+              overlays.waves ||
               selection?.kind === 'vessel') && (
               <>
                 <div className="legend-section">Kartlag</div>
@@ -2345,6 +2402,13 @@ export default function HomePage() {
                     <div className="item">
                       <DensityMarker />
                       Normal trafikk, lite til mye
+                    </div>
+                  )}
+                  {(overlays.wind || overlays.waves) && (
+                    <div className="item weather-key">
+                      <span>{overlays.waves ? 'Bølgehøyde' : 'Vind'}</span>
+                      <span className="weather-ramp" style={{ background: rampCss(overlays.waves ? WAVE_RAMP : WIND_RAMP) }} />
+                      <span>{overlays.waves ? '0–12 m' : '0–32 m/s'}</span>
                     </div>
                   )}
                   {overlays.satellites &&

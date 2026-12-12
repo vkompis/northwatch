@@ -2906,3 +2906,62 @@ body:has(.maplibregl-compact-show) .zoom-readout {
   font-size: 11.5px;
   color: var(--sv-muted, #94a3b8);
 }
+
+/* Wind and waves: forecast time buttons, the key's colour bar and the value under the mouse */
+.weather-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0 8px;
+}
+.weather-steps button {
+  padding: 3px 9px;
+  border: 1px solid var(--sv-hair2);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--sv-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.weather-steps button[aria-pressed='true'] {
+  background: var(--sv-accent, #38bdf8);
+  border-color: transparent;
+  color: #0f172a;
+  font-weight: 600;
+}
+.weather-valid {
+  flex-basis: 100%;
+  font-size: 11.5px;
+  color: var(--sv-muted);
+}
+.weather-key {
+  gap: 6px;
+}
+.weather-ramp {
+  display: inline-block;
+  width: 70px;
+  height: 8px;
+  border-radius: 4px;
+}
+.weather-readout {
+  position: fixed;
+  right: 48px;
+  bottom: calc(max(15px, env(safe-area-inset-bottom)) + 30px);
+  z-index: 5;
+  padding: 4px 10px;
+  border: 1px solid var(--sv-hair2);
+  border-radius: 11px;
+  background: rgba(16, 29, 37, 0.9);
+  color: var(--sv-text, #e2e8f0);
+  font-size: 12px;
+  pointer-events: none;
+}
+.has-timeline .weather-readout {
+  bottom: calc(146px + 45px + env(safe-area-inset-bottom));
+}
+@media (min-width: 720px) {
+  .detail-open .weather-readout {
+    right: calc(min(380px, 85vw) + 12px);
+  }
+}

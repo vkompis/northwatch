@@ -153,6 +153,24 @@ export function NightLightsMarker() {
   );
 }
 
+/** A colour ramp, like the wind and wave colours on the map */
+export function RampMarker({ ramp }: { ramp: [number, [number, number, number]][] }) {
+  const id = `ramp-${ramp.length}-${ramp[ramp.length - 1][1].join('-')}`;
+  return (
+    <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" x2="1" y1="0" y2="0">
+          {ramp.map(([, c], i) => (
+            <stop key={i} offset={i / (ramp.length - 1)} stopColor={`rgb(${c.join(',')})`} />
+          ))}
+        </linearGradient>
+      </defs>
+      <rect x="0.5" y="2" width="13" height="8" rx="1.5" fill={`url(#${id})`} />
+      <path d="M2 5.2c2-1.4 4 1.4 6 0s3.5-1 4.5 0M2 8c2-1.4 4 1.4 6 0s3.5-1 4.5 0" stroke="#fff" strokeOpacity="0.85" strokeWidth="0.9" fill="none" />
+    </svg>
+  );
+}
+
 /** A satellite's imaged strip with its dashed ground track and the satellite on it */
 export function SatelliteMarker({ color }: { color: string }) {
   return (

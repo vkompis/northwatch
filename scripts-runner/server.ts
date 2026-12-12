@@ -32,6 +32,7 @@ import { dataSource } from './paths';
 import { getGpsInterference } from './gpsJam';
 import { getMilitaryAircraft } from './militaryAircraft';
 import { vesselIdentityFrom } from './vesselIdentity';
+import { getWeather, WEATHER_STEPS } from './weather';
 import {
   DIGITRAFFIC_REFRESH_MS,
   getDigitrafficStatus,
@@ -2988,6 +2989,18 @@ async function loadVesselIdentity(mmsi: string, imo: string | null) {
   }
   return vesselIdentityFrom(entries, { mmsi, imo });
 }
+
+/** Wind and waves on a 0.5° grid, now or `step` hours ahead (weather.ts) */
+app.get('/api/weather/:step', async (req, res) => {
+  const step = Number(req.params.step);
+  if (!(WEATHER_STEPS as readonly number[]).includes(step)) return res.status(400).json({ error: `step must be one of ${WEATHER_STEPS.join(', ')}` });
+  try {
+    res.json(await getWeather(step));
+  } catch (e: any) {
+    console.warn('[weather]', e?.message || e);
+    res.status(502).json({ error: e?.message || String(e) });
+  }
+});
 
 app.get('/api/vessel-identity', async (req, res) => {
   try {

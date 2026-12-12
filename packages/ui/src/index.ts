@@ -54,6 +54,8 @@ export { default as NightLightsLayer } from './components/NightLightsLayer';
 export { default as VesselDensityLayer, VESSEL_DENSITY_YEAR } from './components/VesselDensityLayer';
 export { default as SeismicLayer } from './components/SeismicLayer';
 export { default as RadiationLayer } from './components/RadiationLayer';
+export { default as WeatherLayer, type WeatherReadout } from './components/WeatherLayer';
+export { WEATHER_STEPS, WIND_RAMP, WAVE_RAMP, rampCss, type WeatherStep } from './utils/weather';
 export { default as SatelliteLayer, SATELLITE_TRACK_MINUTES, passListHtml } from './components/SatelliteLayer';
 export { SAT_FAMILY, loadImagingSatellites, nextPasses, type Pass as SatellitePass, type ImagingSat } from './utils/satellites';
 export { SEISMIC_DAYS } from './utils/seismic';

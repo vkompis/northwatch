@@ -67,6 +67,10 @@ export type OverlayVisibility = {
   radiation: boolean;
   /** Sentinel-1, Sentinel-2 and Landsat: position, track and imaged strip (SatelliteLayer) */
   satellites: boolean;
+  /** GFS wind: colour and particles (WeatherLayer) */
+  wind: boolean;
+  /** WAVEWATCH III wave height and direction (WeatherLayer) */
+  waves: boolean;
   /** All currently in-force Kystverket warnings */
   navwarnings: boolean;
   /** In-force warnings issued within the last 30 days */
