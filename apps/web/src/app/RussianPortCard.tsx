@@ -106,7 +106,15 @@ export default function RussianPortCard({ port }: { port: RussianPort }) {
       <div
         className="head"
         data-kicker={
-          port.kind === 'air' ? 'Russisk militærflyplass' : port.kind === 'naval' ? 'Russisk marinebase' : 'Russisk havn'
+          port.kind === 'air'
+            ? 'Russisk militærflyplass'
+            : port.kind === 'army'
+              ? 'Russisk hærbase'
+              : port.yard
+                ? 'Russisk verft'
+                : port.kind === 'naval'
+                  ? 'Russisk marinebase'
+                  : 'Russisk havn'
         }
         style={{ ['--kind' as string]: RUSSIAN_PORT_COLOURS[port.kind] } as React.CSSProperties}
       >
@@ -144,7 +152,7 @@ export default function RussianPortCard({ port }: { port: RussianPort }) {
           )}
         </div>
         <div className="row muted">
-          Bilder: Copernicus Sentinel (ESA), Google{port.webcam ? `, ${port.webcam.source}` : ''}. Posisjoner: Wikidata.
+          Bilder: Copernicus Sentinel (ESA), Google{port.webcam ? `, ${port.webcam.source}` : ''}. Posisjoner: Wikidata og OpenStreetMap.
         </div>
       </div>
     </>

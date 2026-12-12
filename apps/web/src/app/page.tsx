@@ -55,7 +55,7 @@ import {
   SNAPSHOT_AT,
   loadSnapshotTrack,
   RUSSIAN_PORTS,
-  RUSSIAN_AIRFIELDS,
+  RUSSIAN_MILITARY_SITES,
   RUSSIAN_PORT_COLOURS,
   RUSSIAN_PORT_KIND_LABEL,
   type RussianPort,
@@ -1266,13 +1266,23 @@ export default function HomePage() {
               </div>
             )}
             <LayerRow
-              label="Russiske militærflyplasser"
-              sub="Med siste satellittbilder"
+              label="Russiske flyplasser og hærbaser"
+              sub="Med siste satellittbilder · baser som bygges ut nær Finland og Norge"
               marker={<DotMarker color={RUSSIAN_PORT_COLOURS.air} stroke={RUSSIAN_PORT_STROKE} />}
-              count={RUSSIAN_AIRFIELDS.length}
+              count={RUSSIAN_MILITARY_SITES.length}
               checked={overlays['russian-airfields']}
               onChange={(on) => setOverlay('russian-airfields', on)}
             />
+            {overlays['russian-airfields'] && (
+              <div className="port-key" aria-label="Fargene på russiske flyplasser og hærbaser">
+                {(['air', 'army'] as const).map((kind) => (
+                  <span key={kind}>
+                    <DotMarker color={RUSSIAN_PORT_COLOURS[kind]} stroke={RUSSIAN_PORT_STROKE} />
+                    {RUSSIAN_PORT_KIND_LABEL[kind]}
+                  </span>
+                ))}
+              </div>
+            )}
             <div className="panel-kicker">Fra sjøkart · synlige når du zoomer inn</div>
             <LayerRow
               label="Kabler"
@@ -2404,10 +2414,16 @@ export default function HomePage() {
                       </div>
                     ))}
                   {overlays['russian-airfields'] && (
-                    <div className="item">
-                      <DotMarker color={RUSSIAN_PORT_COLOURS.air} stroke={RUSSIAN_PORT_STROKE} />
-                      Russisk militærflyplass
-                    </div>
+                    <>
+                      <div className="item">
+                        <DotMarker color={RUSSIAN_PORT_COLOURS.air} stroke={RUSSIAN_PORT_STROKE} />
+                        Russisk militærflyplass
+                      </div>
+                      <div className="item">
+                        <DotMarker color={RUSSIAN_PORT_COLOURS.army} stroke={RUSSIAN_PORT_STROKE} />
+                        Russisk hærbase
+                      </div>
+                    </>
                   )}
                   {overlays['military-aircraft'] && (
                     <>

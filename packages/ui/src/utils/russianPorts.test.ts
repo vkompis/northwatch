@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { RUSSIAN_AIRFIELDS, RUSSIAN_PORTS, russianPortsGeoJSON } from './russianPorts.ts';
+import { RUSSIAN_AIRFIELDS, RUSSIAN_BASES, RUSSIAN_MILITARY_SITES, RUSSIAN_PORTS, russianPortsGeoJSON } from './russianPorts.ts';
 import { copernicusDayUrl, imageryFilter, zoomForMetresPerPixel } from './latestImagery.ts';
 
 // Every port once, inside European Russia, the Caspian, occupied Ukraine or on Svalbard
@@ -41,6 +41,25 @@ import { copernicusDayUrl, imageryFilter, zoomForMetresPerPixel } from './latest
     assert.equal(a.zoom, 12, a.name);
   }
   assert.equal(russianPortsGeoJSON(RUSSIAN_AIRFIELDS).features.length, RUSSIAN_AIRFIELDS.length);
+}
+
+// Army bases: near Finland or Norway, each once across every list, shown with the airfields
+{
+  const ids = [...RUSSIAN_PORTS, ...RUSSIAN_AIRFIELDS, ...RUSSIAN_BASES].map((p) => p.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const b of RUSSIAN_BASES) {
+    assert.equal(b.kind, 'army', b.name);
+    assert.ok(b.lat > 59 && b.lat < 70 && b.lon > 28 && b.lon < 36, `${b.name} is not near Finland or Norway`);
+    assert.ok(b.region && !b.sea, `${b.name} region`);
+    assert.ok(b.note.endsWith('.'), `${b.name} note`);
+    assert.ok(b.zoom && b.zoom >= 12, `${b.name} zoom`);
+  }
+  assert.equal(RUSSIAN_MILITARY_SITES.length, RUSSIAN_AIRFIELDS.length + RUSSIAN_BASES.length);
+  // The northern shipyards, each on its own yard
+  for (const id of ['sevmash', 'zvezdochka', 'srz-35', 'snezhnogorsk', 'roslyakovo']) {
+    const y = RUSSIAN_PORTS.find((p) => p.id === id);
+    assert.ok(y?.yard && y.kind === 'naval', id);
+  }
 }
 
 // Catalogue filter and browser link for one day

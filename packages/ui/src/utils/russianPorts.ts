@@ -1,12 +1,12 @@
 /**
- * Ports Russia uses on the European side: Northern Fleet bases on the Kola Peninsula, the
- * White Sea, the Baltic, the Black Sea and Sea of Azov (with ports in occupied Ukraine), and the
- * Caspian, plus the Russian settlement of Barentsburg on Svalbard. Positions from Wikidata (CC0):
- * the port or base where it has its own entry, otherwise the town it lies in, which is close
- * enough to centre a satellite image.
+ * Ports Russia uses on the European side: Northern Fleet bases and the shipyards on the Kola
+ * Peninsula and the White Sea, the Baltic, the Black Sea and Sea of Azov (with ports in occupied
+ * Ukraine), and the Caspian, plus the Russian settlement of Barentsburg on Svalbard. Positions
+ * from Wikidata (CC0) or, for the shipyards, OpenStreetMap: the port, base or yard where it has
+ * its own entry, otherwise the town it lies in, which is close enough to centre a satellite image.
  */
 
-export type RussianPortKind = 'naval' | 'oil' | 'trade' | 'air';
+export type RussianPortKind = 'naval' | 'oil' | 'trade' | 'air' | 'army';
 
 export type RussianPort = {
   id: string;
@@ -29,6 +29,8 @@ export type RussianPort = {
   note: string;
   /** In Ukraine, occupied by Russia */
   occupied?: boolean;
+  /** A shipyard rather than a base (shown with the naval colour) */
+  yard?: boolean;
   /** Satellite image zoom when the usual close-up (300 m scale) would miss what matters */
   zoom?: number;
   /** A live camera the owner publishes for anyone to watch */
@@ -44,13 +46,17 @@ export const RUSSIAN_PORTS: RussianPort[] = [
   { id: 'vidyayevo', name: 'Vidyayevo', lat: 69.3217, lon: 32.8064, sea: 'Barentshavet', kind: 'naval', note: 'Nordflåtens ubåtbase i Arabukta.' },
   { id: 'polyarny', name: 'Polyarny', lat: 69.1983, lon: 33.4561, sea: 'Barentshavet', kind: 'naval', note: 'Nordflåtebase og ubåtverft.' },
   { id: 'sayda-guba', name: 'Sayda-Guba', lat: 69.2456, lon: 33.2225, sea: 'Barentshavet', kind: 'naval', note: 'Lager for reaktorseksjoner fra hugde atomubåter.' },
-  { id: 'snezhnogorsk', name: 'Snezhnogorsk', lat: 69.1942, lon: 33.2331, sea: 'Barentshavet', kind: 'naval', note: 'Nerpa-verftet: reparasjon og hugging av ubåter.' },
-  { id: 'roslyakovo', name: 'Roslyakovo', lat: 69.0514, lon: 33.2194, sea: 'Barentshavet', kind: 'naval', note: 'Verft 82: reparasjon av Nordflåtens skip.' },
+  { id: 'snezhnogorsk', name: 'Snezhnogorsk', lat: 69.1942, lon: 33.2331, sea: 'Barentshavet', kind: 'naval', yard: true, note: 'Nerpa-verftet: reparasjon og hugging av ubåter.' },
+  { id: 'roslyakovo', name: 'Roslyakovo', lat: 69.0514, lon: 33.2194, sea: 'Barentshavet', kind: 'naval', yard: true, note: 'Verft 82: reparasjon av Nordflåtens skip.' },
+  { id: 'srz-35', name: 'Verft 35 (Murmansk)', lat: 69.0284, lon: 33.0753, sea: 'Barentshavet', kind: 'naval', yard: true, note: 'Zvjozdotsjkas verft i Murmansk: reparasjon av Nordflåtens overflateskip, også hangarskipet Admiral Kuznetsov.' },
+  { id: 'kola-yard', name: 'Kola-verftet (Belokamenka)', lat: 69.0826, lon: 33.1956, sea: 'Barentshavet', kind: 'naval', yard: true, note: 'Novateks verft der de flytende LNG-anleggene til Arctic LNG 2 bygges.' },
   { id: 'gremikha', name: 'Gremikha (Ostrovnoy)', lat: 68.0531, lon: 39.5131, sea: 'Barentshavet', kind: 'naval', note: 'Tidligere ubåtbase med lagret atomavfall.' },
   { id: 'liinakhamari', name: 'Liinakhamari', lat: 69.6414, lon: 31.3431, sea: 'Barentshavet', kind: 'naval', note: 'Petsjengafjorden, omkring 40 km fra norskegrensen; lukket militært område.' },
   { id: 'murmansk', name: 'Murmansk', lat: 68.97, lon: 33.0583, sea: 'Barentshavet', kind: 'trade', note: 'Isfri handelshavn og kullterminal; base for de atomdrevne isbryterne (Atomflot).' },
   // White Sea and Pechora Sea
-  { id: 'severodvinsk', name: 'Severodvinsk', lat: 64.5667, lon: 39.85, sea: 'Kvitsjøen', kind: 'naval', note: 'Sevmasj og Zvjozdotsjka: bygging og reparasjon av atomubåter.' },
+  { id: 'sevmash', name: 'Sevmasj (Severodvinsk)', lat: 64.577, lon: 39.8257, sea: 'Kvitsjøen', kind: 'naval', yard: true, note: 'Russlands største verft: bygger Nordflåtens atomubåter.' },
+  { id: 'zvezdochka', name: 'Zvjozdotsjka (Severodvinsk)', lat: 64.5915, lon: 39.8171, sea: 'Kvitsjøen', kind: 'naval', yard: true, note: 'Reparasjon og modernisering av atomubåter og overflateskip.' },
+  { id: 'krasnaya-kuznitsa', name: 'Krasnaja Kuznitsa (Arkhangelsk)', lat: 64.5682, lon: 40.514, sea: 'Kvitsjøen', kind: 'naval', yard: true, note: 'Skipsreparasjonsverft i Solombala, en del av Zvjozdotsjka.' },
   { id: 'arkhangelsk', name: 'Arkhangelsk', lat: 64.5431, lon: 40.5375, sea: 'Kvitsjøen', kind: 'trade', note: 'Handelshavn ved Nord-Dvina.' },
   { id: 'kandalaksha', name: 'Kandalaksha', lat: 67.1367, lon: 32.4078, sea: 'Kvitsjøen', kind: 'trade', note: 'Handelshavn.' },
   { id: 'vitino', name: 'Vitino', lat: 67.0761, lon: 32.3342, sea: 'Kvitsjøen', kind: 'oil', note: 'Terminal for olje og oljeprodukter.' },
@@ -110,6 +116,7 @@ export const RUSSIAN_PORT_KIND_LABEL: Record<RussianPortKind, string> = {
   oil: 'Olje- eller gassterminal',
   trade: 'Handelshavn',
   air: 'Militærflyplass',
+  army: 'Hærbase eller garnison',
 };
 
 /** Map colours by kind: the military green of the ship markers, oil amber, trade slate */
@@ -118,6 +125,7 @@ export const RUSSIAN_PORT_COLOURS: Record<RussianPortKind, string> = {
   oil: '#f59e0b',
   trade: '#94a3b8',
   air: '#38bdf8',
+  army: '#f472b6',
 };
 
 /**
@@ -132,7 +140,7 @@ export const RUSSIAN_AIRFIELDS: RussianPort[] = [
   { id: 'severomorsk-3', name: 'Severomorsk-3', lat: 68.8667, lon: 33.7167, region: 'Kolahalvøya', kind: 'air', zoom: 12, note: 'Base for hangarskipsflyene (Su-33, MiG-29K).' },
   { id: 'kilpyavr', name: 'Kilpyavr', lat: 69.0967, lon: 32.4083, region: 'Kolahalvøya', kind: 'air', zoom: 12, note: 'Avskjæringsjagerfly (MiG-31).' },
   { id: 'monchegorsk', name: 'Monchegorsk', lat: 67.9867, lon: 33.0183, region: 'Kolahalvøya', kind: 'air', zoom: 12, note: 'Luftforsvarets flybase.' },
-  { id: 'luostari', name: 'Luostari (Petsjenga)', lat: 69.4, lon: 30.9883, region: 'Kolahalvøya', kind: 'air', zoom: 12, note: 'Hærens flyplass ved Petsjenga, nær norskegrensen.' },
+  { id: 'luostari', name: 'Luostari (Korzunovo)', lat: 69.4, lon: 30.9883, region: 'Kolahalvøya', kind: 'air', zoom: 12, note: 'Hærens flyplass ved Petsjenga, omkring 16 km fra norskegrensen, brukt til øving for kjøretøy og infanteri. To nye øvingsfelt og støttebygg ryddet 2025–2026 (Reuters, desember 2026).' },
   // White Sea and inland bases of the Northern Fleet
   { id: 'lakhta', name: 'Lakhta (Katunino)', lat: 64.3833, lon: 40.7167, region: 'Arkhangelsk', kind: 'air', zoom: 12, note: 'Militær flyplass ved Arkhangelsk.' },
   { id: 'fedotovo', name: 'Fedotovo (Kipelovo)', lat: 59.1883, lon: 39.1233, region: 'Vologda', kind: 'air', zoom: 12, note: 'Base for Nordflåtens Tu-142 ubåtjaktfly.' },
@@ -145,6 +153,22 @@ export const RUSSIAN_AIRFIELDS: RussianPort[] = [
   { id: 'chkalovsk', name: 'Chkalovsk', lat: 54.7667, lon: 20.3967, region: 'Kaliningrad', kind: 'air', zoom: 12, note: 'Østersjøflåtens marineflyvåpen.' },
   { id: 'donskoye', name: 'Donskoye', lat: 54.9349, lon: 19.9825, region: 'Kaliningrad', kind: 'air', zoom: 12, note: 'Østersjøflåtens flyplass.' },
 ];
+
+/**
+ * Army bases near Finland and Norway that are being built or expanded, from Reuters' satellite
+ * analysis of 4 December 2026 and Yle's. Positions from OpenStreetMap and satellite imagery;
+ * where the new construction itself has no published position, the note says so. (The training
+ * ground at Korzunovo is on the Luostari airfield above.)
+ */
+export const RUSSIAN_BASES: RussianPort[] = [
+  { id: 'novaya-vilga', name: 'Novaja Vilga', lat: 61.8147, lon: 34.1616, region: 'Karelen', kind: 'army', zoom: 12, note: 'Ny militærby for deler av 44. armékorps, omkring 170 km fra finskegrensen: skog tilsvarende 116 fotballbaner ryddet og minst 13 bygg reist fra oktober 2025 til oktober 2026 (Reuters). Punktet er landsbyen; byggeplassen ligger ved den.' },
+  { id: 'petrozavodsk-depot', name: 'Petrozavodsk, materiellager', lat: 61.8315, lon: 34.2511, region: 'Karelen', kind: 'army', zoom: 13, note: 'Det største lageret for militært materiell nær Finland, med stridsvogner, kjøretøy og artilleri i rekker og haller. Tre nye bygg og mer ryddet skog i 2026, kanskje bunkere for ammunisjon (Reuters).' },
+  { id: 'rybka', name: 'Rybka (Petrozavodsk)', lat: 61.8002, lon: 34.2762, region: 'Karelen', kind: 'army', zoom: 13, note: 'Garnison fra sovjettiden ved varmekraftverket som ryddes og pusses opp, med nye brakker planlagt; trolig for den nye jernbanebrigaden (Yle, Reuters). Omtrentlig posisjon.' },
+  { id: 'kamenka', name: 'Kamenka', lat: 60.4456, lon: 29.0853, region: 'Leningrad oblast', kind: 'army', zoom: 12, note: 'Garnison for 69. motoriserte infanteridivisjon, omkring 60 km fra finskegrensen. Nye skytebaner og lagerbygg bygges sør for garnisonen (Reuters, november 2026).' },
+];
+
+/** Airfields and army bases together: one layer, one menu row */
+export const RUSSIAN_MILITARY_SITES: RussianPort[] = [...RUSSIAN_AIRFIELDS, ...RUSSIAN_BASES];
 
 export function russianPortsGeoJSON(sites: RussianPort[] = RUSSIAN_PORTS) {
   return {

@@ -21,7 +21,7 @@ import {
   type WeatherAt,
   type WeatherShown,
   RussianPortsLayer,
-  RUSSIAN_AIRFIELDS,
+  RUSSIAN_MILITARY_SITES,
   type RussianPort,
   AoiDrawLayer,
   type OverlayVisibility,
@@ -167,7 +167,7 @@ export default function MapCanvas({
       <RussianPortsLayer visible={overlays['russian-ports']} onSelect={onRussianPortSelect} />
       <RussianPortsLayer
         sourceId="russian-airfields"
-        sites={RUSSIAN_AIRFIELDS}
+        sites={RUSSIAN_MILITARY_SITES}
         visible={overlays['russian-airfields']}
         onSelect={onRussianPortSelect}
       />

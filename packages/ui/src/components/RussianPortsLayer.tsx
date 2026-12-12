@@ -80,6 +80,8 @@ export default function RussianPortsLayer({
                 RUSSIAN_PORT_COLOURS.oil,
                 'air',
                 RUSSIAN_PORT_COLOURS.air,
+                'army',
+                RUSSIAN_PORT_COLOURS.army,
                 RUSSIAN_PORT_COLOURS.trade,
               ],
               'circle-stroke-width': 1.5,

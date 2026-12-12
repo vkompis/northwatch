@@ -65,6 +65,8 @@ export { default as RussianPortsLayer } from './components/RussianPortsLayer';
 export {
   RUSSIAN_PORTS,
   RUSSIAN_AIRFIELDS,
+  RUSSIAN_BASES,
+  RUSSIAN_MILITARY_SITES,
   RUSSIAN_PORT_COLOURS,
   RUSSIAN_PORT_KIND_LABEL,
   type RussianPort,

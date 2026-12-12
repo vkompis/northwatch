@@ -114,7 +114,8 @@ export default function HowToUse() {
         <b>Infrastruktur</b> har tele- og strømkabler, rørledninger, plattformer og havner; lagene
         fra sjøkartet dukker opp når du zoomer inn. Russiske havner er farget etter type: grønn for
         marinebase eller verft, oransje for olje- og gassterminal og grå for handelshavn.
-        Russiske militærflyplasser er blå, med lenker til de siste satellittbildene.{' '}
+        Russiske militærflyplasser er blå og hærbaser som bygges ut nær Finland og Norge rosa, med
+        lenker til de siste satellittbildene.{' '}
         <b>Varsler</b> har navigasjonsvarslene som gjelder nå, og <b>GPS-forstyrrelser</b> fra
         GPSJam: områder der fly meldte dårlig GPS det siste hele døgnet.
       </p>
