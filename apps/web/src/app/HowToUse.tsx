@@ -80,6 +80,11 @@ export default function HowToUse() {
         kunne ha vært der den dagen, med lenke til Sentinel-1-bildet av stedet. Et AIS-brudd viser
         motsatt vei hvilke radardeteksjoner som kan være skipet.
       </p>
+      <p>
+        <b>Normal skipstrafikk</b> fra EMODnet viser hvor mye trafikk et område har i et vanlig år,
+        for alle skip eller bare militære fartøy og myndighetsfartøy. Bruk den for å se om et skip
+        er der skip pleier å gå.
+      </p>
 
       <h3>Hav, infrastruktur og varsler</h3>
       <p>
@@ -87,9 +92,21 @@ export default function HowToUse() {
         Norge), dybdekurver, soner, iskanten og en lenke til satellittbilder av området du ser på.{' '}
         <b>Infrastruktur</b> har tele- og strømkabler, rørledninger, plattformer og havner; lagene
         fra sjøkartet dukker opp når du zoomer inn. Russiske havner er farget etter type: grønn for
-        marinebase eller verft, oransje for olje- og gassterminal og grå for handelshavn.{' '}
+        marinebase eller verft, oransje for olje- og gassterminal og grå for handelshavn.
+        Russiske militærflyplasser er blå, med lenker til de siste satellittbildene.{' '}
         <b>Varsler</b> har navigasjonsvarslene som gjelder nå, og <b>GPS-forstyrrelser</b> fra
         GPSJam: områder der fly meldte dårlig GPS det siste hele døgnet.
+      </p>
+
+      <h3>Luft og satellitt</h3>
+      <p>
+        <b>Militærfly</b> er fly som sender posisjon (ADS-B), fra adsb.lol. Røde fly har russisk
+        registrering; de fleste russiske militærfly sender ikke, så de mangler som regel.{' '}
+        <b>Nattlys</b> er NASAs satellittbilde av lys om natten, bare over Nordatlanteren og
+        Polhavet: byer, fiskeflåter med lys, fakling og opplyste anlegg. Om sommeren er det ingen
+        natt å se i nord. <b>Jordskjelv og eksplosjoner</b> kommer fra EMSC, og eksplosjoner er
+        hvite. <b>Strålingsmålinger</b> er STUKs målestasjoner i Finland, også nær Kola: grønn er
+        normal bakgrunn, gul over STUKs varslingsnivå.
       </p>
 
       <h3>Områdevarsler og deling</h3>
@@ -106,7 +123,7 @@ export default function HowToUse() {
         <li>Markeringene er et utgangspunkt. Sjekk kilden før du bygger på dem.</li>
         <li>
           Noen kilder (Global Fishing Watch, OpenSanctions, TeleGeography) kan bare brukes
-          ikke-kommersielt.
+          ikke-kommersielt. Data fra adsb.lol er under ODbL, og fra FMI under CC BY 4.0.
         </li>
       </ul>
     </div>
