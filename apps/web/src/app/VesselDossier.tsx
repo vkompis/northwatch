@@ -753,7 +753,7 @@ export default function VesselDossier({
         <GfwLastSeenSection data={gfwLastSeen} aisTime={v.lastSeenOnly ? null : v.timestamp} />
       )}
 
-      <IdentitySection key={v.mmsi} data={identity} />
+      <IdentitySection key={`identity-${v.mmsi}`} data={identity} />
 
       {hasPos && !v.lastSeenOnly && (
         <SatellitePassesSection lon={Number((v.lon as number).toFixed(2))} lat={Number((v.lat as number).toFixed(2))} />
