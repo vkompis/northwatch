@@ -1,9 +1,8 @@
 /**
- * A one-page intelligence note on a ship, built from what the dossier knows and opened in a
- * new tab to edit, print or save as PDF. It sets out the findings, leaves the assessment to the
- * analyst (with a confidence level and the usual probability words), lists every source with
- * a note on how far to trust it and a link to archive it in the Wayback Machine, and ends with
- * what the data cannot tell. Everything from outside is escaped.
+ * A short report on a ship for the user's own use, built from what the dossier knows and opened
+ * in a new tab to print or save as PDF: the main findings, identity and last position, names and
+ * flags over time, list entries and the sources with links (and a Wayback Machine link to keep a
+ * copy of list entries and ship pages). Everything from outside is escaped.
  */
 import type { SpoofReason, VesselFeatureProps, VesselTrack } from '@svalmap/ui';
 import { BASE_PATH, formatLatLonDm, navStatusLabel, shipTypeLabel } from '@svalmap/ui';
@@ -71,25 +70,10 @@ function ago(iso: string | null): string {
   return `${Math.round(h / 24)} dager`;
 }
 
-const wayback = (url: string) => ({
-  save: `https://web.archive.org/save/${url}`,
-  copies: `https://web.archive.org/web/*/${url}`,
-});
-
-/** How far to trust each kind of source, in plain words */
-const TRUST = {
-  officialList: 'Offisiell kilde. Pålitelig for at oppføringen finnes; treff bare på MMSI må kontrolleres.',
-  gur: 'Myndighet i en part i krigen. Godt dokumentert, men ikke nøytral.',
-  opensanctions: 'Samler offisielle lister. Pålitelig, men kan ligge litt etter kildene.',
-  fleetleaks: 'Åpen kilde, ikke offisiell. Bruk som støtte, ikke alene.',
-  ais: 'Sendt av skipet selv. Kan slås av eller forfalskes.',
-  gfw: 'Forskningsorganisasjon. Utledet fra AIS og registre; koblingene er beregnet, ikke bekreftet.',
-  lookup: 'Kommersiell AIS-tjeneste. Nyttig for å sammenligne, ikke en uavhengig kilde.',
-  imagery: 'Satellittbilde. Uavhengig av AIS, men et skip er bare noen piksler i Sentinel-2.',
-};
+const wayback = (url: string) => ({ save: `https://web.archive.org/save/${url}` });
 
 /** `archive`: a page worth keeping a copy of (a list entry, a ship page), not an app or a front page */
-type Source = { name: string; gives: string; trust: string; when: string; url: string | null; archive?: boolean };
+type Source = { name: string; gives: string; when: string; url: string | null; archive?: boolean };
 
 function authority(l: Listing): string {
   const t = `${l.source} ${l.title}`;
@@ -168,7 +152,7 @@ export function buildVesselReport(input: VesselReportInput, mapUrl: string): str
   const hasPos = v.lat != null && v.lon != null && Number.isFinite(v.lat) && Number.isFinite(v.lon);
   const name = v.name || `MMSI ${v.mmsi}`;
 
-  // Findings: facts only, the assessment is the analyst's
+  // Findings: facts only
   const findings: string[] = [];
   if (sanctionLists.length) {
     const who = [...new Set(sanctionLists.map(authority))];
@@ -217,17 +201,14 @@ export function buildVesselReport(input: VesselReportInput, mapUrl: string): str
     .map((f) => FEEDS[f])
     .filter(Boolean);
   for (const [feed, url] of feeds) {
-    sources.push({ name: `AIS via ${feed}`, gives: 'Posisjon, fart, kurs og oppgitte data', trust: TRUST.ais, when: utc(v.timestamp), url });
+    sources.push({ name: `AIS via ${feed}`, gives: 'Posisjon, fart, kurs og oppgitte data', when: utc(v.timestamp), url });
   }
   for (const l of listings) {
-    const trust =
-      l.source === 'GUR' ? TRUST.gur : l.source === 'OpenSanctions' ? TRUST.opensanctions : l.kind === 'fleetleaks' ? TRUST.fleetleaks : TRUST.officialList;
     sources.push({
       name: `${l.source}: ${l.title}`,
       gives: [l.programmes?.join(', '), l.since ? `oppført ${day(l.since)}` : '', l.matchedBy?.length ? `treff på ${l.matchedBy.join(' og ').toUpperCase()}` : '']
         .filter(Boolean)
         .join(' · '),
-      trust,
       when: '–',
       url: l.url,
       archive: true,
@@ -237,7 +218,6 @@ export function buildVesselReport(input: VesselReportInput, mapUrl: string): str
     sources.push({
       name: 'Global Fishing Watch, skipsidentitet',
       gives: 'Navn, flagg og eiere over tid',
-      trust: TRUST.gfw,
       when: utc(ident.fetchedAt),
       url: 'https://globalfishingwatch.org/map',
     });
@@ -246,13 +226,12 @@ export function buildVesselReport(input: VesselReportInput, mapUrl: string): str
   sources.push({
     name: 'VesselFinder',
     gives: 'Bilde, data og posisjonshistorikk',
-    trust: TRUST.lookup,
     when: '–',
     url: `https://www.vesselfinder.com/vessels/details/${imoOk ? v.imo : v.mmsi}`,
     archive: true,
   });
   if (hasPos) {
-    sources.push({ name: 'Copernicus Browser (Sentinel-2)', gives: 'Satellittbilde av posisjonen', trust: TRUST.imagery, when: day(v.timestamp), url: imageryUrl });
+    sources.push({ name: 'Copernicus Browser (Sentinel-2)', gives: 'Satellittbilde av posisjonen', when: day(v.timestamp), url: imageryUrl });
   }
 
   const sourceRows = sources
@@ -260,9 +239,9 @@ export function buildVesselReport(input: VesselReportInput, mapUrl: string): str
       const links = !s.url
         ? '–'
         : s.archive
-          ? `<a href="${esc(s.url)}">Åpne</a> · <a href="${esc(wayback(s.url).save)}">Arkiver</a> · <a href="${esc(wayback(s.url).copies)}">Arkiverte kopier</a>`
+          ? `<a href="${esc(s.url)}">Åpne</a> · <a href="${esc(wayback(s.url).save)}">Arkiver</a>`
           : `<a href="${esc(s.url)}">Åpne</a>`;
-      return `<tr><td>${i + 1}</td><td><b>${esc(s.name)}</b><div class="muted">${esc(s.gives)}</div></td><td>${esc(s.trust)}</td><td>${esc(s.when)}</td><td class="links">${links}</td></tr>`;
+      return `<tr><td>${i + 1}</td><td><b>${esc(s.name)}</b><div class="muted">${esc(s.gives)}</div></td><td>${esc(s.when)}</td><td class="links">${links}</td></tr>`;
     })
     .join('');
 
@@ -273,7 +252,7 @@ export function buildVesselReport(input: VesselReportInput, mapUrl: string): str
 <html lang="nb">
 <head>
 <meta charset="utf-8">
-<title>Etterretningsnotat – ${esc(name)}</title>
+<title>Rapport – ${esc(name)}</title>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
@@ -281,7 +260,6 @@ export function buildVesselReport(input: VesselReportInput, mapUrl: string): str
   .page { max-width: 820px; margin: 24px auto; background: #fff; padding: 36px 44px; box-shadow: 0 2px 12px rgba(15,23,42,.15); }
   .bar { position: sticky; top: 0; background: #0f172a; color: #e2e8f0; padding: 10px 16px; display: flex; gap: 12px; align-items: center; justify-content: center; font-size: 13px; z-index: 1; }
   .bar button { background: #38bdf8; color: #0f172a; border: 0; border-radius: 6px; padding: 6px 14px; font-weight: 600; cursor: pointer; }
-  .marking { text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .12em; color: #475569; }
   .kicker { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #64748b; margin-top: 14px; }
   h1 { font-size: 24px; margin: 2px 0 2px; display: flex; align-items: center; gap: 10px; }
   h1 img { width: 26px; height: 18px; border: 1px solid #cbd5e1; border-radius: 2px; }
@@ -291,6 +269,7 @@ export function buildVesselReport(input: VesselReportInput, mapUrl: string): str
   h3 { font-size: 12.5px; margin: 12px 0 4px; }
   ul.findings { margin: 4px 0; padding-left: 20px; }
   ul.findings li { margin: 3px 0; }
+  .note { white-space: pre-wrap; margin: 4px 0; }
   table { width: 100%; border-collapse: collapse; margin: 4px 0; font-size: 12px; }
   th, td { text-align: left; vertical-align: top; padding: 4px 6px; border-bottom: 1px solid #e2e8f0; }
   th { font-size: 11px; color: #475569; font-weight: 600; background: #f8fafc; }
@@ -298,19 +277,12 @@ export function buildVesselReport(input: VesselReportInput, mapUrl: string): str
   dt { color: #64748b; }
   dd { margin: 0; }
   .muted { color: #64748b; font-size: 11.5px; }
-  .assess { border: 1px dashed #94a3b8; border-radius: 6px; padding: 10px 12px; min-height: 90px; outline: none; }
-  .assess:empty::before { content: attr(data-placeholder); color: #94a3b8; }
-  .scale { font-size: 11px; color: #64748b; margin-top: 6px; }
   .links { white-space: nowrap; font-size: 11.5px; }
   a { color: #0369a1; }
-  select { font: inherit; padding: 2px 6px; }
-  .foot { margin-top: 26px; font-size: 11px; color: #64748b; border-top: 1px solid #cbd5e1; padding-top: 8px; }
   @media print {
     body { background: #fff; }
     .bar { display: none; }
     .page { margin: 0; box-shadow: none; padding: 0; max-width: none; }
-    .assess { border-color: #cbd5e1; }
-    .assess:empty { display: none; }
     a { color: #0f172a; text-decoration: none; }
     .links { display: none; }
     @page { size: A4; margin: 16mm 14mm; }
@@ -318,10 +290,9 @@ export function buildVesselReport(input: VesselReportInput, mapUrl: string): str
 </style>
 </head>
 <body>
-<div class="bar">Skriv vurderingen din i feltet under, og lagre som PDF. <button onclick="window.print()">Skriv ut / lagre som PDF</button></div>
+<div class="bar"><button onclick="window.print()">Skriv ut / lagre som PDF</button></div>
 <div class="page">
-  <div class="marking">ÅPEN · KUN ÅPNE KILDER</div>
-  <div class="kicker">Etterretningsnotat · Fartøy</div>
+  <div class="kicker">Skipsrapport</div>
   <h1><img src="${flagIcon}" alt="" onerror="this.style.display='none'">${esc(name)}</h1>
   <div class="sub">${esc(shipTypeLabel(v.shipType) || 'Type ikke oppgitt')} · ${esc(v.country || country(v.flag))} · MMSI ${esc(v.mmsi)}${v.imo ? ` · IMO ${esc(v.imo)}` : ''}</div>
   <div class="meta">Laget ${esc(utc(now))} med NorthWatch · <a href="${esc(mapUrl)}">Åpne skipet i kartet</a></div>
@@ -329,14 +300,7 @@ export function buildVesselReport(input: VesselReportInput, mapUrl: string): str
   <h2>Hovedfunn</h2>
   <ul class="findings">${findings.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
 
-  <h2>Vurdering</h2>
-  <div>Grad av sikkerhet:
-    <select aria-label="Grad av sikkerhet">
-      <option>Ikke vurdert</option><option>Lav</option><option>Moderat</option><option>Høy</option>
-    </select>
-  </div>
-  <div class="assess" contenteditable="true" data-placeholder="Hva betyr funnene? Hvilke andre forklaringer finnes, og hva skal til for å avkrefte dem? Hva bør undersøkes videre?">${esc(note)}</div>
-  <div class="scale">Sannsynlighetsord: svært usannsynlig (under 10 %) · usannsynlig (10–40 %) · like sannsynlig som ikke (40–60 %) · sannsynlig (60–90 %) · svært sannsynlig (over 90 %).</div>
+  ${note.trim() ? `<h2>Mine notater</h2><p class="note">${esc(note.trim())}</p>` : ''}
 
   <h2>Identitet og siste posisjon</h2>
   <dl>${facts.map(([k, val]) => `<dt>${esc(k)}</dt><dd>${esc(val)}</dd>`).join('')}</dl>
@@ -344,7 +308,7 @@ export function buildVesselReport(input: VesselReportInput, mapUrl: string): str
 
   ${
     ident
-      ? `<h2>Navn og flagg over tid</h2>${identityRows(ident)}<p class="muted">Fra Global Fishing Watch. Flagget på AIS følger MMSI-nummeret; koblingen mellom identitetene er beregnet av GFW.</p>`
+      ? `<h2>Navn og flagg over tid</h2>${identityRows(ident)}`
       : ''
   }
 
@@ -366,23 +330,13 @@ export function buildVesselReport(input: VesselReportInput, mapUrl: string): str
   }
 
   <h2>Kilder</h2>
-  <table><thead><tr><th>#</th><th>Kilde</th><th>Vurdering av kilden</th><th>Tidspunkt</th><th class="links">Lenker</th></tr></thead><tbody>${sourceRows}</tbody></table>
-  <p class="muted">«Arkiver» lagrer en kopi i Wayback Machine, så kilden kan vises senere selv om den endres.</p>
-
-  <h2>Begrensninger</h2>
-  <ul class="findings">
-    <li>AIS sendes av skipet selv og kan slås av eller forfalskes. At et skip ikke vises, betyr ikke at det ikke er der.</li>
-    <li>Et listetreff bare på MMSI kan skyldes at nummeret er gjenbrukt av et annet skip.</li>
-    <li>Kartet bygger på åpne kilder med ulik forsinkelse. Kontroller kildene før du bygger videre på funnene.</li>
-  </ul>
-
-  <div class="foot">Laget med NorthWatch fra åpne kilder ${esc(utc(now))}. Noen kilder (Global Fishing Watch, OpenSanctions) kan bare brukes ikke-kommersielt.</div>
+  <table><thead><tr><th>#</th><th>Kilde</th><th>Tidspunkt</th><th class="links">Lenker</th></tr></thead><tbody>${sourceRows}</tbody></table>
 </div>
 </body>
 </html>`;
 }
 
-/** Opens the note in a new tab; the tab can be edited, printed and saved as PDF */
+/** Opens the report in a new tab, to print or save as PDF */
 export function openVesselReport(input: VesselReportInput): void {
   const mapUrl = `${location.origin}${location.pathname}?mmsi=${encodeURIComponent(input.vessel.mmsi)}`;
   const html = buildVesselReport(input, mapUrl);
@@ -393,10 +347,10 @@ export function openVesselReport(input: VesselReportInput): void {
     tab.document.close();
     return;
   }
-  // Pop-ups blocked: download the note instead
+  // Pop-ups blocked: download the report instead
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-  a.download = `notat-${input.vessel.mmsi}.html`;
+  a.download = `rapport-${input.vessel.mmsi}.html`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }

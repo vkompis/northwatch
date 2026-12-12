@@ -64,10 +64,9 @@ export default function HowToUse() {
         der skipet er.
       </p>
       <p>
-        <b>Lag rapport</b> åpner et notat om skipet i en ny fane: funnene, et felt for din egen
-        vurdering med grad av sikkerhet, navn og flagg over tid, listetreff og alle kildene med en
-        vurdering av hvor mye de kan stoles på. Lenkene «Arkiver» lagrer en kopi av kilden i Wayback
-        Machine. Skriv vurderingen og lagre notatet som PDF.
+        <b>Lag rapport</b> åpner en kort rapport om skipet i en ny fane: hovedfunnene, identitet og
+        siste posisjon, navn og flagg over tid, listetreff, dine notater og kildene med lenker.
+        Lagre den som PDF fra fanen.
       </p>
       <p>
         <b>Mulig AIS-forfalskning</b> markeres bare når skipet melder noe som er fysisk umulig: en
