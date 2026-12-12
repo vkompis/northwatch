@@ -1,8 +1,9 @@
 /**
  * Ports Russia uses on the European side: Northern Fleet bases on the Kola Peninsula, the
  * White Sea, the Baltic, the Black Sea and Sea of Azov (with ports in occupied Ukraine), and the
- * Caspian. Positions from Wikidata (CC0): the port or base where it has its own entry,
- * otherwise the town it lies in, which is close enough to centre a satellite image.
+ * Caspian, plus the Russian settlement of Barentsburg on Svalbard. Positions from Wikidata (CC0):
+ * the port or base where it has its own entry, otherwise the town it lies in, which is close
+ * enough to centre a satellite image.
  */
 
 export type RussianPortKind = 'naval' | 'oil' | 'trade';
@@ -12,13 +13,23 @@ export type RussianPort = {
   name: string;
   lat: number;
   lon: number;
-  sea: 'Barentshavet' | 'Kvitsjøen' | 'Petsjorahavet' | 'Østersjøen' | 'Svartehavet' | 'Azovhavet' | 'Kaspihavet';
+  sea:
+    | 'Barentshavet'
+    | 'Kvitsjøen'
+    | 'Petsjorahavet'
+    | 'Isfjorden, Svalbard'
+    | 'Østersjøen'
+    | 'Svartehavet'
+    | 'Azovhavet'
+    | 'Kaspihavet';
   kind: RussianPortKind;
   note: string;
   /** In Ukraine, occupied by Russia */
   occupied?: boolean;
   /** Satellite image zoom when the usual close-up (300 m scale) would miss what matters */
   zoom?: number;
+  /** A live camera the owner publishes for anyone to watch */
+  webcam?: { url: string; label: string; source: string };
 };
 
 export const RUSSIAN_PORTS: RussianPort[] = [
@@ -44,6 +55,21 @@ export const RUSSIAN_PORTS: RussianPort[] = [
   { id: 'onega', name: 'Onega', lat: 63.9167, lon: 38.0833, sea: 'Kvitsjøen', kind: 'trade', note: 'Tømmerhavn.' },
   { id: 'naryan-mar', name: 'Naryan-Mar', lat: 67.6378, lon: 53.0067, sea: 'Petsjorahavet', kind: 'trade', note: 'Elvehavn ved Petsjora.' },
   { id: 'varandey', name: 'Varandey', lat: 68.82, lon: 58.07, sea: 'Petsjorahavet', kind: 'oil', note: 'Arktisk oljeeksportterminal; tankskipene laster ved en fast plattform omkring 20 km til havs.', zoom: 10 },
+  // Svalbard (Norway): Arktikugol's mining town, which publishes a camera on its square
+  {
+    id: 'barentsburg',
+    name: 'Barentsburg',
+    lat: 78.0667,
+    lon: 14.2167,
+    sea: 'Isfjorden, Svalbard',
+    kind: 'trade',
+    note: 'Arktikugols gruvesamfunn og kai på Svalbard, under norsk suverenitet.',
+    webcam: {
+      url: 'http://web.bar.arcticugol.ru:10190/video206.mjpg?resolution=&fps=',
+      label: 'Webkamera, Leninplassen',
+      source: 'Arktikugol',
+    },
+  },
   // Baltic
   { id: 'kronstadt', name: 'Kronstadt', lat: 59.9908, lon: 29.7747, sea: 'Østersjøen', kind: 'naval', note: 'Base for Østersjøflåten.' },
   { id: 'baltiysk', name: 'Baltiysk', lat: 54.65, lon: 19.9167, sea: 'Østersjøen', kind: 'naval', note: 'Hovedkvarter og hovedbase for Østersjøflåten.' },

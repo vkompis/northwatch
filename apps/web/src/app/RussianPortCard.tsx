@@ -135,9 +135,14 @@ export default function RussianPortCard({ port }: { port: RussianPort }) {
           <a className="panel-link" href={googleEarthUrl(port)} {...ext}>
             Google Earth ↗
           </a>
+          {port.webcam && (
+            <a className="panel-link" href={port.webcam.url} {...ext}>
+              {port.webcam.label} ↗
+            </a>
+          )}
         </div>
         <div className="row muted">
-          Bilder: Copernicus Sentinel (ESA), Google. Posisjoner: Wikidata.
+          Bilder: Copernicus Sentinel (ESA), Google{port.webcam ? `, ${port.webcam.source}` : ''}. Posisjoner: Wikidata.
         </div>
       </div>
     </>
