@@ -15,7 +15,8 @@ export type StoredTrack = {
   intervalMin: number;
   /** When BarentsWatch last answered for this ship (ISO time) */
   updated: string;
-  spoofing: { kind: string; text: string; at: string }[];
+  /** `ring` is where spoofed fixes went round in a circle (aisSpoofing.ts) */
+  spoofing: { kind: string; text: string; at: string; ring?: { lon: number; lat: number; radiusKm: number } }[];
   points: StoredFix[];
 };
 
@@ -56,7 +57,7 @@ export function storedFromApi(mmsi: string, data: any, now = Date.now()): Stored
 /**
  * Both tracks' fixes in time order, cut to the last `keepDays` and thinned so
  * fixes are at least two thirds of the step apart (the same day fetched twice
- * comes back at other minutes). Spoofing lines keep the newest of each text.
+ * comes back at other minutes). Spoofing lines keep the newest of each text, and the newest ring.
  */
 const ENGLISH_REASON = /^(Reported |Position jumped |Jumped |Reports the same spot )/;
 
@@ -79,8 +80,10 @@ export function mergeStoredTracks(
     if (Date.parse(r.at) < cutoff * 1000) continue;
     // Saved before the interface went Norwegian; the server finds them again in Norwegian
     if (ENGLISH_REASON.test(r.text)) continue;
-    const had = spoofing.get(r.text);
-    if (!had || Date.parse(had.at) < Date.parse(r.at)) spoofing.set(r.text, r);
+    // A ring's text changes as it grows, so only the newest one is kept
+    const key = r.kind === 'ring' ? 'ring' : r.text;
+    const had = spoofing.get(key);
+    if (!had || Date.parse(had.at) < Date.parse(r.at)) spoofing.set(key, r);
   }
   return { ...next, spoofing: [...spoofing.values()], points };
 }

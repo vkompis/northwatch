@@ -29,6 +29,24 @@ import { CLICK_PRIORITY, offerClick } from '../utils/clickPriority';
 import { BASE_PATH, SNAPSHOT_MODE } from '../utils/siteMode';
 import { loadSnapshotTrack } from '../utils/snapshotTrack';
 
+/** The spoofing colour of the ring marker (markers/Circles/spoofring.svg) */
+const SPOOF_RING_COLOUR = '#c026d3';
+
+/** A spoofed ring from the track check (scripts-runner/aisSpoofing.ts) as a closed line */
+function spoofRingFeature(ring: { lon: number; lat: number; radiusKm: number }) {
+  const coords: [number, number][] = [];
+  const kx = 111.32 * Math.cos((ring.lat * Math.PI) / 180);
+  for (let i = 0; i <= 96; i++) {
+    const a = (i / 96) * 2 * Math.PI;
+    coords.push([ring.lon + (ring.radiusKm * Math.sin(a)) / kx, ring.lat + (ring.radiusKm * Math.cos(a)) / 111.32]);
+  }
+  return {
+    type: 'Feature' as const,
+    geometry: { type: 'LineString' as const, coordinates: coords },
+    properties: { kind: 'spoof-ring' },
+  };
+}
+
 export type VesselFeatureProps = {
   mmsi: string;
   name: string;
@@ -141,12 +159,14 @@ const LABEL_THEME: Record<MapTheme, Record<string, [string, string]>> = {
     'vessel-selected-label': ['#fde68a', 'rgba(4, 10, 20, 0.95)'],
     'vessel-scrub-label': ['#f2c27f', 'rgba(4, 10, 20, 0.95)'],
     'vessel-projection-labels': ['#e2e8f0', 'rgba(11, 18, 32, 0.92)'],
+    'vessel-track-spoof-label': ['#e879f9', 'rgba(4, 10, 20, 0.95)'],
   },
   light: {
     'vessels-label': ['#1c2a30', 'rgba(255, 255, 255, 0.92)'],
     'vessel-selected-label': ['#8a4b0f', 'rgba(255, 255, 255, 0.95)'],
     'vessel-scrub-label': ['#8a4b0f', 'rgba(255, 255, 255, 0.95)'],
     'vessel-projection-labels': ['#334155', 'rgba(255, 255, 255, 0.92)'],
+    'vessel-track-spoof-label': ['#a21caf', 'rgba(255, 255, 255, 0.95)'],
   },
 };
 
@@ -494,7 +514,7 @@ export default function VesselLayer({
       'watch-indicator',
     ];
     const trackSourceId = 'vessel-track';
-    const trackLayerIds = ['vessel-track-line', 'vessel-track-points'];
+    const trackLayerIds = ['vessel-track-line', 'vessel-track-points', 'vessel-track-spoof-ring', 'vessel-track-spoof-label'];
     const projSourceId = 'vessel-projection';
     const selSourceId = 'vessel-selected';
     const selLayerIds = ['vessel-selected-glow', 'vessel-selected-ring', 'vessel-selected-label'];
@@ -1153,6 +1173,45 @@ export default function VesselLayer({
           },
         });
       }
+      // Where spoofed fixes went round in a circle; the track leaves those fixes out
+      if (!map.getLayer('vessel-track-spoof-ring')) {
+        map.addLayer({
+          id: 'vessel-track-spoof-ring',
+          type: 'line',
+          source: trackSourceId,
+          filter: ['==', ['get', 'kind'], 'spoof-ring'],
+          layout: { visibility: 'none', 'line-join': 'round' },
+          paint: {
+            'line-color': SPOOF_RING_COLOUR,
+            'line-width': 1.8,
+            'line-dasharray': [2, 2],
+            'line-opacity': 0.9,
+          },
+        });
+      }
+      if (!map.getLayer('vessel-track-spoof-label')) {
+        map.addLayer({
+          id: 'vessel-track-spoof-label',
+          type: 'symbol',
+          source: trackSourceId,
+          filter: ['==', ['get', 'kind'], 'spoof-ring'],
+          layout: {
+            visibility: 'none',
+            'symbol-placement': 'line',
+            'symbol-spacing': 220,
+            'text-field': 'Forfalsket GPS',
+            'text-size': 11,
+            'text-font': MAP_FONT_REGULAR,
+            'text-max-angle': 40,
+            'text-rotation-alignment': 'map',
+          },
+          paint: {
+            'text-color': LABEL_THEME[themeRef.current]['vessel-track-spoof-label'][0],
+            'text-halo-color': LABEL_THEME[themeRef.current]['vessel-track-spoof-label'][1],
+            'text-halo-width': 1.4,
+          },
+        });
+      }
       if (!map.getLayer('vessel-track-points')) {
         map.addLayer({
           id: 'vessel-track-points',
@@ -1209,6 +1268,9 @@ export default function VesselLayer({
             properties: { kind: 'track', mmsi },
           });
         }
+        for (const r of Array.isArray(data?.meta?.spoofing) ? data.meta.spoofing : []) {
+          if (r?.kind === 'ring' && r.ring) features.push(spoofRingFeature(r.ring));
+        }
         const pts = data?.points?.features;
         onTrackRef.current?.({
           mmsi,
@@ -1250,8 +1312,10 @@ export default function VesselLayer({
         }
         try {
           if (map.getLayer('ships-hit')) {
+            map.moveLayer('vessel-track-spoof-ring', 'ships-hit');
             map.moveLayer('vessel-track-line', 'ships-hit');
             map.moveLayer('vessel-track-points', 'ships-hit');
+            map.moveLayer('vessel-track-spoof-label', 'ships-hit');
           }
         } catch {
           /* ignore */

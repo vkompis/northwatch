@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import {
   findSameSpotClusters,
+  findSpoofRing,
   jumpReasons,
   noteReport,
   noteSameSpotClusters,
+  ringReason,
   spoofingReasons,
   sweepSpoofing,
   trackReasons,
@@ -181,6 +183,63 @@ function steady(n: number, kn: number, stepMin: number, start = T0, lon0 = 10) {
   assert.deepEqual(findSameSpotClusters(seen.slice(0, 10).map((r) => ({ ...r, speed: 50, t: now - 3 * 3600e3 })), now), []);
   assert.deepEqual(findSameSpotClusters(seen.slice(0, 10).map((r, i) => ({ ...r, speed: 50, lon: 38 + i / 10 })), now), []);
   assert.deepEqual(findSameSpotClusters(seen.slice(0, 10).map((r, i) => ({ ...r, speed: 50, mmsi: `58670600${i}` })), now), []);
+}
+
+// A ring: spoofed GPS sends the fixes round a circle, jumping across it while the ship says it lies still
+{
+  const lat0 = 60.4755;
+  const lon0 = 27.9551;
+  const kx = 111.32 * Math.cos((lat0 * Math.PI) / 180);
+  // Golden-angle steps: each fix lands far round the ring from the last, all the way round
+  const at = (i: number, r: number, a: number) => ({
+    lon: lon0 + (r * Math.sin(a)) / kx,
+    lat: lat0 + (r * Math.cos(a)) / 111.32,
+  });
+  const ring = Array.from({ length: 40 }, (_, i) => ({
+    t: T0 + i * 15 * min,
+    ...at(i, 5.5 + (i % 3) * 0.2, i * 2.39996),
+    speed: i % 4 ? 0 : null,
+  }));
+  // The real position at anchor 15 km south, now and then
+  const anchor = Array.from({ length: 6 }, (_, i) => ({ t: T0 + (i * 6 + 3) * 15 * min + 60_000, lon: 28.0345, lat: 60.337, speed: 0.1 }));
+  const found = findSpoofRing([...ring, ...anchor]);
+  assert.ok(found, 'ring found');
+  assert.equal(found.fixes.length, 40);
+  assert.ok(Math.abs(found.ring.radiusKm - 5.7) < 0.3, String(found.ring.radiusKm));
+  assert.ok(Math.abs(found.ring.lat - lat0) < 0.01 && Math.abs(found.ring.lon - lon0) < 0.02);
+  // The anchorage is not on it
+  assert.ok(!found.fixes.some((f) => f.lat === 60.337));
+  const [reason] = ringReason(found);
+  assert.equal(reason.kind, 'ring');
+  assert.match(reason.text, /ring med 5,\d km radius, 40 ganger/);
+  assert.equal(reason.at, new Date(ring[39].t).toISOString());
+  assert.deepEqual(reason.ring, found.ring);
+  assert.ok(trackReasons(ring).some((r) => r.kind === 'ring'));
+
+  // A ship really sailing round a circle at 12 kn says so, and moves on steadily: no ring
+  const sailed = Array.from({ length: 40 }, (_, i) => ({
+    t: T0 + i * 15 * min,
+    ...at(i, 5.5, (i * 12 * 1.852 * 0.25) / 5.5),
+    speed: 12,
+  }));
+  assert.equal(findSpoofRing(sailed), null);
+  // Swinging round the anchor is far too small to count
+  const swing = Array.from({ length: 40 }, (_, i) => ({ t: T0 + i * 15 * min, ...at(i, 0.3, i * 2.39996), speed: 0 }));
+  assert.equal(findSpoofRing(swing), null);
+  // Too few fixes, or only one side of the circle
+  assert.equal(findSpoofRing(ring.slice(0, 10)), null);
+  assert.equal(findSpoofRing(ring.filter((f) => f.lat > lat0)), null);
+  // A ship going straight is never a ring
+  assert.equal(findSpoofRing(steady(60, 12, 15)), null);
+
+  // The live check finds it too, from fixes 10 min or more apart
+  const live = Array.from({ length: 30 }, (_, i) => ({
+    t: Date.now() - (30 - i) * 11 * min,
+    ...at(i, 5.5, i * 2.39996),
+    speed: 0,
+  }));
+  for (const f of live) noteReport('461000234', f, Date.now());
+  assert.ok(spoofingReasons('461000234').some((r) => r.kind === 'ring'));
 }
 
 console.log('aisSpoofing tests passed');

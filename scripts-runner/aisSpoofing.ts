@@ -12,6 +12,9 @@
  * 3. Several ships reporting one spot at speeds they could not hold there: 5 ships or more within
  *    1 km, 3 or more of them at 30 kn or more. Ships crowd together in harbour, but not at speed.
  *    This is what spoofed GPS looks like: every ship in range gets the same false position.
+ * 4. A ring: 12 fixes or more on a circle 1–25 km across the middle, all the way round, that
+ *    jump between far points of it much faster than the ship says it is going. Spoofed GPS in
+ *    the Gulf of Finland does this: the receiver is told it is sailing round a circle.
  *
  * A bad value counts for as long as a feed still shows that report, and 6 hours after. Jumps
  * count while both fixes are within the last 6 hours.
@@ -22,7 +25,10 @@
 import { MID_COUNTRIES } from '../packages/ui/src/utils/mid';
 import { haversineKm } from './darkVessels';
 
-export type SpoofReason = { kind: 'values' | 'jumps' | 'same-spot'; text: string; at: string };
+/** Where spoofed fixes went round in a circle */
+export type SpoofRing = { lon: number; lat: number; radiusKm: number };
+
+export type SpoofReason = { kind: 'values' | 'jumps' | 'same-spot' | 'ring'; text: string; at: string; ring?: SpoofRing };
 
 export type Fix = { t: number; lon: number; lat: number };
 
@@ -149,6 +155,161 @@ export function jumpReasons(fixes: Fix[]): SpoofReason[] {
   return [];
 }
 
+// --- Rings --------------------------------------------------------------------------------------
+
+/** Smaller rings could be a ship swinging round its anchor */
+const RING_MIN_KM = 1;
+const RING_MAX_KM = 25;
+/** A fix this close to the ring, as a share of its radius, is on it */
+const RING_BAND = 0.25;
+const RING_MIN_FIXES = 12;
+/** Of 8 equal sectors round the centre, the fixes on the ring cover at least this many */
+const RING_MIN_SECTORS = 6;
+/** A step along the ring is impossible when it is this long... */
+const RING_STEP_MIN_KM = 2;
+/** ...and this much faster than the speed the ship reported at either end */
+const RING_STEP_EXTRA_KN = 10;
+/** Steps between fixes this far apart in time say nothing about speed */
+const RING_STEP_MAX_MS = 2 * 3600e3;
+const RING_MIN_STEPS = 8;
+/** Share of the steps that must be impossible */
+const RING_MIN_BAD_SHARE = 0.5;
+
+export type RingFix = Fix & { speed?: unknown };
+
+export type FoundRing = { ring: SpoofRing; fixes: RingFix[]; bad: number; steps: number };
+
+type Xy = { x: number; y: number };
+type Circle = { x: number; y: number; r: number };
+
+const dist = (a: Xy, b: Xy) => Math.hypot(a.x - b.x, a.y - b.y);
+
+function circleThrough(a: Xy, b: Xy, c: Xy): Circle | null {
+  const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+  if (Math.abs(d) < 1e-9) return null;
+  const a2 = a.x * a.x + a.y * a.y;
+  const b2 = b.x * b.x + b.y * b.y;
+  const c2 = c.x * c.x + c.y * c.y;
+  const x = (a2 * (b.y - c.y) + b2 * (c.y - a.y) + c2 * (a.y - b.y)) / d;
+  const y = (a2 * (c.x - b.x) + b2 * (a.x - c.x) + c2 * (b.x - a.x)) / d;
+  return { x, y, r: Math.hypot(a.x - x, a.y - y) };
+}
+
+/** Least-squares circle (Kåsa) through points spread round it */
+function fitCircle(pts: Xy[]): Circle | null {
+  const n = pts.length;
+  if (n < 3) return null;
+  const mx = pts.reduce((s, p) => s + p.x, 0) / n;
+  const my = pts.reduce((s, p) => s + p.y, 0) / n;
+  let suu = 0, svv = 0, suv = 0, suuu = 0, svvv = 0, suvv = 0, svuu = 0;
+  for (const p of pts) {
+    const u = p.x - mx;
+    const v = p.y - my;
+    suu += u * u;
+    svv += v * v;
+    suv += u * v;
+    suuu += u * u * u;
+    svvv += v * v * v;
+    suvv += u * v * v;
+    svuu += v * u * u;
+  }
+  const det = suu * svv - suv * suv;
+  if (Math.abs(det) < 1e-9) return null;
+  const bu = (suuu + suvv) / 2;
+  const bv = (svvv + svuu) / 2;
+  const uc = (bu * svv - bv * suv) / det;
+  const vc = (suu * bv - suv * bu) / det;
+  const x = uc + mx;
+  const y = vc + my;
+  return { x, y, r: pts.reduce((s, p) => s + Math.hypot(p.x - x, p.y - y), 0) / n };
+}
+
+const onCircle = (pts: Xy[], c: Circle) =>
+  pts.flatMap((p, i) => (Math.abs(dist(p, c) - c.r) <= RING_BAND * c.r ? [i] : []));
+
+/**
+ * The fixes that go round a spoofed ring (see the header), or null. A ship that really sails in
+ * circles reports the speed it moves at, so its steps are not impossible.
+ */
+export function findSpoofRing(input: RingFix[]): FoundRing | null {
+  const fixes = input
+    .filter((f) => Number.isFinite(f.t) && Number.isFinite(f.lon) && Number.isFinite(f.lat))
+    .sort((a, b) => a.t - b.t);
+  if (fixes.length < RING_MIN_FIXES) return null;
+  const lat0 = fixes.reduce((s, f) => s + f.lat, 0) / fixes.length;
+  const lon0 = fixes.reduce((s, f) => s + f.lon, 0) / fixes.length;
+  const kx = 111.32 * Math.cos((lat0 * Math.PI) / 180);
+  const ky = 111.32;
+  const pts = fixes.map((f) => ({ x: (f.lon - lon0) * kx, y: (f.lat - lat0) * ky }));
+  const sized = (c: Circle | null): c is Circle => !!c && c.r >= RING_MIN_KM && c.r <= RING_MAX_KM;
+
+  // Three fixes in a row with long steps between them lie on the ring when the ship is spoofed
+  let best: { c: Circle; on: number[] } | null = null;
+  for (let i = 2; i < pts.length; i++) {
+    if (dist(pts[i - 2], pts[i - 1]) < RING_STEP_MIN_KM || dist(pts[i - 1], pts[i]) < RING_STEP_MIN_KM) continue;
+    const c = circleThrough(pts[i - 2], pts[i - 1], pts[i]);
+    if (!sized(c)) continue;
+    const on = onCircle(pts, c);
+    if (!best || on.length > best.on.length) best = { c, on };
+  }
+  if (!best || best.on.length < RING_MIN_FIXES) return null;
+  let { c, on } = best;
+  for (let pass = 0; pass < 2; pass++) {
+    const f = fitCircle(on.map((i) => pts[i]));
+    if (!sized(f)) return null;
+    c = f;
+    on = onCircle(pts, c);
+  }
+  if (on.length < RING_MIN_FIXES) return null;
+
+  const sectors = new Set(
+    on.map((i) => Math.floor(((Math.atan2(pts[i].y - c.y, pts[i].x - c.x) + Math.PI) / (2 * Math.PI)) * 8) % 8)
+  );
+  if (sectors.size < RING_MIN_SECTORS) return null;
+
+  // Steps from one fix on the ring to the next, with no fix off it between them
+  let steps = 0;
+  let bad = 0;
+  for (let k = 1; k < on.length; k++) {
+    const a = on[k - 1];
+    const b = on[k];
+    const ms = fixes[b].t - fixes[a].t;
+    if (b !== a + 1 || ms <= 0 || ms > RING_STEP_MAX_MS) continue;
+    steps++;
+    const km = dist(pts[a], pts[b]);
+    const said = Math.max(num(fixes[a].speed) ?? 0, num(fixes[b].speed) ?? 0);
+    if (km >= RING_STEP_MIN_KM && knots(km, ms) >= said + RING_STEP_EXTRA_KN) bad++;
+  }
+  if (steps < RING_MIN_STEPS || bad < steps * RING_MIN_BAD_SHARE) return null;
+
+  const round = (v: number, d: number) => Number(v.toFixed(d));
+  return {
+    ring: { lon: round(lon0 + c.x / kx, 5), lat: round(lat0 + c.y / ky, 5), radiusKm: round(c.r, 2) },
+    fixes: on.map((i) => fixes[i]),
+    bad,
+    steps,
+  };
+}
+
+/** The ring as a reason, dated at its last fix */
+export function ringReason(found: FoundRing | null): SpoofReason[] {
+  if (!found) return [];
+  const { ring, fixes } = found;
+  const span = fixes[fixes.length - 1].t - fixes[0].t;
+  const during = span < 48 * 3600e3 ? fmtDuration(span) : `${Math.round(span / 86400e3)} døgn`;
+  const km = ring.radiusKm.toFixed(1).replace('.', ',');
+  return [
+    {
+      kind: 'ring',
+      text:
+        `Posisjonen hoppet rundt på en ring med ${km} km radius, ${fixes.length} ganger på ${during}, ` +
+        'mens skipet meldte at det gikk mye saktere. GPS-en er trolig forfalsket',
+      at: new Date(fixes[fixes.length - 1].t).toISOString(),
+      ring,
+    },
+  ];
+}
+
 export type SpotReport = Fix & { mmsi: string; name?: string | null; speed?: unknown; shipType?: unknown };
 
 export type SameSpotCluster = { lon: number; lat: number; ships: SpotReport[]; fast: number; at: number };
@@ -211,7 +372,7 @@ export function trackReasons(reports: Report[]): SpoofReason[] {
       out.push({ kind: 'values', text, at: new Date(r.t).toISOString() });
     }
   }
-  return [...out, ...jumpReasons(reports)];
+  return [...out, ...jumpReasons(reports), ...ringReason(findSpoofRing(reports))];
 }
 
 // --- Live tracker -------------------------------------------------------------------------------
@@ -232,7 +393,7 @@ export function noteSameSpotClusters(reports: SpotReport[], now = Date.now()): v
 export const currentSameSpotClusters = () => sameSpotClusters;
 
 type ShipState = {
-  fixes: Fix[];
+  fixes: RingFix[];
   /** Bad values by kind, with when a feed last showed the report */
   values: Map<string, { reason: SpoofReason; seenAt: number }>;
   track: SpoofReason[];
@@ -271,7 +432,7 @@ export function noteReport(mmsi: string, r: Report, now = Date.now()): void {
   if (prev && r.t - prev.t < SAMPLE_MS && haversineKm(prev, r) < JUMP_MIN_KM) return;
   const next = s.fixes[i];
   if (next && next.t - r.t < SAMPLE_MS && haversineKm(next, r) < JUMP_MIN_KM) return;
-  s.fixes.splice(i, 0, { t: r.t, lon: r.lon, lat: r.lat });
+  s.fixes.splice(i, 0, { t: r.t, lon: r.lon, lat: r.lat, speed: num(r.speed) });
   if (s.fixes.length > MAX_FIXES) s.fixes.splice(0, s.fixes.length - MAX_FIXES);
 }
 
@@ -287,9 +448,11 @@ export function noteTrackReasons(mmsi: string, reasons: SpoofReason[], now = Dat
 export function spoofingReasons(mmsi: string, now = Date.now()): SpoofReason[] {
   const s = ships.get(mmsi);
   if (!s) return [];
+  const recent = s.fixes.filter((f) => now - f.t <= LIVE_WINDOW_MS);
   const live = [
     ...[...s.values.values()].filter((v) => now - v.seenAt <= LIVE_WINDOW_MS).map((v) => v.reason),
-    ...jumpReasons(s.fixes.filter((f) => now - f.t <= LIVE_WINDOW_MS)),
+    ...jumpReasons(recent),
+    ...ringReason(findSpoofRing(recent)),
   ];
   const fromTrack = now - s.trackAt <= TRACK_KEEP_MS ? s.track : [];
   const out = [...live];

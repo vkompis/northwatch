@@ -11,6 +11,7 @@
 import fs from 'fs';
 import path from 'path';
 import { dataCache, dataSource, ensureDir } from './paths';
+import { findSpoofRing, ringReason } from './aisSpoofing';
 import {
   mergeStoredTracks,
   STORED_TRACK_DAYS,
@@ -96,12 +97,27 @@ function km(a: [number, number], b: [number, number]): number {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-/** The live position is spoofed when the spoofing checks found something around its time */
+/**
+ * The live position is spoofed when the spoofing checks found something around its time. A ring
+ * is left to the track check below, which needs the fixes on it to find it again next run.
+ */
 function spoofedNow(v: any): boolean {
   const t = Date.parse(String(v.timestamp ?? ''));
   return (Array.isArray(v.spoofing) ? v.spoofing : []).some(
-    (r: any) => Number.isFinite(t) && Math.abs(Date.parse(r?.at) - t) <= SPOOF_NEAR_MS
+    (r: any) => r?.kind !== 'ring' && Number.isFinite(t) && Math.abs(Date.parse(r?.at) - t) <= SPOOF_NEAR_MS
   );
+}
+
+/**
+ * The track with its spoofed ring found again: the cached copy keeps the fixes on the ring, so the
+ * next run can find it; the published one leaves them out, since the ship was not there.
+ */
+function withRing(track: StoredTrack): { cached: StoredTrack; shown: StoredTrack } {
+  const found = findSpoofRing(track.points.map((p) => ({ t: p[0] * 1000, lon: p[1], lat: p[2], speed: p[3] })));
+  if (!found) return { cached: track, shown: track };
+  const cached = { ...track, spoofing: [...track.spoofing.filter((r) => r.kind !== 'ring'), ...ringReason(found)] };
+  const onRing = new Set(found.fixes.map((f) => Math.round(f.t / 1000)));
+  return { cached, shown: { ...cached, points: cached.points.filter((p) => !onRing.has(p[0])) } };
 }
 
 /**
@@ -183,11 +199,13 @@ async function writeTracks(base: string, outDir: string, vessels: any[]): Promis
       };
       if (fix) next.points.push(fix);
       const fakeSpot: [number, number] | null = spoofedNow(v) ? [v.lon, v.lat] : null;
-      const track = withoutFakeFixes(mergeStoredTracks(prev, next, now), fakeSpot, v.military ? Infinity : TRACK_MAX_KN);
-      fs.writeFileSync(cached, JSON.stringify(track));
+      const track = withRing(
+        withoutFakeFixes(mergeStoredTracks(prev, next, now), fakeSpot, v.military ? Infinity : TRACK_MAX_KN)
+      );
+      fs.writeFileSync(cached, JSON.stringify(track.cached));
       // One position is not a track yet
-      if (track.points.length >= 2) {
-        fs.writeFileSync(path.join(outTracks, v.mmsi), JSON.stringify(track));
+      if (track.shown.points.length >= 2) {
+        fs.writeFileSync(path.join(outTracks, v.mmsi), JSON.stringify(track.shown));
         published++;
       }
     }
