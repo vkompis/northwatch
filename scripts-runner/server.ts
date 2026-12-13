@@ -79,7 +79,6 @@ import {
   currentSameSpotClusters,
   noteReport,
   noteSameSpotClusters,
-  findSpoofRing,
   noteTrackReasons,
   spoofingReasons,
   sweepSpoofing,
@@ -2285,25 +2284,15 @@ async function fetchHistoricTrack(mmsi: string, days: number, intervalMin: numbe
   const shipType =
     populateFromStaticCache(mmsi, {}).shipType ??
     (rowType == null ? null : typeof rowType === 'string' ? rowType : getShipTypeDescriptionFromCode(rowType));
-  const reports = rows.map((p) => ({
-    t: Date.parse(p.time),
-    lon: p.lon,
-    lat: p.lat,
-    course: p.course,
-    heading: p.heading,
-    speed: p.speed,
-    shipType,
-  }));
-  const spoofing = trackReasons(reports);
+  const spoofing = trackReasons(
+    rows.map((p) => ({ t: Date.parse(p.time), lon: p.lon, lat: p.lat, course: p.course, heading: p.heading, speed: p.speed, shipType }))
+  );
   noteTrackReasons(mmsi, spoofing);
-  // Fixes on a spoofed ring are not where the ship was: the line leaves them out
-  const ringTimes = new Set((findSpoofRing(reports)?.fixes || []).map((f) => f.t));
-  const real = ringTimes.size ? rows.filter((p) => !ringTimes.has(Date.parse(p.time))) : rows;
 
   const keep: typeof rows = [];
   let lastKeptTs = 0;
   const stepMs = intervalMin * 60 * 1000;
-  for (const p of real) {
+  for (const p of rows) {
     const t = new Date(p.time).getTime();
     if (!Number.isFinite(t)) continue;
     if (keep.length === 0 || t - lastKeptTs >= stepMs) {
@@ -2311,8 +2300,8 @@ async function fetchHistoricTrack(mmsi: string, days: number, intervalMin: numbe
       lastKeptTs = t;
     }
   }
-  if (real.length && (!keep.length || keep[keep.length - 1].time !== real[real.length - 1].time)) {
-    keep.push(real[real.length - 1]);
+  if (rows.length && (!keep.length || keep[keep.length - 1].time !== rows[rows.length - 1].time)) {
+    keep.push(rows[rows.length - 1]);
   }
 
   const line = {

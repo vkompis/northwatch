@@ -82,60 +82,19 @@ function keepsTrack(v: any): boolean {
   );
 }
 
-/** No tracked merchant or research ship does this; a fix reporting it is spoofed (fast navy craft can) */
-const TRACK_MAX_KN = 50;
-/** A spoofing finding this close to the fix makes the fix itself suspect */
-const SPOOF_NEAR_MS = 3600e3;
-/** Saved fixes this close to a spoofed position are the same fake spot */
-const FAKE_SPOT_KM = 3;
-
-function km(a: [number, number], b: [number, number]): number {
-  const rad = Math.PI / 180;
-  const dLat = (b[1] - a[1]) * rad;
-  const dLon = (b[0] - a[0]) * rad;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dLon / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.sqrt(h));
-}
-
 /**
- * The live position is spoofed when the spoofing checks found something around its time. A ring
- * is left to the track check below, which needs the fixes on it to find it again next run.
+ * Spoofed fixes stay in the track, since the map shows what the ship sent; the track only gets a
+ * note. A ring is found again on the stored fixes each run, so its note covers the whole ring.
  */
-function spoofedNow(v: any): boolean {
-  const t = Date.parse(String(v.timestamp ?? ''));
-  return (Array.isArray(v.spoofing) ? v.spoofing : []).some(
-    (r: any) => r?.kind !== 'ring' && Number.isFinite(t) && Math.abs(Date.parse(r?.at) - t) <= SPOOF_NEAR_MS
-  );
-}
-
-/**
- * The track with its spoofed ring found again: the cached copy keeps the fixes on the ring, so the
- * next run can find it; the published one leaves them out, since the ship was not there.
- */
-function withRing(track: StoredTrack): { cached: StoredTrack; shown: StoredTrack } {
+function withRingNote(track: StoredTrack): StoredTrack {
   const found = findSpoofRing(track.points.map((p) => ({ t: p[0] * 1000, lon: p[1], lat: p[2], speed: p[3] })));
-  if (!found) return { cached: track, shown: track };
-  const cached = { ...track, spoofing: [...track.spoofing.filter((r) => r.kind !== 'ring'), ...ringReason(found)] };
-  const onRing = new Set(found.fixes.map((f) => Math.round(f.t / 1000)));
-  return { cached, shown: { ...cached, points: cached.points.filter((p) => !onRing.has(p[0])) } };
+  return found ? { ...track, spoofing: [...track.spoofing.filter((r) => r.kind !== 'ring'), ...ringReason(found)] } : track;
 }
 
-/**
- * Drops fixes no real ship reports (an impossible speed) and, while the ship is spoofed, the
- * fixes saved at its fake spot. GPS spoofing in the Gulf of Finland puts ships hundreds of km
- * inland, and a track through them would draw lines across Russia.
- */
-function withoutFakeFixes(track: StoredTrack, fakeSpot: [number, number] | null, maxKn = TRACK_MAX_KN): StoredTrack {
-  const points = track.points.filter(
-    (p) => !(p[3] != null && p[3] >= maxKn) && !(fakeSpot && km([p[1], p[2]], fakeSpot) <= FAKE_SPOT_KM)
-  );
-  return points.length === track.points.length ? track : { ...track, points };
-}
-
-/** The ship's position in this snapshot as a track fix (not a GFW last-seen or spoofed position) */
+/** The ship's position in this snapshot as a track fix (not a GFW last-seen position) */
 function liveFix(v: any): StoredFix | null {
   const t = Date.parse(String(v.timestamp ?? ''));
-  if (v.lastSeenOnly || spoofedNow(v) || !Number.isFinite(t) || !Number.isFinite(v.lon) || !Number.isFinite(v.lat)) {
+  if (v.lastSeenOnly || !Number.isFinite(t) || !Number.isFinite(v.lon) || !Number.isFinite(v.lat)) {
     return null;
   }
   const n = (x: unknown) => (x != null && x !== '' && Number.isFinite(Number(x)) ? Number(x) : null);
@@ -198,14 +157,13 @@ async function writeTracks(base: string, outDir: string, vessels: any[]): Promis
         points: [],
       };
       if (fix) next.points.push(fix);
-      const fakeSpot: [number, number] | null = spoofedNow(v) ? [v.lon, v.lat] : null;
-      const track = withRing(
-        withoutFakeFixes(mergeStoredTracks(prev, next, now), fakeSpot, v.military ? Infinity : TRACK_MAX_KN)
-      );
-      fs.writeFileSync(cached, JSON.stringify(track.cached));
+      // What the spoofing checks found live stays with the track as a note, next to the fixes
+      next.spoofing.push(...(Array.isArray(v.spoofing) ? v.spoofing : []).filter((r: any) => r?.kind && r?.text && r?.at));
+      const track = withRingNote(mergeStoredTracks(prev, next, now));
+      fs.writeFileSync(cached, JSON.stringify(track));
       // One position is not a track yet
-      if (track.shown.points.length >= 2) {
-        fs.writeFileSync(path.join(outTracks, v.mmsi), JSON.stringify(track.shown));
+      if (track.points.length >= 2) {
+        fs.writeFileSync(path.join(outTracks, v.mmsi), JSON.stringify(track));
         published++;
       }
     }
@@ -213,7 +171,7 @@ async function writeTracks(base: string, outDir: string, vessels: any[]): Promis
   await Promise.all([1, 2, 3].map(worker));
 
   // A ship gone from the map keeps its track until its last position is 14 days old. One with
-  // no position yet (all spoofed, say) stays a day, so BarentsWatch is not asked again each run.
+  // no position yet stays a day, so BarentsWatch is not asked again each run.
   for (const name of fs.readdirSync(cacheDir)) {
     const file = path.join(cacheDir, name);
     try {

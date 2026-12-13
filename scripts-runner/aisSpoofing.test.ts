@@ -213,7 +213,6 @@ function steady(n: number, kn: number, stepMin: number, start = T0, lon0 = 10) {
   assert.equal(reason.kind, 'ring');
   assert.match(reason.text, /ring med 5,\d km radius, 40 ganger/);
   assert.equal(reason.at, new Date(ring[39].t).toISOString());
-  assert.deepEqual(reason.ring, found.ring);
   assert.ok(trackReasons(ring).some((r) => r.kind === 'ring'));
 
   // A ship really sailing round a circle at 12 kn says so, and moves on steadily: no ring

@@ -73,22 +73,20 @@ const answer = (hoursAgo: number[], spoofing: any[] = []) => ({
   );
 }
 
-// A ring's text grows each run; only the newest ring is kept, other reasons by text
+// A finding whose numbers change (a ring growing each run) is kept once, the newest
 {
-  const ring = { lon: 27.96, lat: 60.48, radiusKm: 5.5 };
   const prev = storedFromApi('1', answer([5]), now);
   prev.spoofing = [
-    { kind: 'ring', text: 'ring 20 ganger', at: at(5), ring },
+    { kind: 'ring', text: 'ring 20 ganger', at: at(5) },
     { kind: 'values', text: 'x', at: at(5) },
   ];
   const next = storedFromApi('1', answer([2]), now);
-  next.spoofing = [{ kind: 'ring', text: 'ring 30 ganger', at: at(2), ring }];
+  next.spoofing = [{ kind: 'ring', text: 'ring 30 ganger', at: at(2) }];
   const merged = mergeStoredTracks(prev, next, now);
   assert.deepEqual(
     merged.spoofing.map((r) => r.text).sort(),
     ['ring 30 ganger', 'x']
   );
-  assert.deepEqual(merged.spoofing.find((r) => r.kind === 'ring')?.ring, ring);
 }
 
 console.log('snapshotTrack.test.ts: ok');

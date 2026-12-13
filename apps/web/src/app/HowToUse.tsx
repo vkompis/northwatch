@@ -72,9 +72,11 @@ export default function HowToUse() {
       <p>
         <b>Mulig AIS-forfalskning</b> markeres bare når skipet melder noe som er fysisk umulig: en
         kurs over 360°, 40 knop eller mer for et laste-, tank-, fiske- eller slepefartøy, posisjoner
-        som hopper lenger enn noe skip kan seile, eller flere skip som melder samme posisjon i umulig
-        fart. Det siste tyder på at GPS-en er forfalsket og at skipene egentlig er et annet sted;
-        posisjonen de deler, vises under <b>Aktivitet</b>. Én enkelt avvikende posisjon er ikke nok.
+        som hopper lenger enn noe skip kan seile, posisjoner som hopper rundt i en ring mens skipet
+        melder lav fart, eller flere skip som melder samme posisjon i umulig fart. De to siste tyder
+        på at GPS-en er forfalsket og at skipene egentlig er et annet sted; posisjonen de deler,
+        vises under <b>Aktivitet</b>. Én enkelt avvikende posisjon er ikke nok. Sporet viser alle
+        posisjonene skipet har sendt, også de som trolig er forfalsket; skipskortet forklarer hvorfor.
       </p>
       <p>
         <b>Tidslinjen</b> under kartet viser fart, posisjonsmeldinger, perioder uten posisjon og

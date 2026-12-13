@@ -28,7 +28,7 @@ import { haversineKm } from './darkVessels';
 /** Where spoofed fixes went round in a circle */
 export type SpoofRing = { lon: number; lat: number; radiusKm: number };
 
-export type SpoofReason = { kind: 'values' | 'jumps' | 'same-spot' | 'ring'; text: string; at: string; ring?: SpoofRing };
+export type SpoofReason = { kind: 'values' | 'jumps' | 'same-spot' | 'ring'; text: string; at: string };
 
 export type Fix = { t: number; lon: number; lat: number };
 
@@ -305,7 +305,6 @@ export function ringReason(found: FoundRing | null): SpoofReason[] {
         `Posisjonen hoppet rundt på en ring med ${km} km radius, ${fixes.length} ganger på ${during}, ` +
         'mens skipet meldte at det gikk mye saktere. GPS-en er trolig forfalsket',
       at: new Date(fixes[fixes.length - 1].t).toISOString(),
-      ring,
     },
   ];
 }
