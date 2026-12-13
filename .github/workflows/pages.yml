@@ -142,6 +142,14 @@ jobs:
           key: site-identity-${{ github.run_id }}
           restore-keys: site-identity-
 
+      # The coastline (Natural Earth) for telling meetings at sea from ships waiting off a port.
+      # It does not change, so it is fetched once and kept.
+      - uses: actions/cache/restore@v6
+        id: land
+        with:
+          path: data/cache/land
+          key: land-v1
+
       - name: Collect snapshot
         working-directory: scripts-runner
         env:
@@ -180,6 +188,12 @@ jobs:
         with:
           path: data/cache/site-identity
           key: site-identity-${{ github.run_id }}
+
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() && steps.land.outputs.cache-hit != 'true' && hashFiles('data/cache/land/coast.json') != '' }}
+        with:
+          path: data/cache/land
+          key: land-v1
 
       - name: Build static site
         env:

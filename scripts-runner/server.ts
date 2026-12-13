@@ -62,6 +62,7 @@ import { AIRSPACE_DATA_VERSION, fetchAirspaceToFile, readAirspaceMeta } from './
 import { SEA_AREAS_DATA_VERSION, fetchSeaAreasToFile, readSeaAreasMeta } from './fetchSeaAreas';
 import { KYSTVERKET_DATA_VERSION, fetchKystverketToFile, readKystverketMeta } from './fetchKystverket';
 import { currentInfraDwell, INFRA_WATCH_RULES, resetInfraWatch, updateInfraWatch } from './infraWatch';
+import { coastIndex, kmToCoast } from './landDistance';
 import {
   MAX_KN as DARK_MAX_KN,
   detectionDay,
@@ -78,6 +79,7 @@ import {
   currentSameSpotClusters,
   noteReport,
   noteSameSpotClusters,
+  findSpoofRing,
   noteTrackReasons,
   spoofingReasons,
   sweepSpoofing,
@@ -2024,6 +2026,8 @@ const EXTRA_PORTS: { name: string; lon: number; lat: number; radiusNm: number }[
 ];
 const PORT_RADIUS_NM = 1.5;
 const RENDEZVOUS_MAX_KN = 3;
+/** Ships this close to land are often waiting together to go into port, so they are not a meeting */
+const MEETING_MIN_KM_FROM_LAND = 5;
 const HEURISTIC_MAX_AGE_MS = 3 * 60 * 60 * 1000;
 
 let HEURISTIC_PORTS: { lon: number; lat: number; radiusNm: number }[] | null = null;
@@ -2105,6 +2109,10 @@ app.get('/api/incidents/live', async (req, res) => {
     const name = (v: any) => v.vessel_name || v.mmsi;
     const incidents: any[] = [];
     const seenPairs = new Set<string>();
+    // Without the coastline (not fetched yet, or the fetch failed) every meeting is kept
+    const coast = await coastIndex();
+    const nearLand = (lon: number, lat: number) =>
+      !!coast && Number.isFinite(kmToCoast(coast, lon, lat, MEETING_MIN_KM_FROM_LAND));
 
     for (const { v: a, why } of subjects) {
       if (!slow(a)) continue;
@@ -2115,6 +2123,7 @@ app.get('/api/incidents/live', async (req, res) => {
         const key = [a.mmsi, b.mmsi].sort().join('-');
         if (seenPairs.has(key)) continue;
         seenPairs.add(key);
+        if (nearLand((a.lon + b.lon) / 2, (a.lat + b.lat) / 2)) continue;
         const bWhy = interestReason(b);
         incidents.push({
           id: `prox-${key}`,
@@ -2195,6 +2204,7 @@ app.get('/api/incidents/live', async (req, res) => {
         liveCount: list.length,
         proxNm,
         loiterKn,
+        meetingMinKmFromLand: coast ? MEETING_MIN_KM_FROM_LAND : null,
         infraRules: INFRA_WATCH_RULES,
         note:
           'Heuristic only — Russian / sanctioned / shadow / research vessels at sea, and any ship lingering over cables or pipelines; harbours, moored and old fixes skipped.',
@@ -2275,15 +2285,25 @@ async function fetchHistoricTrack(mmsi: string, days: number, intervalMin: numbe
   const shipType =
     populateFromStaticCache(mmsi, {}).shipType ??
     (rowType == null ? null : typeof rowType === 'string' ? rowType : getShipTypeDescriptionFromCode(rowType));
-  const spoofing = trackReasons(
-    rows.map((p) => ({ t: Date.parse(p.time), lon: p.lon, lat: p.lat, course: p.course, heading: p.heading, speed: p.speed, shipType }))
-  );
+  const reports = rows.map((p) => ({
+    t: Date.parse(p.time),
+    lon: p.lon,
+    lat: p.lat,
+    course: p.course,
+    heading: p.heading,
+    speed: p.speed,
+    shipType,
+  }));
+  const spoofing = trackReasons(reports);
   noteTrackReasons(mmsi, spoofing);
+  // Fixes on a spoofed ring are not where the ship was: the line leaves them out
+  const ringTimes = new Set((findSpoofRing(reports)?.fixes || []).map((f) => f.t));
+  const real = ringTimes.size ? rows.filter((p) => !ringTimes.has(Date.parse(p.time))) : rows;
 
   const keep: typeof rows = [];
   let lastKeptTs = 0;
   const stepMs = intervalMin * 60 * 1000;
-  for (const p of rows) {
+  for (const p of real) {
     const t = new Date(p.time).getTime();
     if (!Number.isFinite(t)) continue;
     if (keep.length === 0 || t - lastKeptTs >= stepMs) {
@@ -2291,8 +2311,8 @@ async function fetchHistoricTrack(mmsi: string, days: number, intervalMin: numbe
       lastKeptTs = t;
     }
   }
-  if (rows.length && (!keep.length || keep[keep.length - 1].time !== rows[rows.length - 1].time)) {
-    keep.push(rows[rows.length - 1]);
+  if (real.length && (!keep.length || keep[keep.length - 1].time !== real[real.length - 1].time)) {
+    keep.push(real[real.length - 1]);
   }
 
   const line = {
@@ -3423,6 +3443,8 @@ app.post('/api/sanctions/refresh', async (_req, res) => {
 app.listen(PORT, () => {
   console.log(`SvalMap server on http://localhost:${PORT}`);
   console.log(`[gfw] base=${GFW_API_BASE} token=${GFW_API_TOKEN ? 'configured' : 'MISSING'}`);
+  // The coastline for telling meetings at sea from ships waiting off a port (fetched once)
+  void coastIndex();
   // Russian research ships are followed anywhere in the world, not just in the area
   startAisStreamClient({ worldwideMmsi: RUSSIAN_RESEARCH_VESSELS.map((v) => v.mmsi) });
   console.log(

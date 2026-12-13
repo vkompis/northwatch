@@ -88,7 +88,8 @@ export default function HowToUse() {
         under 2 knop i 30 minutter innenfor 500 m fra en sjøkabel, rørledning eller stor strømkabel
         i norske farvann. Sjøkablene er Nkoms, ikke de forenklede fra TeleGeography. Den andre viser
         skip av interesse som ligger stille eller tett inntil et annet skip, hvor som helst til sjøs,
-        også langt fra kabler. <b>Global Fishing Watch</b> viser AIS-brudd, kadreiing/lav fart til
+        også langt fra kabler. Skip som ligger tett nærmere land enn 5 km, regnes ikke som et møte,
+        siden skip ofte venter samlet utenfor en havn. <b>Global Fishing Watch</b> viser AIS-brudd, kadreiing/lav fart til
         sjøs, møter og havnebesøk de siste 30 dagene, og radardeteksjoner, som kommer omtrent fem
         dager forsinket.
       </p>

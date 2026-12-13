@@ -98,7 +98,8 @@ export default function LiveIncidentsPanel({
           <div className="live-incidents-head">Stopp og møter til sjøs</div>
           <div className="item hint">
             Skip av interesse som ligger stille eller er tett inntil et annet skip, hvor som helst
-            til sjøs. Dette har ikke noe med kabler å gjøre.
+            til sjøs. Møter nærmere land enn 5 km er utelatt, for der ligger skip ofte og venter på
+            å komme inn til havn. Dette har ikke noe med kabler å gjøre.
           </div>
           {stops.length ? list(stops.slice(0, 12)) : <div className="item hint">Ingen nå</div>}
         </>
