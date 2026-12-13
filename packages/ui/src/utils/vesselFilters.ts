@@ -264,6 +264,9 @@ export const VESSEL_FILTER_PRESETS: { id: string; label: string; filters: Vessel
   { id: 'all', label: 'Alle skip', filters: { ...DEFAULT_VESSEL_FILTERS } },
 ];
 
+/** Only ships with possible AIS spoofing: what the Aktivitet menu's switch for it shows */
+export const SPOOFING_ONLY_FILTERS: VesselFilterFlags = { ...DEFAULT_VESSEL_FILTERS, spoofing: true };
+
 export function sameFilters(a: VesselFilterFlags, b: VesselFilterFlags): boolean {
   return ALL_KEYS.every((k) => a[k] === b[k]);
 }

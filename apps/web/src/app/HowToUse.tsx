@@ -91,7 +91,9 @@ export default function HowToUse() {
         i norske farvann. Sjøkablene er Nkoms, ikke de forenklede fra TeleGeography. Den andre viser
         skip av interesse som ligger stille eller tett inntil et annet skip, hvor som helst til sjøs,
         også langt fra kabler. Skip som ligger tett nærmere land enn 5 km, regnes ikke som et møte,
-        siden skip ofte venter samlet utenfor en havn. <b>Global Fishing Watch</b> viser AIS-brudd, kadreiing/lav fart til
+        siden skip ofte venter samlet utenfor en havn. <b>Mulig AIS-forfalskning</b> viser bare skipene
+        med tegn på forfalskning, med en liste over dem og hva som ble funnet; slår du den av, får du
+        tilbake skipene du viste før. <b>Global Fishing Watch</b> viser AIS-brudd, kadreiing/lav fart til
         sjøs, møter og havnebesøk de siste 30 dagene, og radardeteksjoner, som kommer omtrent fem
         dager forsinket.
       </p>

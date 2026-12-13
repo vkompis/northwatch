@@ -109,7 +109,7 @@ function liveFix(v: any): StoredFix | null {
  * last run's tracks wait in data/cache/site-tracks (kept by pages.yml), so a run
  * only asks BarentsWatch for the last day.
  */
-async function writeTracks(base: string, outDir: string, vessels: any[]): Promise<void> {
+async function writeTracks(base: string, outDir: string, vessels: any[]): Promise<Map<string, StoredTrack['spoofing']>> {
   const cacheDir = dataCache('site-tracks');
   const outTracks = path.join(outDir, 'api/tracks');
   ensureDir(cacheDir);
@@ -120,6 +120,7 @@ async function writeTracks(base: string, outDir: string, vessels: any[]): Promis
   let published = 0;
   let failed = 0;
   let firstError = '';
+  const spoofing = new Map<string, StoredTrack['spoofing']>();
 
   async function worker() {
     for (let v = queue.shift(); v; v = queue.shift()) {
@@ -160,6 +161,7 @@ async function writeTracks(base: string, outDir: string, vessels: any[]): Promis
       // What the spoofing checks found live stays with the track as a note, next to the fixes
       next.spoofing.push(...(Array.isArray(v.spoofing) ? v.spoofing : []).filter((r: any) => r?.kind && r?.text && r?.at));
       const track = withRingNote(mergeStoredTracks(prev, next, now));
+      if (track.spoofing.length) spoofing.set(v.mmsi, track.spoofing);
       fs.writeFileSync(cached, JSON.stringify(track));
       // One position is not a track yet
       if (track.points.length >= 2) {
@@ -188,6 +190,29 @@ async function writeTracks(base: string, outDir: string, vessels: any[]): Promis
     `[snapshot] tracks for ${published} of ${ships} tracked ships` +
       (failed ? `; ${failed} fetches failed (first: ${firstError})` : '')
   );
+  return spoofing;
+}
+
+/** As long as the live checks keep a finding (aisSpoofing.ts) */
+const TRACK_SPOOF_MARK_MS = 6 * 3600e3;
+
+/**
+ * Marks the ships whose track found spoofing lately, as the live checks would have. A run only
+ * hears a few minutes of AIS, too little to see a ring the track shows plainly.
+ */
+function markTrackSpoofing(vessels: any[], found: Map<string, StoredTrack['spoofing']>, now = Date.now()): number {
+  const shape = (r: { kind: string; text: string }) => `${r.kind}:${String(r.text).replace(/\d+/g, '#')}`;
+  let marked = 0;
+  for (const v of vessels) {
+    const live: any[] = Array.isArray(v.spoofing) ? v.spoofing : [];
+    const add = (found.get(v.mmsi) || []).filter(
+      (r) => now - Date.parse(r.at) <= TRACK_SPOOF_MARK_MS && !live.some((l) => shape(l) === shape(r))
+    );
+    if (!add.length) continue;
+    if (!live.length) marked++;
+    v.spoofing = [...live, ...add];
+  }
+  return marked;
 }
 
 /** A ship's names and flags change seldom: ask GFW again after a week */
@@ -331,7 +356,12 @@ async function main() {
   fs.writeFileSync(path.join(outDir, 'api/sanctions/lookups'), JSON.stringify(lookups));
   console.log(`[snapshot] list entries for ${Object.keys(lookups).length} flagged ships`);
 
-  await writeTracks(base, outDir, vessels);
+  const trackSpoofing = await writeTracks(base, outDir, vessels);
+  const marked = markTrackSpoofing(vessels, trackSpoofing);
+  if (marked) {
+    fs.writeFileSync(path.join(outDir, 'api/live-positions'), JSON.stringify(vessels));
+    console.log(`[snapshot] ${marked} more ships marked for spoofing their track showed`);
+  }
   await writeIdentities(base, outDir, vessels);
 
   fs.cpSync(dataSource('overlays'), path.join(outDir, 'overlays'), { recursive: true });

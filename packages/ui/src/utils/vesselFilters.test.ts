@@ -3,6 +3,7 @@ import {
   DEFAULT_VESSEL_FILTERS,
   INITIAL_VESSEL_FILTERS,
   VESSEL_FILTER_PRESETS,
+  SPOOFING_ONLY_FILTERS,
   sameFilters,
   vesselPassesFilter,
   vesselFiltersFromUrlTokens,
@@ -285,5 +286,14 @@ assert.equal(vesselPassesFilter({ category: 'research', research: 1, mmsi: '2735
 assert.equal(vesselPassesFilter({ category: 'eu', mmsi: '215000001', shadowfleet: 1 }, interest), true);
 assert.equal(vesselPassesFilter({ category: 'norway', mmsi: '257000001' }, interest), false);
 assert.deepEqual(vesselFiltersFromUrlTokens(vesselFiltersToUrlTokens(interest)), interest);
+
+// The Aktivitet switch: ships with possible AIS spoofing under any flag, nothing else
+{
+  const f = SPOOFING_ONLY_FILTERS;
+  assert.equal(vesselPassesFilter({ category: 'china', mmsi: '412460073', spoofing: 1 }, f), true);
+  assert.equal(vesselPassesFilter({ category: 'russia', flagCountry: 'russia', mmsi: '273111111' }, f), false);
+  assert.deepEqual(vesselFiltersToUrlTokens(f), ['spoof']);
+  assert.ok(sameFilters(vesselFiltersFromUrlTokens(['spoof']), f));
+}
 
 console.log('vesselFilters.test.ts: ok');

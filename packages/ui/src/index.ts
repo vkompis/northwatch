@@ -148,6 +148,7 @@ export {
   vesselShipClass,
   vesselPassesFilter,
   VESSEL_FILTER_PRESETS,
+  SPOOFING_ONLY_FILTERS,
   sameFilters,
   mergeVesselFilters,
   vesselFiltersToUrlTokens,

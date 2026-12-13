@@ -52,6 +52,7 @@ import {
   resolveShipClass,
   vesselPassesFilter,
   VESSEL_FILTER_PRESETS,
+  SPOOFING_ONLY_FILTERS,
   sameFilters,
   type MapTheme,
   isRussianResearchVessel,
@@ -134,7 +135,9 @@ import LayerRow, {
   RampMarker,
   PlaneMarker,
   RingMarker,
+  SpoofMarker,
 } from './LayerRow';
+import SpoofedShipsPanel, { spoofedShips } from './SpoofedShipsPanel';
 import VesselDossier from './VesselDossier';
 import VesselTimeline from './VesselTimeline';
 
@@ -937,6 +940,22 @@ export default function HomePage() {
     return parts.join(' · ');
   }, [healthMeta]);
 
+  // The Aktivitet switch for possible AIS spoofing narrows the ships to those; turning it off
+  // gives back the filters from before
+  const spoofingOnly = sameFilters(vesselFilters, SPOOFING_ONLY_FILTERS);
+  const filtersBeforeSpoofingRef = useRef<VesselFilterFlags | null>(null);
+  const setSpoofingOnly = (on: boolean) => {
+    if (on) {
+      if (!spoofingOnly) filtersBeforeSpoofingRef.current = vesselFilters;
+      setVesselFilters(SPOOFING_ONLY_FILTERS);
+      setShipsVisible(true);
+    } else {
+      setVesselFilters(filtersBeforeSpoofingRef.current ?? INITIAL_VESSEL_FILTERS);
+      filtersBeforeSpoofingRef.current = null;
+    }
+  };
+  const spoofed = useMemo(() => spoofedShips(liveVessels), [liveVessels]);
+
   // Badges: what each group is doing right now, readable without opening it
   const shipsPreset = VESSEL_FILTER_PRESETS.find((p) => sameFilters(vesselFilters, p.filters));
   const PRESET_BADGE: Record<string, string> = { interest: 'Interesse', sanctions: 'Sanksjoner', watchlist: 'Overvåking' };
@@ -947,7 +966,13 @@ export default function HomePage() {
       id: 'ships',
       label: 'Skip',
       icon: MENU_ICONS.ships,
-      badge: !shipsVisible ? 'Av' : shipsPreset ? PRESET_BADGE[shipsPreset.id] || null : 'Filtrert',
+      badge: !shipsVisible
+        ? 'Av'
+        : shipsPreset
+          ? PRESET_BADGE[shipsPreset.id] || null
+          : spoofingOnly
+            ? 'Forfalskning'
+            : 'Filtrert',
       tone: 'accent',
       title: 'Skip',
       content: (
@@ -1030,6 +1055,7 @@ export default function HomePage() {
       icon: MENU_ICONS.activity,
       badge: activeCount([
         showIncidents,
+        spoofingOnly,
         gfw.aisoff,
         gfw.loitering,
         gfw.encounters,
@@ -1054,6 +1080,15 @@ export default function HomePage() {
               enabled={showIncidents}
               onFocus={(inc) => openVesselByMmsi(inc.mmsi[0])}
             />
+            <LayerRow
+              label="Mulig AIS-forfalskning"
+              sub="AIS · viser bare skip som melder umulige posisjoner, farter eller kurser"
+              marker={<SpoofMarker />}
+              count={spoofed.length || null}
+              checked={spoofingOnly}
+              onChange={setSpoofingOnly}
+            />
+            {spoofingOnly && <SpoofedShipsPanel ships={spoofed} onOpen={(mmsi) => openVesselByMmsi(mmsi)} />}
             <LayerRow
               label="AIS-brudd"
               sub="Global Fishing Watch · 30 dager"
