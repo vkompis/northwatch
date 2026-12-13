@@ -62,28 +62,47 @@ export default function LiveIncidentsPanel({
 
   if (!enabled) return null;
 
+  const list = (shown: LiveIncident[]) => (
+    <ul className="watchlist-list">
+      {shown.map((inc) => (
+        <li key={inc.id}>
+          <button type="button" className="watchlist-open" onClick={() => onFocus?.(inc)}>
+            <span className="vs-name">{inc.title}</span>
+            <span className="vs-meta">{inc.message}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+  const infra = items.filter((i) => i.type === 'infra');
+  const spoofing = items.filter((i) => i.type === 'spoofing');
+  const stops = items.filter((i) => i.type === 'loiter' || i.type === 'proximity');
+
   return (
     <div className={`live-incidents ${className}`.trim()}>
-      <div className="item hint">
-        Skip av interesse som ligger stille eller møter et annet skip, og alle skip under 2 kn
-        i 30 min innen 500 m fra en kabel eller rørledning (utenom havner)
-      </div>
       {error && <div className="item hint warn">{error}</div>}
-      {!error && !items.length && <div className="item hint">Ingen treff nå</div>}
-      <ul className="watchlist-list">
-        {items.slice(0, 12).map((inc) => (
-          <li key={inc.id}>
-            <button
-              type="button"
-              className="watchlist-open"
-              onClick={() => onFocus?.(inc)}
-            >
-              <span className="vs-name">{inc.title}</span>
-              <span className="vs-meta">{inc.message}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {!error && (
+        <>
+          <div className="live-incidents-head">Over kabler og rør</div>
+          <div className="item hint">
+            Alle skip under 2 kn i 30 min innen 500 m fra en kabel eller rørledning i norske
+            farvann (utenom havner)
+          </div>
+          {infra.length ? list(infra) : <div className="item hint">Ingen nå</div>}
+          {spoofing.length > 0 && (
+            <>
+              <div className="live-incidents-head">Forfalsket GPS</div>
+              {list(spoofing)}
+            </>
+          )}
+          <div className="live-incidents-head">Stopp og møter til sjøs</div>
+          <div className="item hint">
+            Skip av interesse som ligger stille eller er tett inntil et annet skip, hvor som helst
+            til sjøs. Dette har ikke noe med kabler å gjøre.
+          </div>
+          {stops.length ? list(stops.slice(0, 12)) : <div className="item hint">Ingen nå</div>}
+        </>
+      )}
     </div>
   );
 }

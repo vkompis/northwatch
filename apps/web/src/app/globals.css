@@ -1000,6 +1000,14 @@ body {
   color: #fbbf24;
 }
 
+/* The live list's groups: ships over cables, spoofed GPS, stops and meetings */
+.panel .live-incidents-head {
+  margin: 10px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sv-muted);
+}
+
 /* Every map popup is a dark card; maplibre-gl.css loads after this file and paints the tip
    white, so these are scoped to the map root to outrank it */
 .svalmap-map-root .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,

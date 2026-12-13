@@ -2180,10 +2180,16 @@ app.get('/api/incidents/live', async (req, res) => {
       });
     }
 
-    // Most serious vessel first, then closest approach
+    // Most serious vessel first, then closest approach. Every stay over cables and every
+    // spoofing group is kept; stops and meetings, which can be many, are capped on their own
+    // so they never push a ship over a cable off the list.
     incidents.sort((a, b) => a.rank - b.rank || (a.distanceNm ?? 99) - (b.distanceNm ?? 99));
+    const stopsAndMeetings = incidents.filter((i) => i.type === 'loiter' || i.type === 'proximity');
     res.json({
-      incidents: incidents.slice(0, 40),
+      incidents: [
+        ...incidents.filter((i) => i.type !== 'loiter' && i.type !== 'proximity'),
+        ...stopsAndMeetings.slice(0, 30),
+      ],
       meta: {
         interestCount: subjects.length,
         liveCount: list.length,

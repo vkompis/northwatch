@@ -1043,8 +1043,8 @@ export default function HomePage() {
       content: (
         <>
             <LayerRow
-              label="Stopp, møter og opphold over kabler"
-              sub="AIS · skip av interesse; alle skip som blir liggende over kabler eller rør"
+              label="Skip over kabler, stopp og møter"
+              sub="AIS · alle skip som blir liggende over kabler eller rør; stopp og møter for skip av interesse"
               marker={<RingMarker color="#F0704A" />}
               checked={showIncidents}
               onChange={setShowIncidents}
